@@ -290,7 +290,12 @@ pub struct LivePipeline {
     last_board_calibrating: bool,
     /// `false` = Grove control link only (hybrid `--source mic --port`): AUDIO frames ignored.
     audio_enabled: bool,
+    /// Pot value last applied to `k` (D-37: the UI slider wins until the pot moves again).
+    last_pot: Option<u16>,
 }
+
+/// Pot movement (ADC counts ≈ 0.05 k) that takes `k` back from the UI sensitivity slider.
+pub const POT_TAKEOVER_COUNTS: u16 = 8;
 
 impl LivePipeline {
     pub fn new(
@@ -319,6 +324,7 @@ impl LivePipeline {
             last_board_level: 0,
             last_board_calibrating: true,
             audio_enabled: true,
+            last_pot: None,
         }
     }
 
@@ -404,10 +410,17 @@ impl LivePipeline {
         }
     }
 
-    /// Lab classification every 2nd spectrum (~3.9 Hz); DRONE frames feed the tier engine.
-    fn classify(&mut self, out: &dsp::SpectrumOutput) {
+    /// The classifier observes **every** spectrum (7.8 Hz: persistence spectrum, f0 tracking,
+    /// hysteresis — D-36); the latched label is published every 2nd spectrum (~3.9 Hz) and DRONE
+    /// frames feed the tier engine.
+    fn classify(&mut self, out: &dsp::SpectrumOutput, publish: bool) {
         let active = out.active_bins >= dsp::ACTIVE_MIN_BINS;
-        let c = self.classifier.classify_frame(&out.full_power, active);
+        let c = self
+            .classifier
+            .observe(&out.full_power, Some(&out.noise_floor_db), active);
+        if !publish {
+            return;
+        }
         if let Err(err) = c.validate() {
             tracing::error!(%err, "invalid classification dropped");
             return;
@@ -485,8 +498,8 @@ impl LivePipeline {
         }
         for out in self.dsp.push_samples(samples) {
             self.frame_counter += 1;
-            if !out.calibrating && self.frame_counter.is_multiple_of(2) {
-                self.classify(&out);
+            if !out.calibrating {
+                self.classify(&out, self.frame_counter.is_multiple_of(2));
             }
             let frame = SpectrumFrame {
                 node_id: LIVE_NODE_ID.to_string(),
@@ -571,9 +584,17 @@ impl LivePipeline {
             self.shared.request_calibration(DEFAULT_CALIBRATION_S);
         }
         self.last_button = status.button;
-        let k = dsp::pot_to_k(status.pot);
-        self.dsp.set_k(k);
-        self.shared.set_k(k);
+        // The pot steers k on the first STATUS and whenever it physically moves; in between, a
+        // `POST /api/sensitivity` value from the console slider stays in force (D-37).
+        let pot_moved = self
+            .last_pot
+            .is_none_or(|p| p.abs_diff(status.pot) >= POT_TAKEOVER_COUNTS);
+        if pot_moved {
+            self.last_pot = Some(status.pot);
+            let k = dsp::pot_to_k(status.pot);
+            self.dsp.set_k(k);
+            self.shared.set_k(k);
+        }
         self.sync_board_level();
 
         let due = self
@@ -744,6 +765,25 @@ mod tests {
             pressure_pa: 101_620,
             flags: 0,
         }
+    }
+
+    #[test]
+    fn ui_sensitivity_holds_until_the_pot_physically_moves() {
+        let shared = Arc::new(LiveShared::new(AudioSource::Grove));
+        let (tx, _rx) = broadcast::channel(256);
+        let mut p = LivePipeline::new(
+            AudioSource::Grove,
+            ClipRule::GroveUpperRail,
+            shared.clone(),
+            tx,
+        );
+        p.on_status(&status(false, 0));
+        assert_eq!(shared.k(), Some(dsp::K_MIN));
+        shared.set_k(5.0); // console slider
+        p.on_status(&status(false, 3)); // ADC jitter: slider keeps control
+        assert_eq!(shared.k(), Some(5.0));
+        p.on_status(&status(false, 1023)); // pot turned: it takes over again
+        assert_eq!(shared.k(), Some(dsp::K_MAX));
     }
 
     #[test]

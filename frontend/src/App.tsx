@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+  NodeStatus,
   OsnmaDemoResult,
   SecurityContent,
+  SecurityEvent,
+  SpectrumFrame,
   StoryContent,
+  Track,
   WsEnvelope,
 } from "../../contracts/ts";
 import { HONESTY_LABELS } from "../../contracts/ts";
@@ -19,7 +23,7 @@ import { AlertFeed } from "./components/AlertFeed";
 import { SecurityFeed } from "./components/SecurityFeed";
 import { OsnmaCard } from "./components/OsnmaCard";
 import { ScrollytellingView } from "./components/ScrollytellingView";
-import { loadOfflineGeoBundle } from "./data/geoLoader";
+import { loadOfflineGeoBundle, type OfflineGeoBundle } from "./data/geoLoader";
 import {
   applyWsEnvelope,
   buildMockSecurityEnvelope,
@@ -35,6 +39,7 @@ import {
   postCalibrate,
   postDemoInject,
   postOperatorDecision,
+  postSensitivity,
   resolveApiBase,
   resolveInitialMockMode,
   subscribeLiveWebSocket,
@@ -45,8 +50,148 @@ const storyContent = storyContentJson as StoryContent;
 const securityContent = securityContentJson as SecurityContent;
 const initialOsnmaResult = osnmaDemoFixture as OsnmaDemoResult;
 
+export type SectionId = "poveste" | "securitate" | "consola";
+const SECTIONS: Array<{ id: SectionId; label: string; key: string }> = [
+  { id: "poveste", label: "Poveste & EO", key: "p" },
+  { id: "securitate", label: "Securitate & OSNMA", key: "s" },
+  { id: "consola", label: "Consolă Live", key: "c" },
+];
+
+const isJsdom = () => typeof navigator !== "undefined" && navigator.userAgent.includes("jsdom");
+
+/** Offline preview of a sensitivity change: threshold = floor + k·MAD with MAD = (thr − floor)/k. */
+export function rescaleThreshold(frame: SpectrumFrame, k: number): SpectrumFrame {
+  if (!(frame.k > 0) || Math.abs(frame.k - k) < 1e-6) return frame;
+  return {
+    ...frame,
+    k: Math.round(k * 100) / 100,
+    threshold_db: frame.threshold_db.map(
+      (thr, i) => frame.noise_floor_db[i] + ((thr - frame.noise_floor_db[i]) * k) / frame.k,
+    ),
+  };
+}
+
+function jumpTo(id: SectionId, instant: boolean) {
+  const el = typeof document !== "undefined" ? document.getElementById(id) : null;
+  if (el && typeof el.scrollIntoView === "function") {
+    el.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
+  }
+}
+
+interface StorySectionProps {
+  nodes: NodeStatus[];
+  track: Track | null;
+  geoBundle: OfflineGeoBundle;
+  activeStepId: string;
+  onSelectStep: (id: string) => void;
+  onJumpToConsole: () => void;
+}
+
+const StorySection = memo(function StorySection({
+  nodes,
+  track,
+  geoBundle,
+  activeStepId,
+  onSelectStep,
+  onJumpToConsole,
+}: StorySectionProps) {
+  return (
+    <ScrollytellingView
+      sectionId="story"
+      heading="Povestea OrbWeaver — Coridorul Isaccea → Tulcea"
+      subtitle="Derulați capitolele (Scrollama) sau folosiți Înapoi / Următorul: harta offline animează camera, straturile Copernicus DEM 30 m / CORINE 2018 și trecerea simulată a dronei (~50 m/s)."
+      provenance={storyContent.provenance}
+      badgeLabel={storyContent.ui_label ?? HONESTY_LABELS.node_positions}
+      extraBadges={[
+        {
+          provenance: "OBSERVED",
+          label: `DEM GLO-30 30 m · ${geoBundle.objectives.features.length} obiective OSM`,
+        },
+      ]}
+      steps={storyContent.steps}
+      activeStepId={activeStepId}
+      onSelectStep={onSelectStep}
+      nodes={nodes}
+      track={track}
+      geoBundle={geoBundle}
+      onJumpToConsole={onJumpToConsole}
+      mapTitle="Poveste & EO — hartă offline Delta Dunării"
+    />
+  );
+});
+
+interface SecuritySectionProps {
+  nodes: NodeStatus[];
+  track: Track | null;
+  geoBundle: OfflineGeoBundle;
+  activeStepId: string;
+  onSelectStep: (id: string) => void;
+  onJumpToConsole: () => void;
+  osnmaResult: OsnmaDemoResult;
+  osnmaVerifying: boolean;
+  isLiveBackend: boolean;
+  onVerifyOsnma: () => void;
+  securityEvents: SecurityEvent[];
+}
+
+const SecuritySection = memo(function SecuritySection({
+  nodes,
+  track,
+  geoBundle,
+  activeStepId,
+  onSelectStep,
+  onJumpToConsole,
+  osnmaResult,
+  osnmaVerifying,
+  isLiveBackend,
+  onVerifyOsnma,
+  securityEvents,
+}: SecuritySectionProps) {
+  return (
+    <ScrollytellingView
+      sectionId="security"
+      heading="Securitate, Reziliență & Conformitate GDPR"
+      subtitle="Protecție fizică, detecție «zonă mută», autentificare HMAC-SHA256 anti-reluare și rolul onest al Galileo OSNMA pe gateway-urile ancoră."
+      provenance={securityContent.provenance}
+      badgeLabel={HONESTY_LABELS.osnma}
+      extraBadges={[{ provenance: "HYPOTHETICAL", label: HONESTY_LABELS.transport }]}
+      steps={securityContent.steps}
+      activeStepId={activeStepId}
+      onSelectStep={onSelectStep}
+      nodes={nodes}
+      track={track}
+      geoBundle={geoBundle}
+      onJumpToConsole={onJumpToConsole}
+      mapTitle="Securitate — gateway-uri ancoră & integritate rețea"
+      belowSteps={
+        <>
+          <OsnmaCard
+            result={osnmaResult}
+            verifying={osnmaVerifying}
+            isLiveBackend={isLiveBackend}
+            onVerify={onVerifyOsnma}
+          />
+          {securityContent.diagrams?.map((diag) => (
+            <section key={diag.id} className="card diagram-card">
+              <h3 style={{ marginTop: 0 }}>{diag.title}</h3>
+              <p className="honesty-note diagram-summary">{diag.summary}</p>
+              {diag.mitigations && diag.mitigations.length > 0 ? (
+                <ul className="diagram-list">
+                  {diag.mitigations.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          ))}
+        </>
+      }
+      belowMap={<SecurityFeed events={securityEvents} compact />}
+    />
+  );
+});
+
 export function App() {
-  const [tab, setTab] = useState<"console" | "story" | "security">("console");
   const [isMockMode, setIsMockMode] = useState<boolean>(() => resolveInitialMockMode());
   const [connectionState, setConnectionState] = useState<ConnectionState>(() =>
     resolveInitialMockMode() ? "MOCK" : "CONNECTING",
@@ -64,11 +209,15 @@ export function App() {
   const [osnmaResult, setOsnmaResult] = useState<OsnmaDemoResult>(initialOsnmaResult);
   const [osnmaVerifying, setOsnmaVerifying] = useState<boolean>(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<SectionId>("poveste");
+  const [offlineK, setOfflineK] = useState<number | null>(null);
   const localSeqRef = useRef<number>(9500);
   const calibrateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sensitivityTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const apiBase = useMemo(() => resolveApiBase(), []);
   const geoBundle = useMemo(() => loadOfflineGeoBundle(), []);
+  const isLiveBackend = !isMockMode && connectionState === "CONNECTED";
 
   // Live backend REST bootstrap + /ws/live subscription when not in pure mock mode
   useEffect(() => {
@@ -93,7 +242,7 @@ export function App() {
       .catch(() => {
         if (!cancelled) {
           setStatusNotice(
-            "Backend local indisponibil — puteți comuta oricând pe Reluare Offline (VITE_MOCK=1).",
+            "Backend local indisponibil — comutați oricând pe Offline (VITE_MOCK=1) din antet.",
           );
         }
       });
@@ -136,11 +285,49 @@ export function App() {
 
   useEffect(() => {
     return () => {
-      if (calibrateTimerRef.current) {
-        clearTimeout(calibrateTimerRef.current);
-      }
+      if (calibrateTimerRef.current) clearTimeout(calibrateTimerRef.current);
+      if (sensitivityTimerRef.current) clearTimeout(sensitivityTimerRef.current);
     };
   }, []);
+
+  // Header highlights the section in view (skipped in jsdom)
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined" || isJsdom()) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveSection(entry.target.id as SectionId);
+        }
+      },
+      { rootMargin: "-40% 0px -55% 0px" },
+    );
+    for (const s of SECTIONS) {
+      const el = document.getElementById(s.id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  const goToSection = useCallback((id: SectionId) => {
+    setActiveSection(id);
+    // The 60-s live demo needs the console instantly; the narrative sections glide.
+    jumpTo(id, id === "consola");
+  }, []);
+
+  const jumpToConsole = useCallback(() => goToSection("consola"), [goToSection]);
+
+  // Keyboard shortcuts for the pitch: P / S / C (ignored while typing)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const hit = SECTIONS.find((s) => s.key === e.key.toLowerCase());
+      if (hit) goToSection(hit.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [goToSection]);
 
   const handleSeekReplay = useCallback((index: number) => {
     const clamped = Math.max(0, Math.min(REPLAY_ENVELOPES.length - 1, index));
@@ -171,7 +358,7 @@ export function App() {
       operatorId: string,
       note: string,
     ) => {
-      if (!isMockMode && connectionState === "CONNECTED") {
+      if (isLiveBackend) {
         try {
           const updated = await postOperatorDecision(apiBase, alertId, {
             decision,
@@ -208,15 +395,15 @@ export function App() {
         }),
       }));
     },
-    [isMockMode, connectionState, apiBase],
+    [isLiveBackend, apiBase],
   );
 
   const handleCalibrate = useCallback(async () => {
     setConsoleState((prev) => ({ ...prev, calibrating: true }));
-    if (!isMockMode && connectionState === "CONNECTED") {
+    if (isLiveBackend) {
       try {
         await postCalibrate(apiBase, 6);
-        setStatusNotice("Calibrare podea de zgomot pornită pe backend (6 s).");
+        setStatusNotice("Calibrare podea de zgomot pornită pe backend (6 s) — păstrați liniște.");
       } catch {
         setStatusNotice("Nu s-a putut porni calibrarea pe backend.");
       }
@@ -228,11 +415,27 @@ export function App() {
     calibrateTimerRef.current = setTimeout(() => {
       setConsoleState((prev) => ({ ...prev, calibrating: false }));
     }, 1500);
-  }, [isMockMode, connectionState, apiBase]);
+  }, [isLiveBackend, apiBase]);
+
+  const handleChangeK = useCallback(
+    (k: number) => {
+      if (!isLiveBackend) {
+        setOfflineK(k);
+        return;
+      }
+      if (sensitivityTimerRef.current) clearTimeout(sensitivityTimerRef.current);
+      sensitivityTimerRef.current = setTimeout(() => {
+        postSensitivity(apiBase, k).catch(() =>
+          setStatusNotice("Backend-ul nu a acceptat sensibilitatea k (POST /api/sensitivity)."),
+        );
+      }, 120);
+    },
+    [isLiveBackend, apiBase],
+  );
 
   const handleInjectSecurity = useCallback(
     async (kind: DemoInjectKind, nodeId: string) => {
-      if (!isMockMode && connectionState === "CONNECTED") {
+      if (isLiveBackend) {
         try {
           await postDemoInject(apiBase, kind, nodeId);
           return;
@@ -244,13 +447,13 @@ export function App() {
       const env = buildMockSecurityEnvelope(kind, nodeId, localSeqRef.current);
       setConsoleState((prev) => applyWsEnvelope(prev, env as unknown as WsEnvelope));
     },
-    [isMockMode, connectionState, apiBase],
+    [isLiveBackend, apiBase],
   );
 
   const handleVerifyOsnma = useCallback(async () => {
     setOsnmaVerifying(true);
     try {
-      if (!isMockMode && connectionState === "CONNECTED") {
+      if (isLiveBackend) {
         const res = await fetchOsnmaDemo(apiBase);
         setOsnmaResult(res);
         setStatusNotice("Vector Galileo OSNMA verificat pe backend-ul local (gateway-uri ancoră).");
@@ -261,7 +464,7 @@ export function App() {
         verified_ts: new Date().toISOString(),
       });
       setStatusNotice(
-        "Vector Galileo OSNMA verificat din pachetul offline (date publice Galmon / ICD).",
+        "Vector de test OSNMA verificat din pachetul offline (sintetic, structurat după ICD).",
       );
     } catch {
       setOsnmaResult({
@@ -272,65 +475,92 @@ export function App() {
     } finally {
       setOsnmaVerifying(false);
     }
-  }, [isMockMode, connectionState, apiBase]);
+  }, [isLiveBackend, apiBase]);
+
+  const setMode = (mock: boolean) => {
+    if (mock === isMockMode) return;
+    setIsPlaying(false);
+    setStatusNotice(null);
+    setOfflineK(null);
+    setIsMockMode(mock);
+  };
+
+  const spectrum = useMemo(
+    () =>
+      !isLiveBackend && offlineK !== null
+        ? rescaleThreshold(consoleState.spectrum, offlineK)
+        : consoleState.spectrum,
+    [consoleState.spectrum, offlineK, isLiveBackend],
+  );
+
+  const connLabel = isMockMode ? "OFFLINE" : connectionState;
 
   return (
-    <div className="app-shell">
-      <header className="top-bar">
-        <div>
-          <h1 style={{ margin: 0, fontSize: "1.35rem" }}>
-            OrbWeaver — Consolă Internă Suport Decizional ISU / CJSU
-          </h1>
-          <p className="honesty-note" style={{ margin: "0.2rem 0 0" }}>
-            Flux semnat intern (ISU_DISPATCH · CJSU · MAPN_LIAISON). Nu declanșează alerte publice
-            automate.
-          </p>
-        </div>
-
-        <div className="header-actions">
-          {isMockMode ? (
-            <HonestyBadge provenance="HYPOTHETICAL" label={HONESTY_LABELS.mock_mode} />
-          ) : (
-            <span className={`conn-pill conn-${connectionState.toLowerCase()}`}>
-              WS: {connectionState} · Sursă: {consoleState.source}
+    <div className="page">
+      <header className="site-header">
+        <div className="site-header-inner">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">
+              ◎
             </span>
-          )}
+            <div>
+              <h1 className="brand-title">
+                OrbWeaver — Consolă Internă Suport Decizional ISU / CJSU
+              </h1>
+              <p className="brand-sub">
+                Flux semnat intern (ISU_DISPATCH · CJSU · MAPN_LIAISON) · nu declanșează alerte
+                publice automate
+              </p>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              setIsPlaying(false);
-              setStatusNotice(null);
-              setIsMockMode((prev) => !prev);
-            }}
-          >
-            {isMockMode ? "Conectează Backend Live" : "Mod Reluare Offline"}
-          </button>
-
-          <nav className="tabs" aria-label="Secțiuni aplicație">
-            <button
-              type="button"
-              className={`btn ${tab === "console" ? "btn-active" : ""}`}
-              onClick={() => setTab("console")}
-            >
-              Consolă Live
-            </button>
-            <button
-              type="button"
-              className={`btn ${tab === "story" ? "btn-active" : ""}`}
-              onClick={() => setTab("story")}
-            >
-              Poveste & EO
-            </button>
-            <button
-              type="button"
-              className={`btn ${tab === "security" ? "btn-active" : ""}`}
-              onClick={() => setTab("security")}
-            >
-              Securitate & OSNMA
-            </button>
+          <nav className="section-nav" aria-label="Secțiuni pagină">
+            {SECTIONS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`nav-link ${activeSection === s.id ? "nav-link-active" : ""} ${
+                  s.id === "consola" ? "nav-link-live" : ""
+                }`}
+                aria-current={activeSection === s.id ? "true" : undefined}
+                title={`Tasta ${s.key.toUpperCase()}`}
+                onClick={() => goToSection(s.id)}
+              >
+                {s.label}
+              </button>
+            ))}
           </nav>
+
+          <div className="header-actions">
+            <div className="mode-switch" role="group" aria-label="Sursă date consolă">
+              <button
+                type="button"
+                className={`mode-btn ${!isMockMode ? "mode-btn-active" : ""}`}
+                aria-pressed={!isMockMode}
+                onClick={() => setMode(false)}
+              >
+                Live
+              </button>
+              <button
+                type="button"
+                className={`mode-btn ${isMockMode ? "mode-btn-active" : ""}`}
+                aria-pressed={isMockMode}
+                onClick={() => setMode(true)}
+              >
+                Offline (VITE_MOCK)
+              </button>
+            </div>
+            {isMockMode ? (
+              <HonestyBadge provenance="HYPOTHETICAL" label={HONESTY_LABELS.mock_mode} />
+            ) : (
+              <span
+                className={`conn-pill conn-${connectionState.toLowerCase()}`}
+                data-testid="ws-indicator"
+              >
+                <i className="conn-dot" /> WS: {connLabel} · {consoleState.source}
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -343,8 +573,108 @@ export function App() {
         </div>
       ) : null}
 
-      {tab === "console" ? (
-        <main>
+      <main className="app-shell">
+        <section id="poveste" className="page-section" aria-label="Poveste și date EO">
+          <div className="hero">
+            <div className="hero-copy">
+              <span className="hero-kicker">
+                CASSINI · Challenge #2 · Tulcea – Delta Dunării – Galați
+              </span>
+              <h2 className="hero-title">
+                Ascultăm cerul de joasă altitudine al Dunării, nod cu nod.
+              </h2>
+              <p className="hero-lead">
+                Rețea acustică solară, sincronizată prin Galileo, care semnalează intern ISU / CJSU
+                trecerea dronelor cu motor cu piston, cu dovezi fizice transparente: f0, armonice,
+                stabilitate, noduri, marcaje de timp. Clasificarea este o separare de laborator pe
+                clipuri proprii, nevalidată pe teren.
+              </p>
+              <div className="hero-actions">
+                <button
+                  type="button"
+                  className="btn btn-hero"
+                  onClick={() => {
+                    const el = document.querySelector('[data-scrolly-group="story"]');
+                    el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+                  }}
+                >
+                  Începe povestea ↓
+                </button>
+                <button type="button" className="btn btn-hero btn-hero-live" onClick={jumpToConsole}>
+                  Sari la demo-ul live →
+                </button>
+              </div>
+            </div>
+            <ul className="hero-facts" aria-label="Fapte cheie">
+              <li>
+                <strong>{consoleState.nodes.length}</strong> noduri ilustrative
+                <small>poziții HYPOTHETICAL (OPSEC)</small>
+              </li>
+              <li>
+                <strong>30 m</strong> Copernicus DEM GLO-30
+                <small>CORINE 2018: 100 m, MMU 25 ha</small>
+              </li>
+              <li>
+                <strong>{geoBundle.objectives.features.length}</strong> obiective civile OSM
+                <small>școli, spitale, primării, porturi</small>
+              </li>
+              <li>
+                <strong>T3</strong> doar cu decizie umană
+                <small>ISU_DISPATCH · CJSU · MAPN_LIAISON</small>
+              </li>
+            </ul>
+          </div>
+
+          <StorySection
+            nodes={consoleState.nodes}
+            track={consoleState.track}
+            geoBundle={geoBundle}
+            activeStepId={activeStoryStepId}
+            onSelectStep={setActiveStoryStepId}
+            onJumpToConsole={jumpToConsole}
+          />
+        </section>
+
+        <section id="securitate" className="page-section" aria-label="Securitate și OSNMA">
+          <SecuritySection
+            nodes={consoleState.nodes}
+            track={consoleState.track}
+            geoBundle={geoBundle}
+            activeStepId={activeSecStepId}
+            onSelectStep={setActiveSecStepId}
+            onJumpToConsole={jumpToConsole}
+            osnmaResult={osnmaResult}
+            osnmaVerifying={osnmaVerifying}
+            isLiveBackend={isLiveBackend}
+            onVerifyOsnma={handleVerifyOsnma}
+            securityEvents={consoleState.securityEvents}
+          />
+        </section>
+
+        <section id="consola" className="page-section console-section" aria-label="Consolă live">
+          <div className="section-heading">
+            <div>
+              <span className="hero-kicker">Punct culminant · demo live 60 s</span>
+              <h2 style={{ margin: "0.15rem 0 0" }}>Consola Live ISU / CJSU</h2>
+              <p className="honesty-note" style={{ margin: "0.25rem 0 0" }}>
+                Microfon → FFT Rust → /ws/live → clasificare de laborator → noduri pe hartă → T0 / T1 /
+                T2; T3 numai prin confirmarea operatorului uman.
+              </p>
+            </div>
+            <div className="section-heading-badges">
+              <HonestyBadge
+                provenance={isMockMode || consoleState.source === "MOCK" ? "HYPOTHETICAL" : "OBSERVED"}
+                label={
+                  isMockMode || consoleState.source === "MOCK"
+                    ? HONESTY_LABELS.mock_mode
+                    : consoleState.source === "GROVE"
+                      ? HONESTY_LABELS.grove_mic
+                      : HONESTY_LABELS.laptop_mic
+                }
+              />
+            </div>
+          </div>
+
           {isMockMode ? (
             <ReplayControls
               envelopes={REPLAY_ENVELOPES}
@@ -360,21 +690,28 @@ export function App() {
             />
           ) : null}
 
-          <div className="grid-2">
+          <div className="grid-2 console-grid">
             <div>
+              <LiveSpectrum
+                frame={spectrum}
+                classification={consoleState.classification}
+                calibrating={consoleState.calibrating}
+                lastEventTs={consoleState.lastEventTs}
+                onCalibrate={handleCalibrate}
+                onChangeK={handleChangeK}
+                sensitivityNote={
+                  isLiveBackend
+                    ? "Trimis la backend (POST /api/sensitivity); potențiometrul A0 preia controlul când este rotit."
+                    : "Mod offline: pragul afișat este recalculat local (fără backend)."
+                }
+              />
               <TulceaMap
                 nodes={consoleState.nodes}
                 track={consoleState.track}
                 highlightedIds={consoleState.highlightedNodeIds}
                 lastEventTs={consoleState.lastEventTs}
                 geoBundle={geoBundle}
-              />
-              <LiveSpectrum
-                frame={consoleState.spectrum}
-                classification={consoleState.classification}
-                calibrating={consoleState.calibrating}
-                lastEventTs={consoleState.lastEventTs}
-                onCalibrate={handleCalibrate}
+                title="Consolă — rețea ilustrativă & obiective expuse"
               />
               <EnvCard reading={consoleState.envReading} />
             </div>
@@ -384,6 +721,7 @@ export function App() {
                 classification={consoleState.classification}
                 isMockMode={isMockMode}
                 lastEventTs={consoleState.lastEventTs}
+                labelHistory={consoleState.labelHistory}
               />
               <AlertFeed
                 alerts={consoleState.alerts}
@@ -397,84 +735,19 @@ export function App() {
               />
             </div>
           </div>
-        </main>
-      ) : null}
+        </section>
 
-      {tab === "story" ? (
-        <ScrollytellingView
-          sectionId="story"
-          heading="Povestea OrbWeaver — Coridorul Isaccea → Tulcea"
-          subtitle="Derulați capitolele (Scrollama) sau folosiți butoanele de navigare pentru a anima harta offline Copernicus DEM 30 m & obiectivele OSM."
-          provenance={storyContent.provenance}
-          badgeLabel={storyContent.ui_label ?? HONESTY_LABELS.node_positions}
-          extraBadges={[
-            {
-              provenance: "OBSERVED",
-              label: `DEM GLO-30 30 m · ${geoBundle.objectives.features.length} obiective OSM`,
-            },
-          ]}
-          steps={storyContent.steps}
-          activeStepId={activeStoryStepId}
-          onSelectStep={setActiveStoryStepId}
-          nodes={consoleState.nodes}
-          track={consoleState.track}
-          lastEventTs={consoleState.lastEventTs}
-          geoBundle={geoBundle}
-          onJumpToConsole={() => setTab("console")}
-        />
-      ) : null}
-
-      {tab === "security" ? (
-        <ScrollytellingView
-          sectionId="security"
-          heading="Securitate, Reziliență & Conformitate GDPR"
-          subtitle="Protecție fizică, detecție «zonă mută», autentificare HMAC-SHA256 anti-reluare și rolul onest al Galileo OSNMA pe gateway-urile ancoră."
-          provenance={securityContent.provenance}
-          badgeLabel={HONESTY_LABELS.osnma}
-          extraBadges={[{ provenance: "HYPOTHETICAL", label: HONESTY_LABELS.transport }]}
-          steps={securityContent.steps}
-          activeStepId={activeSecStepId}
-          onSelectStep={setActiveSecStepId}
-          nodes={consoleState.nodes}
-          track={consoleState.track}
-          lastEventTs={consoleState.lastEventTs}
-          geoBundle={geoBundle}
-          onJumpToConsole={() => setTab("console")}
-          belowSteps={
-            <>
-              <OsnmaCard
-                result={osnmaResult}
-                verifying={osnmaVerifying}
-                isLiveBackend={!isMockMode && connectionState === "CONNECTED"}
-                onVerify={handleVerifyOsnma}
-              />
-              {securityContent.diagrams?.map((diag) => (
-                <section key={diag.id} className="card diagram-card">
-                  <h3 style={{ marginTop: 0 }}>{diag.title}</h3>
-                  <p className="honesty-note" style={{ fontSize: "0.86rem", color: "#cbd5e1" }}>
-                    {diag.summary}
-                  </p>
-                  {diag.mitigations && diag.mitigations.length > 0 ? (
-                    <ul style={{ margin: "0.45rem 0 0", paddingLeft: "1.15rem", fontSize: "0.84rem" }}>
-                      {diag.mitigations.map((m) => (
-                        <li key={m} style={{ marginBottom: "0.2rem" }}>
-                          {m}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </section>
-              ))}
-            </>
-          }
-          belowMap={
-            <SecurityFeed
-              events={consoleState.securityEvents}
-              onInject={handleInjectSecurity}
-            />
-          }
-        />
-      ) : null}
+        <footer className="site-footer">
+          <span>
+            OrbWeaver · consolă internă de suport decizional (nu tracker public) · toate pozițiile
+            nodurilor sunt ilustrative
+          </span>
+          <span>
+            Date: Copernicus DEM GLO-30 © ESA/UE · CORINE Land Cover 2018 © EEA · OSM ©
+            contributors (ODbL) · Natural Earth (domeniu public) · 100% offline
+          </span>
+        </footer>
+      </main>
     </div>
   );
 }

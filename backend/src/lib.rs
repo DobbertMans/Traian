@@ -34,8 +34,8 @@ use orbweaver_contracts::{
     honesty_labels, AcceptedResponse, Alert, AlertStatus, AlertTier, AudioSource, CalibrateRequest,
     ConfigResponse, DemoInjectKind, DemoInjectRequest, HealthResponse, LinkStatus, NodeStatus,
     OperatorDecision, OperatorDecisionChoice, OperatorDecisionRequest, ProblemDetails, Provenance,
-    SecurityEvent, SecurityEventKind, WsEnvelope, WsMessageType, FFT_SIZE, SAMPLE_RATE_HZ,
-    SERIAL_BAUD,
+    SecurityEvent, SecurityEventKind, SensitivityRequest, WsEnvelope, WsMessageType, FFT_SIZE,
+    SAMPLE_RATE_HZ, SERIAL_BAUD,
 };
 use tokio::sync::broadcast;
 use tower_http::cors::{Any, CorsLayer};
@@ -108,6 +108,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/alerts", get(list_alerts))
         .route("/api/alerts/{alert_id}/decision", post(decide_alert))
         .route("/api/calibrate", post(start_calibration))
+        .route("/api/sensitivity", post(set_sensitivity))
         .route("/api/osnma/demo", get(get_osnma_demo))
         .route("/api/demo/inject", post(inject_demo_event))
         .route("/ws/live", get(ws_live_handler))
@@ -279,6 +280,37 @@ async fn start_calibration(
         Json(AcceptedResponse {
             accepted: true,
             detail: format!("Noise-floor calibration scheduled for {} s", req.seconds),
+            provenance: Provenance::Modeled,
+        }),
+    )
+        .into_response()
+}
+
+/// `POST /api/sensitivity` (D-37): console slider stand-in for the Grove A0 pot.
+async fn set_sensitivity(
+    State(state): State<AppState>,
+    Json(req): Json<SensitivityRequest>,
+) -> Response {
+    if let Err(err) = req.validate() {
+        return problem_response(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Invalid sensitivity",
+            err.to_string(),
+        );
+    }
+    let k = (req.k * 100.0).round() / 100.0;
+    // Picked up by the acquisition thread on its next audio chunk (no-op in mock replay).
+    state.live.set_k(k);
+    let detail = if state.live.source == AudioSource::Mock {
+        format!("Sensitivity k = {k} stored; mock replay spectra are fixed fixtures")
+    } else {
+        format!("Detection sensitivity set to k = {k} (threshold = median + k·MAD)")
+    };
+    (
+        StatusCode::ACCEPTED,
+        Json(AcceptedResponse {
+            accepted: true,
+            detail,
             provenance: Provenance::Modeled,
         }),
     )

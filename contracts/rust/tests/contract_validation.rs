@@ -2,9 +2,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use orbweaver_contracts::{
-    Alert, Classification, DetectionEvent, EnvReading, NodeStatus, OsnmaDemoResult,
-    SecurityContent, SecurityEvent, SignedNodeMessage, SpectrumFrame, StoryContent, Track,
-    WsEnvelope,
+    Alert, Classification, DetectionEvent, EnvReading, NodeStatus, OsnmaDemoResult, Provenance,
+    SecurityContent, SecurityEvent, SensitivityRequest, SignedNodeMessage, SpectrumFrame,
+    StoryContent, Track, WsEnvelope,
 };
 
 fn fixtures_dir() -> PathBuf {
@@ -19,7 +19,18 @@ fn valid_fixtures_deserialize_and_validate() {
 
     let nodes: Vec<NodeStatus> =
         serde_json::from_str(&fs::read_to_string(dir.join("nodes.json")).unwrap()).unwrap();
-    assert_eq!(nodes.len(), 12);
+    assert_eq!(nodes.len(), 30);
+    assert!(nodes
+        .iter()
+        .all(|n| n.position_provenance == Provenance::Hypothetical));
+    assert_eq!(
+        nodes
+            .iter()
+            .filter(|n| n.is_live_kit)
+            .map(|n| n.node_id.as_str())
+            .collect::<Vec<_>>(),
+        ["N07"]
+    );
     assert!(nodes.iter().any(|n| n.node_id == "N07" && n.is_live_kit));
     for n in &nodes {
         n.validate().unwrap();
@@ -164,6 +175,7 @@ fn openapi_yaml_is_valid_3_1_with_required_endpoints() {
         "/api/alerts",
         "/api/alerts/{alert_id}/decision",
         "/api/calibrate",
+        "/api/sensitivity",
         "/api/demo/inject",
         "/api/osnma/demo",
         "/ws/live",
@@ -173,4 +185,17 @@ fn openapi_yaml_is_valid_3_1_with_required_endpoints() {
             "missing OpenAPI path: {expected}"
         );
     }
+}
+
+#[test]
+fn sensitivity_request_is_bounded_and_strict() {
+    let ok: SensitivityRequest = serde_json::from_str(r#"{"k": 4.5}"#).unwrap();
+    assert!(ok.validate().is_ok());
+    for bad in [1.0f32, 8.5, f32::NAN] {
+        assert!(SensitivityRequest { k: bad }.validate().is_err(), "{bad}");
+    }
+    assert!(
+        serde_json::from_str::<SensitivityRequest>(r#"{"k": 3.0, "raw_audio": [1]}"#).is_err(),
+        "unknown fields must be rejected"
+    );
 }

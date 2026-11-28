@@ -2,6 +2,7 @@ import type {
   Alert,
   AudioSource,
   Classification,
+  ClassificationLabel,
   DetectionEvent,
   EnvReading,
   NodeStatus,
@@ -38,7 +39,12 @@ export interface ConsoleState {
   track: Track | null;
   securityEvents: SecurityEvent[];
   highlightedNodeIds: string[];
+  /** Most recent published labels (oldest first) — drives the persistence strip (D-36). */
+  labelHistory: ClassificationLabel[];
 }
+
+/** Published classifications kept for the persistence strip (~8 s at 3.9 Hz live). */
+export const LABEL_HISTORY_LEN = 32;
 
 export const REPLAY_ENVELOPES: WsEnvelope[] = wsReplayRaw
   .split(/\r?\n/)
@@ -70,6 +76,7 @@ export function createSnapshotState(): ConsoleState {
     track: trackFixture as Track,
     securityEvents,
     highlightedNodeIds: ["N02", "N03", "N04", "N07"],
+    labelHistory: [(classificationDroneFixture as Classification).label],
   };
 }
 
@@ -89,6 +96,7 @@ export function createEmptyReplayState(): ConsoleState {
     track: null,
     securityEvents: [],
     highlightedNodeIds: [],
+    labelHistory: [],
   };
 }
 
@@ -127,7 +135,8 @@ export function applyWsEnvelope(state: ConsoleState, env: WsEnvelope): ConsoleSt
 
     case "classification": {
       const payload = env.payload as unknown as Classification;
-      return { ...base, classification: payload };
+      const labelHistory = [...base.labelHistory, payload.label].slice(-LABEL_HISTORY_LEN);
+      return { ...base, classification: payload, labelHistory };
     }
 
     case "env_reading": {
@@ -213,13 +222,13 @@ export function buildMockSecurityEnvelope(
     TAMPER: {
       eventKind: "TAMPER",
       detail:
-        "Injecție demo: șoc accelerometru LIS3DHTR (>1.8 g) sau deschidere carcasă (A6).",
+        "Injecție demo: șoc accelerometru LIS3DHTR (|Δa| > 350 mg față de bază) sau flag de carcasă din firmware.",
       uiLabel: HONESTY_LABELS.mock_mode,
     },
     ZONE_MUTE: {
       eventKind: "ZONE_MUTE",
       detail:
-        "Injecție demo: lipsă heartbeat (>5 s) — «zonă mută» (USB deconectat / bruiaj RF).",
+        "Injecție demo: niciun cadru valid ≥ 2 s — «zonă mută» (USB deconectat / bruiaj RF).",
       uiLabel: HONESTY_LABELS.transport,
     },
     FORGED_MESSAGE: {

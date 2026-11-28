@@ -2,7 +2,7 @@
 
 ## Current State
 
-- **Date / Time (EET):** 2026-11-28 ~22:10 EET
+- **Date / Time (EET):** 2026-11-29 ~01:50 EET
 - **Current Milestone:** Gate 2 — Core Features & Guardrails (`P1` scrollytelling + OSNMA UI ready; `P2`–`P6` executing Gate 2 in parallel)
 - **Next Gate:** Gate 2 — Core Features & Guardrails (Deadline: **Sun 29 Nov 2026 10:00 EET**; Stop-Loss **Sun 03:00 EET**)
 - **Hard Submission Freeze:** Sun 29 Nov 2026 **14:30 EET** (TAIKAI hard deadline 15:00; pitches start 15:05)
@@ -11,7 +11,7 @@
   - `P2` (Guriță — Rust Backend & DSP): `[x]` Gate 1 merged; Gate 2: `[x]` HMAC-SHA256 + anti-replay, tamper & `ZONE_MUTE` merged (#4); `[x]` explainable lab classifier (P3-parity features, physics baseline + P3 `lab-v0.2` logreg via `--model`), T0–T3 tier engine (stationary rejection, 30–70 m/s CPA track, ETAs, T3 operator gate), offline OSNMA `GET /api/osnma/demo`, hybrid `--source mic --port` (`D-26`) ready on PR #11
   - `P3` (Adelina — Firmware & Audio Lab): `[~]` Gate 1/2 firmware (`orbweaver_node.ino` + host C++ tests), `bench_test_report.md` (`HYPOTHETICAL` simulation + Stop-Loss provisional `mic` primary-source decision), 6 committed `<1 MB` team proxy clips (`clips_manifest.json`), `features_session_split.csv` (36 clips, 4 disjoint sessions), and `eval_classifier.py` → `confusion_matrix.json` (94.44% held-out val accuracy, exported model for `P2`) delivered on `feat/p3-gate2-bench-and-clips`; physical Seeeduino Lotus flash + live speaker `OBSERVED` bench/clip capture pending physical kit connection
   - `P4` (Tzu — EO / GIS Pipeline): `[x]` Gate 1 merged (#7); `[x]` Gate 2 `landcover_masks.geojson` (real EEA CLC 2018 100 m / 25 ha MMU, 181 polygons, Ukraine `-128` nodata honestly omitted), `los_screen.geojson` (30 m Copernicus DEM Măcin–Babadag proxy de linie de vedere, 65.2% shadow), `corridor.geojson`, `nodes_illustrative.geojson` (12 OPSEC nodes), `drone_track_replay.geojson` complete on `feat/p4-gate2-eo-layers` (total `data/processed/geo/` = 2.00 MB / 10 MB limit)
-  - `P5` (Denisa — Security & Legal/GDPR): `[x]` Gate 1 merged (#5); `[x]` Gate 2 `docs/legal/institutional_mapping.md` + `docs/security/jury_qa.md` (12 Q&A) + `security.json` v0.3.0 and `threat_model.md` synced to `D-17`/`D-18`/`D-25` (PR `feat/p5-gate2-legal-qa`)
+  - `P5` (Denisa — Security & Legal/GDPR): `[x]` Gate 1 merged (#5); `[x]` Gate 2 `docs/legal/institutional_mapping.md` + `docs/security/jury_qa.md` (12 Q&A) + `security.json` v0.3.0 and `threat_model.md` synced to `D-17`/`D-18`/`D-25` (PR `feat/p5-gate2-legal-qa`); `[x]` **demo sprint (cross-lane, needs `P1` approval)** on `feat/p5-demo-sprint`: wideband/latched classifier `D-36`, `POST /api/sensitivity` `D-37`, 30 nodes + regional basemap `D-38`, single-page scrollytelling `D-39`, `security.json` v0.4.0
   - `P6` (Ionuț — Pitch, Story & TAIKAI): `[x]` Gate 1 `content/story/story.json` + `pitch/deck_outline.md` + `docs/taikai/submission_draft.md` complete; `[ ]` Gate 2 final copy, business case polish & 3-min script
 - **Active Blockers:** None (research folder `docs/research/` verified present on `main`).
 
@@ -50,7 +50,7 @@
 - [x] `[P3]` Record team audio clips through large speaker → Grove mic (ambient/clear, car/ground traffic, Shahed-like synthetic/propeller proxy), produce session-split feature CSVs and `audio_lab/clips_manifest.json` (< 1 MB per committed clip, zero restricted datasets) — *delivered 6 `<1 MB` team synthetic proxy clips (`HYPOTHETICAL`, registered in `clips_manifest.json`), 36-clip 4-session `features_session_split.csv`, and `eval_classifier.py` → `confusion_matrix.json` (`lab-v0.2-session-split`, 94.44% held-out val acc, exported model for `P2`); physical speaker→mic re-capture supported via `build_dataset.py --ingest-index` once kit is attached*
 - [x] `[P2]` Implement lab classifier (`CLEAR / GROUND_TRAFFIC / DRONE` with `lab_only: true`, session-split confusion matrix logged), T0–T3 correlation & tier engine (stationary rejection, 30–70 m/s track check, T3 operator `CONFIRM` gate), HMAC-SHA256 + frame-counter anti-replay verification, tamper/`ZONE_MUTE` detection, and Galileo OSNMA verification demo endpoint (public Galmon / test vectors)
 - [x] `[P4]` Deliver remaining EO/GIS products: `landcover_masks.geojson` (CLC 2018, 100 m / 25 ha MMU), `los_screen.geojson` (Măcin–Babadag proxy de linie de vedere), `corridor.geojson`, `nodes_illustrative.geojson`, `drone_track_replay.geojson` (total ≤ 10 MB, verified in `manifest.json`)
-- [ ] `[P1]` Complete full scrollytelling narrative (Scrollama + map camera transitions driven by `content/story/story.json` & `content/security/security.json`), live console operator T3 decision workflow, security injection buttons (tamper, zonă mută, forged, replay), and `review`-merge all Gate 2 PRs
+- [ ] `[P1]` Complete full scrollytelling narrative (Scrollama + map camera transitions driven by `content/story/story.json` & `content/security/security.json`), live console operator T3 decision workflow, security injection buttons (tamper, zonă mută, forged, replay), and `review`-merge all Gate 2 PRs — *single-page UI, map, spectrum and classifier work delivered cross-lane on `feat/p5-demo-sprint` (`D-36`–`D-39`); awaiting `P1` review/merge*
 - [x] `[P5]` Finalize security copy/diagrams JSON, Law 481/2004 + OUG 46/2019 mapping, DPIA outline, and jury security/legal Q&A (`docs/security/jury_qa.md`)
 - [ ] `[P6]` Finalize Romanian scrollytelling copy, business case / unit economics (grounded strictly in `docs/research/`), 3-min pitch script + 60-s live demo choreography
 
@@ -59,6 +59,7 @@
 ## Gate 3 — Feature Freeze & Offline Airplane-Mode Verification (Target: Sun 12:30 EET)
 
 - [ ] `[P1]` Freeze features; verify every `data/processed/geo/` artifact in `manifest.json` has `REAL_PROCESSED` status, SHA-256 hash, license, and strict CI tests enabled
+- [ ] `[P1][P5]` Live `--source mic` rehearsal of the D-36 classifier on stage hardware (speaker-replayed clip + presenter speaking over it; tune `k` with the console slider; re-calibrate in the room)
 - [ ] `[P1][P2][P3]` Full **Airplane-Mode Rehearsal**: turn Wi-Fi OFF, boot backend + frontend from committed data, verify all 5 live-demo KPIs (live FFT + calibrate + pot threshold, clip classification, Tulcea map T0→T3 flow, tamper/mute/forged/replay rejections, `VITE_MOCK=1` fallback)
 - [ ] `[P6][P3]` Record 60-second backup demo video in case of stage hardware/AV failure
 

@@ -4,8 +4,8 @@ Produces three lightweight, OPSEC-compliant offline map layers grounded directly
 frozen fixtures (`contracts/fixtures/nodes.json`, `contracts/fixtures/track.json`):
   1. `data/processed/geo/corridor.geojson` — illustrative Isaccea -> Tulcea Danube
      corridor centerline + 3 km acoustic screening buffer (`provenance: "HYPOTHETICAL"`).
-  2. `data/processed/geo/nodes_illustrative.geojson` — 12 illustrative sensor nodes
-     `N01`–`N12` (`position_provenance: "HYPOTHETICAL"`, `N07` marked `is_live_kit: true`).
+  2. `data/processed/geo/nodes_illustrative.geojson` — 30 illustrative sensor nodes
+     `N01`–`N30` (`position_provenance: "HYPOTHETICAL"`, `N07` marked `is_live_kit: true`).
   3. `data/processed/geo/drone_track_replay.geojson` — synthetic ~50 m/s night pass
      replay track (`provenance: "HYPOTHETICAL"`).
 
@@ -216,9 +216,14 @@ def build_nodes_illustrative_geojson(
             "feature_count": len(features),
             "live_kit_node_ids": live_kit_ids,
             "opsec_notice": (
-                "Nicio coordonată reală de senzor nu este publicată; toate cele 12 poziții "
-                "(N01–N12) sunt strict ilustrative pentru consola internă ISU/CJSU."
+                "Nicio coordonată reală de senzor nu este publicată; toate cele "
+                f"{len(features)} poziții ({features[0]['properties']['node_id']}–"
+                f"{features[-1]['properties']['node_id']}) sunt strict ilustrative pentru "
+                "consola internă ISU/CJSU."
             ),
+            "osnma_anchor_node_ids": [
+                str(n["node_id"]) for n in nodes if n.get("osnma") == "SIMULATED"
+            ],
             "ui_label": UI_LABEL_POSITIONS,
             "license": "MIT",
             "attribution": "OrbWeaver (poziții ilustrative)",

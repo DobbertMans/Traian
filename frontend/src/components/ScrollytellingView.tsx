@@ -23,6 +23,7 @@ interface ScrollytellingViewProps {
   belowSteps?: ReactNode;
   belowMap?: ReactNode;
   onJumpToConsole?: () => void;
+  mapTitle?: string;
 }
 
 const LAYER_LABELS: Record<string, string> = {
@@ -46,7 +47,7 @@ const ANIMATION_LABELS: Record<string, string> = {
   replay_drone_pass: "Simulare trecere dronă ~50 m/s",
   show_tulcea_objectives: "Obiective civile Tulcea (OSM)",
   pulse_tamper: "Puls alarmă sabotaj / zonă mută",
-  highlight_gateways: "Gateway-uri ancoră OSNMA",
+  highlight_gateways: "Gateway-uri ancoră OSNMA (rețea extinsă)",
 };
 
 export function ScrollytellingView({
@@ -66,6 +67,7 @@ export function ScrollytellingView({
   belowSteps,
   belowMap,
   onJumpToConsole,
+  mapTitle,
 }: ScrollytellingViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onSelectStepRef = useRef(onSelectStep);
@@ -160,6 +162,19 @@ export function ScrollytellingView({
           </div>
         </div>
 
+        <div
+          className="scrolly-progress-track"
+          role="progressbar"
+          aria-label="Progres capitole"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={activeIndex + 1}
+        >
+          <div
+            className="scrolly-progress-fill"
+            style={{ width: `${((activeIndex + 1) / Math.max(1, steps.length)) * 100}%` }}
+          />
+        </div>
         <div className="scrolly-progress-bar" role="navigation" aria-label="Navigare capitole">
           <span className="meta-pill" data-testid={`scrolly-counter-${sectionId}`}>
             Capitol {activeIndex + 1} / {steps.length}
@@ -197,7 +212,7 @@ export function ScrollytellingView({
             </button>
             {onJumpToConsole ? (
               <button type="button" className="btn btn-sm btn-confirm" onClick={onJumpToConsole}>
-                Deschide Consola Live →
+                Sari la Consola Live →
               </button>
             ) : null}
           </div>
@@ -270,6 +285,7 @@ export function ScrollytellingView({
             tall
             lastEventTs={lastEventTs}
             geoBundle={geoBundle}
+            title={mapTitle}
           />
 
           {belowMap}

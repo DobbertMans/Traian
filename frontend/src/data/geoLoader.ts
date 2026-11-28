@@ -59,6 +59,9 @@ export interface OfflineGeoBundle {
   landcover: GeoFeatureCollection | null;
   losScreen: GeoFeatureCollection | null;
   hillshade: HillshadeAsset | null;
+  /** D-38: generalized Natural Earth 1:10M regional context (land, Danube + Delta arms, lakes,
+   * reference towns, graticule, EO AOI outline) so zoom-out never shows an empty void. */
+  basemap: GeoFeatureCollection | null;
   artifactsById: Record<string, ManifestArtifact>;
 }
 
@@ -165,6 +168,7 @@ export function loadOfflineGeoBundle(): OfflineGeoBundle {
   const objectivesReal = parseGeoJson(findByFilename(rawGeoJsonModules, "objectives.geojson"));
   const landcover = parseGeoJson(findByFilename(rawGeoJsonModules, "landcover_masks.geojson"));
   const losScreen = parseGeoJson(findByFilename(rawGeoJsonModules, "los_screen.geojson"));
+  const basemap = parseGeoJson(findByFilename(rawGeoJsonModules, "regional_basemap.geojson"));
 
   const corridor: GeoFeatureCollection = corridorReal ?? {
     type: "FeatureCollection",
@@ -203,6 +207,7 @@ export function loadOfflineGeoBundle(): OfflineGeoBundle {
     landcover,
     losScreen,
     hillshade,
+    basemap,
     artifactsById,
   };
 }

@@ -27,10 +27,21 @@ pub const FS: f32 = SAMPLE_RATE_HZ as f32;
 pub const HOP: usize = N_FFT / 2;
 pub const BIN_HZ: f32 = FS / 2.0 / SPECTRUM_BINS as f32;
 /// Analysis band used for exceedance gating (design prior, research §3).
+///
+/// D-36: widened from 80–1000 Hz to 80–3500 Hz. Piston-engine / propeller combs have strong
+/// harmonics up to ~3 kHz, and a clip replayed through a phone/laptop speaker loses most energy
+/// below ~180 Hz, so a 1 kHz ceiling both missed such signals and absorbed them into the floor.
 pub const BAND_LO_HZ: f32 = 80.0;
-pub const BAND_HI_HZ: f32 = 1_000.0;
+pub const BAND_HI_HZ: f32 = 3_500.0;
 /// Bins above threshold inside the band before a frame counts as "active".
 pub const ACTIVE_MIN_BINS: usize = 3;
+/// The rolling floor only learns from a frame when fewer than this fraction of the band's bins
+/// exceed the gate threshold (at k = 3 pure noise already exceeds ~0.5 % of raw bins, so a fixed
+/// 3-bin gate over the 438-bin band would freeze the floor).
+pub const FLOOR_GATE_FRACTION: f32 = 0.03;
+/// The floor-update gate uses `max(k, K_FLOOR_GATE)` so a very sensitive pot / slider setting
+/// (k = 1.5) never stops the floor from tracking slow room-noise changes.
+pub const K_FLOOR_GATE: f32 = 3.0;
 /// Rolling noise-floor memory.
 pub const ROLLING_SECONDS: f32 = 10.0;
 /// EMA time constant for the displayed / compared spectrum.
@@ -96,7 +107,7 @@ pub struct SpectrumOutput {
     pub threshold_db: Vec<f32>,
     pub k: f32,
     pub clipped: bool,
-    /// Bins above threshold inside the 80–1000 Hz analysis band.
+    /// Bins above threshold inside the 80–3500 Hz analysis band.
     pub active_bins: usize,
     /// Frequency of the strongest bin above threshold in the band, if any.
     pub peak_hz: Option<f32>,
@@ -214,7 +225,7 @@ impl DspEngine {
         Some(current - reference)
     }
 
-    /// Mean noise floor (dB) across the 80–1000 Hz analysis band.
+    /// Mean noise floor (dB) across the 80–3500 Hz analysis band.
     pub fn band_floor_mean_db(&self) -> Option<f32> {
         let stats = self.stats.as_ref()?;
         let (lo, hi) = self.band;
@@ -324,10 +335,16 @@ impl DspEngine {
             }
         }
 
-        // Rolling update gated on the *raw* frame so detections never leak into the floor.
+        // Rolling update gated on both the *raw* and the smoothed frame so detections never leak
+        // into the floor (the raw gate catches onsets before the EMA has risen).
         if !calibrating {
-            let raw_active = (lo..=hi).filter(|&b| raw_db[b] > threshold[b]).count();
-            if raw_active < ACTIVE_MIN_BINS {
+            let k_gate = self.k.max(K_FLOOR_GATE);
+            let gate = |b: usize| stats.median[b] + k_gate * stats.mad[b];
+            let raw_active = (lo..=hi).filter(|&b| raw_db[b] > gate(b)).count();
+            let smooth_active = (lo..=hi).filter(|&b| smooth_db[b] > gate(b)).count();
+            let raw_limit =
+                ACTIVE_MIN_BINS.max((FLOOR_GATE_FRACTION * (hi - lo + 1) as f32).round() as usize);
+            if raw_active < raw_limit && smooth_active < ACTIVE_MIN_BINS {
                 self.push_history(raw_db);
                 self.recompute_stats();
             }
@@ -404,8 +421,14 @@ fn median_in_place(v: &mut [f32]) -> f32 {
     }
 }
 
-/// Streaming resampler for the laptop-mic fallback: windowed-sinc anti-alias low-pass at the
-/// device rate (cut-off 3.4 kHz, below the 4 kHz output Nyquist) + linear interpolation to 8 kHz.
+/// Streaming resampler for the laptop-mic fallback: windowed-sinc (Blackman) anti-alias low-pass
+/// at the device rate + linear interpolation to 8 kHz.
+///
+/// D-36: the tap count scales with the device rate so the transition band is ~800 Hz wide
+/// (≈ 331 taps at 48 kHz, 305 at 44.1 kHz; never fewer than 127). With the cut-off at 3.6 kHz the
+/// response is flat (< 1 dB) to ~3.2 kHz and ≥ 60 dB down by 4.4 kHz, so the whole 80–3500 Hz
+/// analysis band of the 8 kHz contract is clean and alias-free (the old 101-tap / 3.4 kHz filter
+/// rolled off from ~2.3 kHz).
 pub struct Resampler {
     taps: Vec<f32>,
     hist: VecDeque<f32>,
@@ -415,12 +438,21 @@ pub struct Resampler {
 }
 
 impl Resampler {
+    pub const CUTOFF_HZ: f32 = 3_600.0;
+    pub const TRANSITION_HZ: f32 = 800.0;
+    pub const MIN_TAPS: usize = 127;
+
+    /// Odd tap count for a Blackman window whose main lobe spans [`Self::TRANSITION_HZ`].
+    pub fn tap_count(input_rate_hz: u32) -> usize {
+        let n = (5.5 * input_rate_hz as f32 / Self::TRANSITION_HZ).ceil() as usize;
+        n.max(Self::MIN_TAPS) | 1
+    }
+
     pub fn new(input_rate_hz: u32) -> Self {
-        const N_TAPS: usize = 101;
-        const CUTOFF_HZ: f32 = 3_400.0;
-        let fc = CUTOFF_HZ / input_rate_hz as f32;
-        let mid = (N_TAPS - 1) as f32 / 2.0;
-        let mut taps: Vec<f32> = (0..N_TAPS)
+        let n_taps = Self::tap_count(input_rate_hz);
+        let fc = Self::CUTOFF_HZ / input_rate_hz as f32;
+        let mid = (n_taps - 1) as f32 / 2.0;
+        let mut taps: Vec<f32> = (0..n_taps)
             .map(|i| {
                 let x = i as f32 - mid;
                 let sinc = if x == 0.0 {
@@ -428,7 +460,7 @@ impl Resampler {
                 } else {
                     (2.0 * std::f32::consts::PI * fc * x).sin() / (std::f32::consts::PI * x)
                 };
-                let a = 2.0 * std::f32::consts::PI * i as f32 / (N_TAPS - 1) as f32;
+                let a = 2.0 * std::f32::consts::PI * i as f32 / (n_taps - 1) as f32;
                 let blackman = 0.42 - 0.5 * a.cos() + 0.08 * (2.0 * a).cos();
                 sinc * blackman
             })
@@ -439,7 +471,7 @@ impl Resampler {
         }
         Self {
             taps,
-            hist: VecDeque::from(vec![0.0; N_TAPS]),
+            hist: VecDeque::from(vec![0.0; n_taps]),
             step: f64::from(input_rate_hz) / f64::from(SAMPLE_RATE_HZ),
             t: 0.0,
             prev: 0.0,
@@ -608,6 +640,33 @@ mod tests {
     }
 
     #[test]
+    fn wideband_gate_detects_2_5_khz_comb_and_keeps_it_out_of_the_floor() {
+        // D-36: a speaker-replayed signal with its energy at 2–3 kHz must count as active.
+        let mut seed = 21u64;
+        let mut dsp = DspEngine::new(ClipRule::Symmetric);
+        dsp.start_calibration(4.0);
+        dsp.push_samples(&noise((4.5 * FS) as usize, 0.01, &mut seed));
+        let n = (3.0 * FS) as usize;
+        let mut sig = noise(n, 0.01, &mut seed);
+        for f in [2_500.0, 3_000.0] {
+            for (s, t) in sig.iter_mut().zip(tone(f, 0.05, n, 0)) {
+                *s += t;
+            }
+        }
+        let outs = dsp.push_samples(&sig);
+        let last = outs.last().unwrap();
+        assert!(last.active_bins >= ACTIVE_MIN_BINS, "{}", last.active_bins);
+        let peak = last.peak_hz.unwrap();
+        assert!(
+            (peak - 2_500.0).abs() < 2.0 * BIN_HZ || (peak - 3_000.0).abs() < 2.0 * BIN_HZ,
+            "peak {peak}"
+        );
+        let b = hz_to_bin(2_500.0);
+        assert!(last.noise_floor_db[b] < last.magnitudes_db[b] - 10.0);
+        assert!(dsp.band_floor_delta_db().unwrap().abs() < 1.0);
+    }
+
+    #[test]
     fn resampler_48k_preserves_tone_and_rejects_alias() {
         let fs_in = 48_000.0;
         let mk = |f: f32| -> Vec<f32> {
@@ -626,6 +685,17 @@ mod tests {
         let mut out = Vec::new();
         Resampler::new(48_000).process(&mk(6_000.0), &mut out);
         assert!(rms(&out[200..]) < 0.01);
+
+        // D-36: flat through the analysis band (3 kHz within 1 dB) and 4.4 kHz (→ 3.6 kHz alias)
+        // rejected.
+        assert_eq!(Resampler::tap_count(48_000), 331);
+        let mut out = Vec::new();
+        Resampler::new(48_000).process(&mk(3_000.0), &mut out);
+        let db = 20.0 * (rms(&out[400..]) / std::f32::consts::FRAC_1_SQRT_2).log10();
+        assert!(db.abs() < 1.0, "3 kHz passband {db} dB");
+        let mut out = Vec::new();
+        Resampler::new(48_000).process(&mk(4_400.0), &mut out);
+        assert!(rms(&out[400..]) < 0.01, "{}", rms(&out[400..]));
 
         let mut out = Vec::new();
         Resampler::new(44_100).process(&vec![0.0; 44_100], &mut out);
