@@ -7,6 +7,7 @@
 //!
 //! Gate 2 adds the lab classifier, T0–T3 correlation, HMAC/anti-replay and OSNMA verification.
 
+pub mod classifier;
 pub mod dsp;
 pub mod env;
 pub mod integrity;

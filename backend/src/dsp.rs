@@ -101,6 +101,9 @@ pub struct SpectrumOutput {
     /// Frequency of the strongest bin above threshold in the band, if any.
     pub peak_hz: Option<f32>,
     pub calibrating: bool,
+    /// Unsmoothed full-resolution power spectrum (1,025 bins, 3.9 Hz) for feature extraction.
+    /// In-memory only; never serialised (Guardrail 5).
+    pub full_power: Vec<f32>,
 }
 
 #[derive(Debug, Clone)]
@@ -241,7 +244,8 @@ impl DspEngine {
     }
 
     /// Raw (unsmoothed) 512-bin power spectrum (full-scale sine ≈ 1.0) of the current window.
-    fn raw_power_spectrum(&mut self) -> Vec<f32> {
+    /// Returns `(decimated 512-bin power, full-resolution N/2+1 power)`.
+    fn raw_power_spectrum(&mut self) -> (Vec<f32>, Vec<f32>) {
         let mean = self.ring.iter().sum::<f32>() / N_FFT as f32;
         for (i, (&x, &w)) in self.ring.iter().zip(&self.window).enumerate() {
             self.scratch[i] = Complex32::new((x - mean) * w, 0.0);
@@ -251,18 +255,24 @@ impl DspEngine {
         // Amplitude normalisation: a full-scale sine reads ≈ 0 dBFS.
         let window_sum: f32 = self.window.iter().sum();
         let scale = 2.0 / window_sum;
+        let full: Vec<f32> = self.scratch[..=N_FFT / 2]
+            .iter()
+            .map(|c| (c.norm() * scale).powi(2))
+            .collect();
         let ratio = N_FFT / 2 / SPECTRUM_BINS; // 2 FFT bins per output bin
-        (0..SPECTRUM_BINS)
+        let decimated = (0..SPECTRUM_BINS)
             .map(|b| {
-                (0..ratio)
-                    .map(|j| (self.scratch[b * ratio + j].norm() * scale).powi(2))
+                full[b * ratio..(b + 1) * ratio]
+                    .iter()
+                    .copied()
                     .fold(0.0f32, f32::max)
             })
-            .collect()
+            .collect();
+        (decimated, full)
     }
 
     fn process_window(&mut self) -> SpectrumOutput {
-        let raw_power = self.raw_power_spectrum();
+        let (raw_power, full_power) = self.raw_power_spectrum();
         let raw_db: Vec<f32> = raw_power.iter().map(|&p| power_to_db(p)).collect();
 
         let ema = match self.ema_power.take() {
@@ -337,6 +347,7 @@ impl DspEngine {
                 None
             },
             calibrating,
+            full_power,
         }
     }
 
