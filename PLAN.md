@@ -2,12 +2,12 @@
 
 ## Current State
 
-- **Date / Time (EET):** 2026-11-28 ~19:15 EET
-- **Current Milestone:** Gate 0 — Day-0 Bootstrap (`P1`) completed
+- **Date / Time (EET):** 2026-11-28 ~19:50 EET
+- **Current Milestone:** Gate 1 — Vertical Slice (in progress; `P1` frontend ready for PR)
 - **Next Gate:** Gate 1 — Vertical Slice (Deadline: **Sat 28 Nov 2026 23:00 EET**)
 - **Hard Submission Freeze:** Sun 29 Nov 2026 **14:30 EET** (TAIKAI hard deadline 15:00; pitches start 15:05)
 - **Station Progress:**
-  - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 Bootstrap complete; `[ ]` Gate 1 interactive map + spectrum console wiring
+  - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 Bootstrap complete; `[x]` Gate 1 offline MapLibre map + 512-bin spectrum + `VITE_MOCK=1` replay + Annex B7 badges (`feat/p1-frontend`)
   - `P2` (Guriță — Rust Backend & DSP): `[ ]` Gate 1 serial reader, FFT, mock replay & `/ws/live` engine
   - `P3` (Adelina — Firmware & Audio Lab): `[ ]` Gate 1 200/440 Hz bench test + streaming Arduino sketch (`contracts/serial_protocol.md`)
   - `P4` (Tzu — EO / GIS Pipeline): `[ ]` Gate 1 Copernicus DEM hillshade + OSM `objectives.geojson`
@@ -37,7 +37,7 @@
 ## Gate 1 — Vertical Slice (Target: Sat 23:00 EET)
 
 - [ ] `[P2]` Implement Grove serial reader (500,000 baud, frame parser + CRC-8 per `contracts/serial_protocol.md`), 2,048-pt Rust FFT (`rustfft`) @ 8 kHz with de-mean + 512-bin decimation, rolling noise floor + `k·MAD` threshold, and live `/ws/live` streaming for `--source mock|grove|mic`
-- [ ] `[P1]` Wire `frontend/` MapLibre offline map (local GeoJSON + hillshade support), live 512-bin canvas spectrum (floor + threshold + clip badge), `VITE_MOCK=1` deterministic replay player, and Romanian honesty badges (Annex B7)
+- [x] `[P1]` Wire `frontend/` MapLibre offline map (local GeoJSON + hillshade support), live 512-bin canvas spectrum (floor + threshold + clip badge), `VITE_MOCK=1` deterministic replay player, and Romanian honesty badges (Annex B7)
 - [ ] `[P3]` Complete 20-min 200 Hz / 440 Hz bench test (decide primary live source: `grove` vs `mic`) and implement Arduino sketch (`firmware/orbweaver_node/orbweaver_node.ino`) with timer-driven 8 kHz A2 ISR ring buffer, 10 Hz `STATUS` (D6 button, A0 pot, A6 light, LIS3DHTR accel, temp/RH/pressure), and `0x10 ALERT` handler (OLED ≤ 2 Hz, LED D4, buzzer D5)
 - [ ] `[P4]` Build Copernicus DEM GLO-30 hillshade (`tulcea_hillshade.png` + `.bounds.json`) and OSM `objectives.geojson` (schools, hospitals, town halls, ports, siren masts) in `data/processed/geo/` (each ≤ 2 MB)
 - [ ] `[P5]` Populate `content/security/security.json` skeleton (Romanian copy, schema-valid) and draft threat model (`docs/security/threat_model.md`) + GDPR/legal outline (`docs/legal/gdpr_dpia_outline.md` covering Saint-Étienne 2019, Antwerp 2025, Law 481/2004 art. 40)
