@@ -1,5 +1,6 @@
 [package]
 name = "orbweaver-backend"
+default-run = "orbweaver-backend"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
