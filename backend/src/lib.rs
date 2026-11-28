@@ -9,6 +9,7 @@
 
 pub mod classifier;
 pub mod dsp;
+pub mod engine;
 pub mod env;
 pub mod integrity;
 pub mod live;
@@ -213,6 +214,10 @@ async fn decide_alert(
     }
 
     let updated = alert.clone();
+    drop(alerts);
+    if let Some(engine) = state.live.engine_tx.get() {
+        let _ = engine.send(engine::EngineMsg::Operator(Box::new(updated.clone())));
+    }
     if let Ok(payload) = serde_json::to_value(&updated) {
         let env = WsEnvelope {
             v: 1,

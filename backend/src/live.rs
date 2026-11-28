@@ -7,7 +7,7 @@
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 
 use orbweaver_contracts::{
@@ -17,10 +17,12 @@ use orbweaver_contracts::{
 use serde::Serialize;
 use tokio::sync::broadcast;
 
+use crate::classifier::{LiveClassifier, Model};
 use crate::dsp::{self, CalibrationEvent, ClipRule, DspEngine};
 use crate::env;
 use crate::integrity::{LinkTransition, LinkWatchdog, TamperDetector};
 use crate::serial::{self, BoardFrame, HelloFrame, SeqTracker, StatusFrame};
+use crate::tiers::Report;
 use crate::time::now_rfc3339;
 
 /// Node id of the physical demo kit in the illustrative network (`contracts/fixtures/nodes.json`).
@@ -43,6 +45,12 @@ pub struct LiveShared {
     pub nodes: Arc<RwLock<Vec<NodeStatus>>>,
     watchdog: Mutex<LinkWatchdog>,
     security_seq: AtomicU64,
+    /// Incident tier for the board LED/buzzer/OLED (0 CLEAR, 1 T0, 2 T1, 3 T2+).
+    pub board_level: AtomicU8,
+    /// Tier-engine inbox (set when the engine is spawned for a live source).
+    pub engine_tx: OnceLock<tokio::sync::mpsc::UnboundedSender<crate::engine::EngineMsg>>,
+    /// Classifier model for live nodes (baseline unless `--model` is given).
+    pub model: OnceLock<Model>,
 }
 
 impl LiveShared {
@@ -55,6 +63,9 @@ impl LiveShared {
             nodes,
             watchdog: Mutex::new(LinkWatchdog::default()),
             security_seq: AtomicU64::new(1),
+            board_level: AtomicU8::new(0),
+            engine_tx: OnceLock::new(),
+            model: OnceLock::new(),
             source,
             // Mock replay fixtures use small seq numbers; keep live/injected seqs clear of them.
             seq: AtomicU64::new(if source == AudioSource::Mock {
@@ -258,6 +269,9 @@ pub struct LivePipeline {
     samples: Vec<f32>,
     tamper: TamperDetector,
     last_node_push: Option<Instant>,
+    classifier: LiveClassifier,
+    frame_counter: u64,
+    last_board_level: u8,
 }
 
 impl LivePipeline {
@@ -267,6 +281,7 @@ impl LivePipeline {
         shared: Arc<LiveShared>,
         tx: broadcast::Sender<String>,
     ) -> Self {
+        let model = shared.model.get().cloned().unwrap_or(Model::Baseline);
         let mut dsp = DspEngine::new(clip_rule);
         dsp.start_calibration(f32::from(DEFAULT_CALIBRATION_S));
         Self {
@@ -281,6 +296,9 @@ impl LivePipeline {
             samples: Vec::with_capacity(serial::AUDIO_SAMPLES_PER_FRAME),
             tamper: TamperDetector::default(),
             last_node_push: None,
+            classifier: LiveClassifier::new(LIVE_NODE_ID, model),
+            frame_counter: 0,
+            last_board_level: 0,
         }
     }
 
@@ -350,10 +368,59 @@ impl LivePipeline {
 
     /// OLED status line while the tier engine (Gate 2) is not wired: always level 0 (CLEAR).
     fn board_state_text(&self) -> (u8, &'static str) {
-        if self.dsp.is_calibrating() {
-            (0, "CALIBRARE ZGOMOT")
-        } else {
-            (0, "ASCULTARE")
+        match self.last_board_level {
+            1 => (1, "T0 DETECTIE (LAB)"),
+            2 => (2, "T1 CORELARE NODURI"),
+            3 => (3, "T2 TRASEU ESTIMAT"),
+            _ if self.dsp.is_calibrating() => (0, "CALIBRARE ZGOMOT"),
+            _ => (0, "ASCULTARE"),
+        }
+    }
+
+    /// Lab classification every 2nd spectrum (~3.9 Hz); DRONE frames feed the tier engine.
+    fn classify(&mut self, out: &dsp::SpectrumOutput) {
+        let active = out.active_bins >= dsp::ACTIVE_MIN_BINS;
+        let c = self.classifier.classify_frame(&out.full_power, active);
+        if let Err(err) = c.validate() {
+            tracing::error!(%err, "invalid classification dropped");
+            return;
+        }
+        let line = envelope_line(
+            &self.shared,
+            WsMessageType::Classification,
+            Provenance::Modeled,
+            &c,
+            c.ui_label.clone(),
+        );
+        self.publish(line);
+        if c.label == orbweaver_contracts::ClassificationLabel::Drone {
+            if let (Some(f0), Some(tx)) = (c.features.f0_hz, self.shared.engine_tx.get()) {
+                let (lo, hi) = (
+                    dsp::hz_to_bin(dsp::BAND_LO_HZ),
+                    dsp::hz_to_bin(dsp::BAND_HI_HZ),
+                );
+                let level = out.magnitudes_db[lo..=hi]
+                    .iter()
+                    .copied()
+                    .fold(f32::NEG_INFINITY, f32::max);
+                let _ = tx.send(crate::engine::EngineMsg::Report(Report {
+                    node_id: LIVE_NODE_ID.to_string(),
+                    ts_us: crate::time::now_unix_micros(),
+                    level_db: f64::from(level),
+                    f0_hz: f0,
+                    score: c.score,
+                    simulated: false,
+                }));
+            }
+        }
+    }
+
+    fn sync_board_level(&mut self) {
+        let level = self.shared.board_level.load(Ordering::Relaxed);
+        if level != self.last_board_level {
+            self.last_board_level = level;
+            let (level, text) = self.board_state_text();
+            self.write_board(&serial::encode_alert(level, text));
         }
     }
 
@@ -380,6 +447,10 @@ impl LivePipeline {
             self.dsp.start_calibration(f32::from(seconds));
         }
         for out in self.dsp.push_samples(samples) {
+            self.frame_counter += 1;
+            if !out.calibrating && self.frame_counter.is_multiple_of(2) {
+                self.classify(&out);
+            }
             let frame = SpectrumFrame {
                 node_id: LIVE_NODE_ID.to_string(),
                 source: self.source,
@@ -408,6 +479,7 @@ impl LivePipeline {
             self.publish(line);
         }
         self.handle_calibration_events();
+        self.sync_board_level();
     }
 
     fn handle_calibration_events(&mut self) {
