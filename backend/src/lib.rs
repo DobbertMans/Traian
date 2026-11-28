@@ -1,12 +1,22 @@
-//! OrbWeaver Rust Backend (Day-0 runnable skeleton; owned by `P2` after Day 0).
+//! OrbWeaver Rust Backend (owned by `P2`).
 //!
-//! Serves REST endpoints defined in `contracts/api.yaml` and `/ws/live` deterministic replay
-//! in `--source mock` mode. `P2` will add Grove serial reader, laptop mic (`cpal`),
-//! live 2,048-pt FFT (`rustfft`), lab classifier, T0–T3 correlation, and OSNMA verification.
+//! Serves REST endpoints defined in `contracts/api.yaml` and `/ws/live`:
+//! - `--source mock`: deterministic replay of `contracts/fixtures/ws_replay_drone_pass.jsonl`;
+//! - `--source grove|mic`: live 2,048-pt FFT spectra (`dsp`), kit environment readings (`env`),
+//!   and `system` heartbeats from the Grove serial link (`serial`) or the laptop mic (`mic`).
+//!
+//! Gate 2 adds the lab classifier, T0–T3 correlation, HMAC/anti-replay and OSNMA verification.
+
+pub mod dsp;
+pub mod env;
+pub mod live;
+pub mod mic;
+pub mod serial;
+pub mod time;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path as AxumPath, State};
@@ -24,6 +34,9 @@ use orbweaver_contracts::{
 use tokio::sync::broadcast;
 use tower_http::cors::{Any, CorsLayer};
 
+use crate::live::LiveShared;
+use crate::time::now_rfc3339;
+
 #[derive(Clone)]
 pub struct AppState {
     pub source: AudioSource,
@@ -31,6 +44,7 @@ pub struct AppState {
     pub nodes: Arc<RwLock<Vec<NodeStatus>>>,
     pub alerts: Arc<RwLock<Vec<Alert>>>,
     pub tx: broadcast::Sender<String>,
+    pub live: Arc<LiveShared>,
 }
 
 impl AppState {
@@ -45,13 +59,14 @@ impl AppState {
         let alerts: Vec<Alert> =
             serde_json::from_str(&alerts_raw).map_err(|e| format!("invalid alerts.json: {e}"))?;
 
-        let (tx, _rx) = broadcast::channel(128);
+        let (tx, _rx) = broadcast::channel(256);
         Ok(Self {
             source,
             fixtures_dir,
             nodes: Arc::new(RwLock::new(nodes)),
             alerts: Arc::new(RwLock::new(alerts)),
             tx,
+            live: Arc::new(LiveShared::new(source)),
         })
     }
 }
@@ -101,14 +116,6 @@ fn problem_response(status: StatusCode, title: &str, detail: impl Into<String>) 
         json,
     )
         .into_response()
-}
-
-fn now_rfc3339_stub() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-    format!("2026-11-28T21:{:02}:{:02}Z", (secs / 60) % 60, secs % 60)
 }
 
 async fn get_health(State(state): State<AppState>) -> Json<HealthResponse> {
@@ -167,7 +174,7 @@ async fn decide_alert(
         );
     };
 
-    let ts = now_rfc3339_stub();
+    let ts = now_rfc3339();
     alert.operator_decision = Some(OperatorDecision {
         decision: req.decision,
         operator_id: req.operator_id,
@@ -199,7 +206,7 @@ async fn decide_alert(
         let env = WsEnvelope {
             v: 1,
             msg_type: WsMessageType::Alert,
-            seq: 9001,
+            seq: state.live.next_seq(),
             ts,
             provenance: updated.provenance,
             payload,
@@ -213,7 +220,10 @@ async fn decide_alert(
     (StatusCode::OK, Json(updated)).into_response()
 }
 
-async fn start_calibration(Json(req): Json<CalibrateRequest>) -> Response {
+async fn start_calibration(
+    State(state): State<AppState>,
+    Json(req): Json<CalibrateRequest>,
+) -> Response {
     if !(5..=10).contains(&req.seconds) {
         return problem_response(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -221,6 +231,8 @@ async fn start_calibration(Json(req): Json<CalibrateRequest>) -> Response {
             "seconds must be between 5 and 10 inclusive",
         );
     }
+    // Picked up by the acquisition thread on its next audio chunk (no-op in mock replay).
+    state.live.request_calibration(req.seconds);
     (
         StatusCode::ACCEPTED,
         Json(AcceptedResponse {
@@ -254,7 +266,7 @@ async fn inject_demo_event(
             "Demo injection: node heartbeat timeout (zonă mută).",
         ),
     };
-    let ts = now_rfc3339_stub();
+    let ts = now_rfc3339();
     let event = SecurityEvent {
         event_id: format!("SEC-DEMO-{}", ts.replace(':', "")),
         kind,
@@ -269,7 +281,7 @@ async fn inject_demo_event(
         let env = WsEnvelope {
             v: 1,
             msg_type: WsMessageType::SecurityEvent,
-            seq: 9500,
+            seq: state.live.next_seq(),
             ts,
             provenance: Provenance::Hypothetical,
             payload,
@@ -295,7 +307,57 @@ async fn ws_live_handler(ws: WebSocketUpgrade, State(state): State<AppState>) ->
     ws.on_upgrade(move |socket| handle_ws_socket(socket, state))
 }
 
-async fn handle_ws_socket(mut socket: WebSocket, state: AppState) {
+async fn handle_ws_socket(socket: WebSocket, state: AppState) {
+    if state.source == AudioSource::Mock {
+        handle_ws_mock(socket, state).await;
+    } else {
+        handle_ws_live(socket, state).await;
+    }
+}
+
+/// Live mode: snapshot (`system` + illustrative `node_status`) then the broadcast stream.
+async fn handle_ws_live(mut socket: WebSocket, state: AppState) {
+    let mut rx = state.tx.subscribe();
+    let mut snapshot: Vec<String> = live::system_line(&state.live).into_iter().collect();
+    let nodes = state.nodes.read().expect("nodes lock poisoned").clone();
+    for node in &nodes {
+        snapshot.extend(live::envelope_line(
+            &state.live,
+            WsMessageType::NodeStatus,
+            node.provenance,
+            node,
+            node.ui_label.clone(),
+        ));
+    }
+    for line in snapshot {
+        if socket.send(Message::Text(line.into())).await.is_err() {
+            return;
+        }
+    }
+    loop {
+        tokio::select! {
+            msg = rx.recv() => match msg {
+                Ok(line) => {
+                    if socket.send(Message::Text(line.into())).await.is_err() {
+                        break;
+                    }
+                }
+                Err(broadcast::error::RecvError::Lagged(n)) => {
+                    tracing::debug!(skipped = n, "ws client lagging; dropped frames");
+                }
+                Err(broadcast::error::RecvError::Closed) => break,
+            },
+            incoming = socket.recv() => {
+                if !matches!(incoming, Some(Ok(_))) {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// Mock mode: deterministic fixture replay interleaved with injected demo events.
+async fn handle_ws_mock(mut socket: WebSocket, state: AppState) {
     let replay_path = state.fixtures_dir.join("ws_replay_drone_pass.jsonl");
     let replay_lines: Vec<String> = std::fs::read_to_string(&replay_path)
         .unwrap_or_default()
