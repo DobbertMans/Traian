@@ -105,19 +105,15 @@ fn fit(rows: &[&Row], version: &str) -> Option<CentroidModel> {
         return None;
     }
     let n = rows.len() as f64;
-    let mut mean = vec![0.0; 6];
-    for r in rows {
-        for i in 0..6 {
-            mean[i] += r.x[i] / n;
-        }
-    }
-    let mut std = [0.0; 6];
-    for r in rows {
-        for i in 0..6 {
-            std[i] += (r.x[i] - mean[i]).powi(2) / n;
-        }
-    }
-    let std: Vec<f64> = std.iter().map(|v| v.sqrt().max(1e-6)).collect();
+    let mean: Vec<f64> = (0..6)
+        .map(|i| rows.iter().map(|r| r.x[i]).sum::<f64>() / n)
+        .collect();
+    let std: Vec<f64> = (0..6)
+        .map(|i| {
+            let var = rows.iter().map(|r| (r.x[i] - mean[i]).powi(2)).sum::<f64>() / n;
+            var.sqrt().max(1e-6)
+        })
+        .collect();
     let centroids = LABELS
         .iter()
         .filter_map(|&l| {

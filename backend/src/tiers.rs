@@ -872,7 +872,7 @@ mod tests {
             .map(|a| a.tier)
             .collect();
         assert!(tiers.contains(&AlertTier::T1), "3 nodes hear it together");
-        assert!(!tiers.contains(&AlertTier::T2), "{:?}", tiers);
+        assert!(!tiers.contains(&AlertTier::T2), "{tiers:?}");
         assert!(
             e.rejections.iter().any(|r| r.contains("stationary")),
             "{:?}",

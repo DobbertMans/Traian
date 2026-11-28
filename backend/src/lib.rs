@@ -14,6 +14,7 @@ pub mod env;
 pub mod integrity;
 pub mod live;
 pub mod mic;
+pub mod osnma;
 pub mod security;
 pub mod serial;
 pub mod tiers;
@@ -107,6 +108,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/alerts", get(list_alerts))
         .route("/api/alerts/{alert_id}/decision", post(decide_alert))
         .route("/api/calibrate", post(start_calibration))
+        .route("/api/osnma/demo", get(get_osnma_demo))
         .route("/api/demo/inject", post(inject_demo_event))
         .route("/ws/live", get(ws_live_handler))
         .layer(cors)
@@ -234,6 +236,29 @@ async fn decide_alert(
     }
 
     (StatusCode::OK, Json(updated)).into_response()
+}
+
+async fn get_osnma_demo(State(state): State<AppState>) -> Response {
+    let vector = match osnma::OsnmaVector::committed() {
+        Ok(v) => v,
+        Err(err) => {
+            return problem_response(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "OSNMA vector unavailable",
+                format!("{err:?}"),
+            )
+        }
+    };
+    let nodes = state.nodes.read().expect("nodes lock poisoned").clone();
+    let result = osnma::demo_result(&vector, &nodes, &now_rfc3339());
+    if let Err(err) = result.validate() {
+        return problem_response(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "OSNMA guardrail validation failed",
+            err.to_string(),
+        );
+    }
+    (StatusCode::OK, Json(result)).into_response()
 }
 
 async fn start_calibration(
