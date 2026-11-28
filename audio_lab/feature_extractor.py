@@ -173,6 +173,22 @@ def extract_frame_features(
             best_prod = power[best_b]
         else:
             best_prod, best_b = max(hps_scores, key=lambda x: x[0])
+            # Octave-doubling guard: if HPS landed on 2*f0 or 3*f0 while true f0 & odd harmonics
+            # are prominent above threshold, step down to the true fundamental.
+            for div in (2, 3):
+                sub_b = int(round(best_b / div))
+                if f0_lo <= sub_b <= f0_hi and 3 * sub_b < len(db):
+                    sub_lo = max(1, sub_b - 1)
+                    sub_hi = min(len(db) - 1, sub_b + 1)
+                    cand_b = max(range(sub_lo, sub_hi + 1), key=lambda k: db[k])
+                    h2_b = min(len(db) - 1, 2 * cand_b)
+                    h3_b = min(len(db) - 1, 3 * cand_b)
+                    sub_fund_ok = db[cand_b] > thresh
+                    sub_odd_ok = max(db[max(1, h3_b - 1) : min(len(db), h3_b + 2)]) > thresh
+                    sub_even_ok = max(db[max(1, h2_b - 1) : min(len(db), h2_b + 2)]) > thresh
+                    if sub_fund_ok and sub_odd_ok and sub_even_ok:
+                        best_b = cand_b
+                        break
         fund_above = db[best_b] > thresh
         h2_above = 2 * best_b < len(db) and db[2 * best_b] > thresh
         h3_above = 3 * best_b < len(db) and db[3 * best_b] > thresh
@@ -181,17 +197,19 @@ def extract_frame_features(
             fund_above = True
         has_prominence = best_prod > 0.0 and (fund_above or (h2_above and h3_above))
         if has_prominence:
-            f0_hz = round(best_b * bin_hz, 2)
+            cand_f0 = round(best_b * bin_hz, 2)
             matched_peaks = 0
             matched_harmonics: set[int] = set()
             for pk in peaks:
                 pk_hz = pk * bin_hz
-                m = int(round(pk_hz / f0_hz))
-                if 1 <= m <= 10 and abs(pk_hz - m * f0_hz) <= max(1.5 * bin_hz, 0.03 * m * f0_hz):
+                m = int(round(pk_hz / cand_f0))
+                if 1 <= m <= 10 and abs(pk_hz - m * cand_f0) <= max(1.5 * bin_hz, 0.03 * m * cand_f0):
                     matched_peaks += 1
                     matched_harmonics.add(m)
             harmonic_count = len(matched_harmonics)
-            harmonicity = round(matched_peaks / len(peaks), 4)
+            if harmonic_count > 0:
+                f0_hz = cand_f0
+                harmonicity = round(matched_peaks / len(peaks), 4)
 
     # Spectral flatness (Wiener entropy) in 80..1200 Hz
     band_p = [max(p, 1e-12) for p in power[b_lo : b_hi + 1]]

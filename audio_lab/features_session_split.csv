@@ -1,0 +1,37 @@
+clip_id,file,session_id,split,label,provenance,lab_only,duration_s,f0_hz,harmonic_count,harmonicity,spectral_flatness,f0_stability_hz,band_ratio,frame_count,notes
+s01_clear_01,s01_clear_ambient_fan.wav,S01_TRAIN_REF,train,CLEAR,HYPOTHETICAL,True,3.0,,0,0.0,0.5254,0.0,0.4523,43,Broadband room ambient + desk fan distractor (HYPOTHETICAL lab proxy)
+s01_clear_02,s01_clear_02.wav,S01_TRAIN_REF,train,CLEAR,HYPOTHETICAL,True,3.0,109.38,0,0.0,0.4998,23.435,0.5316,43,Room ambient + low-frequency wind gust proxy
+s01_clear_03,s01_clear_03.wav,S01_TRAIN_REF,train,CLEAR,HYPOTHETICAL,True,3.0,97.66,0,0.0,0.5242,15.95,0.4727,43,Elevated HVAC broadband noise
+s01_gt_01,s01_ground_traffic_4cyl_pass.wav,S01_TRAIN_REF,train,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,121.09,2,1.0,0.2311,15.835,2.7411,43,4-cylinder car pass-by with harmonics in 120-900 Hz + road hiss (HYPOTHETICAL lab proxy)
+s01_gt_02,s01_gt_02.wav,S01_TRAIN_REF,train,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,121.09,2,1.0,0.2709,11.464,2.1744,43,4-cylinder car accelerating with gear-shift RPM drop
+s01_gt_03,s01_gt_03.wav,S01_TRAIN_REF,train,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,109.38,3,1.0,0.2018,15.478,3.4018,43,Decelerating van / heavy vehicle harmonic sweep + tire noise
+s01_drone_01,s01_drone_piston_proxy_142hz.wav,S01_TRAIN_REF,train,DRONE,HYPOTHETICAL,True,3.0,140.62,8,1.0,0.0175,1.864,14.9139,43,Synthetic Shahed-like piston+propeller proxy f0~142 Hz (HYPOTHETICAL lab proxy)
+s01_drone_02,s01_drone_02.wav,S01_TRAIN_REF,train,DRONE,HYPOTHETICAL,True,3.0,117.19,8,1.0,0.02,1.749,20.2359,43,Synthetic piston proxy f0~118 Hz with 8 harmonics
+s01_drone_03,s01_drone_03.wav,S01_TRAIN_REF,train,DRONE,HYPOTHETICAL,True,3.0,164.06,7,1.0,0.0175,1.929,13.6306,43,Synthetic 2-blade 5000 RPM proxy f0~166 Hz
+s02_clear_01,s02_clear_01.wav,S02_TRAIN_NOISY,train,CLEAR,HYPOTHETICAL,True,3.0,89.84,0,0.0,0.5299,43.004,0.4681,43,Noisy lab room with USB 50 Hz hum + fan
+s02_clear_02,s02_clear_02.wav,S02_TRAIN_NOISY,train,CLEAR,HYPOTHETICAL,True,3.0,105.47,0,0.0,0.5057,19.695,0.4922,43,Noisy room + wind gust + mild LM358 chain
+s02_clear_03,s02_clear_03.wav,S02_TRAIN_NOISY,train,CLEAR,HYPOTHETICAL,True,3.0,91.8,0,0.0,0.5245,8.899,0.4716,43,High-floor ambient broadband
+s02_gt_01,s02_gt_01.wav,S02_TRAIN_NOISY,train,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,117.19,2,1.0,0.2615,15.856,2.5099,43,Car pass-by in noisy room with mild LM358 distortion
+s02_gt_02,s02_gt_02.wav,S02_TRAIN_NOISY,train,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,128.91,2,1.0,0.2587,11.905,2.3566,43,Accelerating car gear-shift through noisy chain
+s02_gt_03,s02_gt_03.wav,S02_TRAIN_NOISY,train,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,117.19,2,1.0,0.2311,15.291,2.7298,43,Truck/tractor slowing down with unsteady firing rate
+s02_drone_01,s02_drone_01.wav,S02_TRAIN_NOISY,train,DRONE,HYPOTHETICAL,True,3.0,128.91,8,1.0,0.0355,1.652,8.3501,43,Synthetic piston proxy f0~128 Hz in elevated room noise
+s02_drone_02,s02_drone_02.wav,S02_TRAIN_NOISY,train,DRONE,HYPOTHETICAL,True,3.0,152.34,7,1.0,0.0305,0.0,7.4221,43,Synthetic piston proxy f0~152 Hz + mild LM358
+s02_drone_03,s02_drone_03.wav,S02_TRAIN_NOISY,train,DRONE,HYPOTHETICAL,True,3.0,105.47,9,1.0,0.0327,1.832,12.552,43,Synthetic low-RPM piston proxy f0~104 Hz
+s03_clear_01,s03_clear_room_hvac.wav,S03_VAL_SPEAKER_ROLLOFF,val,CLEAR,HYPOTHETICAL,True,3.0,,0,0.0,0.5614,0.0,0.3869,43,Held-out val ambient HVAC/room noise (HYPOTHETICAL lab proxy)
+s03_clear_02,s03_clear_02.wav,S03_VAL_SPEAKER_ROLLOFF,val,CLEAR,HYPOTHETICAL,True,3.0,175.78,0,0.0,0.5492,0.0,0.4339,43,Held-out val room + wind gust
+s03_clear_03,s03_clear_03.wav,S03_VAL_SPEAKER_ROLLOFF,val,CLEAR,HYPOTHETICAL,True,3.0,,0,0.0,0.5537,0.0,0.3939,43,Held-out val broadband fan distractor
+s03_gt_01,s03_ground_traffic_road_rev.wav,S03_VAL_SPEAKER_ROLLOFF,val,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,128.91,2,1.0,0.2964,16.73,1.9215,43,Held-out val 4-cylinder car revving through speaker LF roll-off (HYPOTHETICAL lab proxy)
+s03_gt_02,s03_gt_02.wav,S03_VAL_SPEAKER_ROLLOFF,val,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,125.0,2,1.0,0.3574,11.812,1.4292,43,Held-out val car acceleration + gear shift
+s03_gt_03,s03_gt_03.wav,S03_VAL_SPEAKER_ROLLOFF,val,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,117.19,3,1.0,0.2942,16.076,1.8775,43,Held-out val decelerating diesel van + road noise
+s03_drone_01,s03_drone_piston_proxy_164hz.wav,S03_VAL_SPEAKER_ROLLOFF,val,DRONE,HYPOTHETICAL,True,3.0,164.06,7,1.0,0.0219,1.591,7.6526,43,Held-out val synthetic Shahed-like proxy f0~164 Hz + speaker roll-off (HYPOTHETICAL lab proxy)
+s03_drone_02,s03_drone_02.wav,S03_VAL_SPEAKER_ROLLOFF,val,DRONE,HYPOTHETICAL,True,3.0,121.09,8,1.0,0.0285,1.796,12.2304,43,"Held-out val synthetic proxy f0~122 Hz (fundamental attenuated by speaker roll-off, HPS recovers missing f0)"
+s03_drone_03,s03_drone_03.wav,S03_VAL_SPEAKER_ROLLOFF,val,DRONE,HYPOTHETICAL,True,3.0,144.53,8,1.0,0.0278,1.864,6.7271,43,Held-out val synthetic proxy f0~146 Hz + speaker roll-off
+s04_clear_01,s04_clear_01.wav,S04_VAL_LM358_STRESS,val,CLEAR,HYPOTHETICAL,True,3.0,,0,0.0,0.5513,0.0,0.3962,43,Held-out LM358 8-bit ambient room noise
+s04_clear_02,s04_clear_02.wav,S04_VAL_LM358_STRESS,val,CLEAR,HYPOTHETICAL,True,3.0,,0,0.0,0.5447,0.0,0.4347,43,Held-out LM358 8-bit fan + wind gust
+s04_clear_03,s04_clear_03.wav,S04_VAL_LM358_STRESS,val,CLEAR,HYPOTHETICAL,True,3.0,199.22,0,0.0,0.5426,0.0,0.3988,43,Held-out LM358 8-bit room + 50 Hz USB hum
+s04_gt_01,s04_gt_01.wav,S04_VAL_LM358_STRESS,val,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,125.0,3,1.0,0.2483,16.326,2.4533,43,Held-out LM358 8-bit 4-cylinder car pass-by
+s04_gt_02,s04_gt_02.wav,S04_VAL_LM358_STRESS,val,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,113.28,2,1.0,0.2945,14.75,1.7371,43,Held-out LM358 8-bit decelerating road vehicle
+s04_gt_03_hard_neg_moped,s04_gt_03_hard_neg_moped.wav,S04_VAL_LM358_STRESS,val,GROUND_TRAFFIC,HYPOTHETICAL,True,3.0,136.72,7,1.0,0.0333,1.754,15.3247,43,HARD NEGATIVE: steady 2-stroke moped/chainsaw idling near 135 Hz (demonstrates why single-node acoustics needs multi-node track velocity & CORINE masks)
+s04_drone_01,s04_drone_01.wav,S04_VAL_LM358_STRESS,val,DRONE,HYPOTHETICAL,True,3.0,136.72,8,1.0,0.0225,1.355,10.9723,43,Held-out LM358 8-bit synthetic piston proxy f0~136 Hz
+s04_drone_02,s04_drone_02.wav,S04_VAL_LM358_STRESS,val,DRONE,HYPOTHETICAL,True,3.0,156.25,7,1.0,0.0218,1.912,7.8697,43,Held-out LM358 8-bit synthetic piston proxy f0~158 Hz
+s04_drone_03,s04_drone_03.wav,S04_VAL_LM358_STRESS,val,DRONE,HYPOTHETICAL,True,3.0,113.28,9,1.0,0.0255,1.749,11.6686,43,Held-out LM358 8-bit synthetic piston proxy f0~112 Hz

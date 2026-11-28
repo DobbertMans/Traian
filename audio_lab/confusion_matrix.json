@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0",
+  "owner": "P3",
+  "model_version": "lab-v0.2-session-split",
+  "lab_only": true,
+  "provenance": "MODELED",
+  "dataset_provenance": "HYPOTHETICAL",
+  "ui_label": "Test de laborator pe clipuri proprii, separare pe sesiuni; nevalidat pe teren",
+  "classes": [
+    "CLEAR",
+    "GROUND_TRAFFIC",
+    "DRONE"
+  ],
+  "train_sessions": [
+    "S01_TRAIN_REF",
+    "S02_TRAIN_NOISY"
+  ],
+  "val_sessions": [
+    "S03_VAL_SPEAKER_ROLLOFF",
+    "S04_VAL_LM358_STRESS"
+  ],
+  "zero_session_leakage": true,
+  "train_count": 18,
+  "val_count": 18,
+  "confusion_matrix": [
+    [
+      6,
+      0,
+      0
+    ],
+    [
+      0,
+      5,
+      1
+    ],
+    [
+      0,
+      0,
+      6
+    ]
+  ],
+  "confusion_matrix_labeled": {
+    "CLEAR": {
+      "CLEAR": 6,
+      "GROUND_TRAFFIC": 0,
+      "DRONE": 0
+    },
+    "GROUND_TRAFFIC": {
+      "CLEAR": 0,
+      "GROUND_TRAFFIC": 5,
+      "DRONE": 1
+    },
+    "DRONE": {
+      "CLEAR": 0,
+      "GROUND_TRAFFIC": 0,
+      "DRONE": 6
+    }
+  },
+  "accuracy": 0.9444,
+  "macro_f1": 0.9441,
+  "per_class": {
+    "CLEAR": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 6
+    },
+    "GROUND_TRAFFIC": {
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1": 0.9091,
+      "support": 6
+    },
+    "DRONE": {
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1": 0.9231,
+      "support": 6
+    }
+  },
+  "misclassified_val_clips": [
+    {
+      "clip_id": "s04_gt_03_hard_neg_moped",
+      "session_id": "S04_VAL_LM358_STRESS",
+      "actual": "GROUND_TRAFFIC",
+      "predicted": "DRONE",
+      "confidence": 0.9189,
+      "probabilities": {
+        "CLEAR": 0.0022,
+        "GROUND_TRAFFIC": 0.0789,
+        "DRONE": 0.9189
+      },
+      "notes": "HARD NEGATIVE: steady 2-stroke moped/chainsaw idling near 135 Hz (demonstrates why single-node acoustics needs multi-node track velocity & CORINE masks)"
+    }
+  ],
+  "knn_baseline": {
+    "k": 5,
+    "accuracy": 0.9444,
+    "macro_f1": 0.9441,
+    "confusion_matrix": [
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        0,
+        5,
+        1
+      ],
+      [
+        0,
+        0,
+        6
+      ]
+    ],
+    "confusion_matrix_labeled": {
+      "CLEAR": {
+        "CLEAR": 6,
+        "GROUND_TRAFFIC": 0,
+        "DRONE": 0
+      },
+      "GROUND_TRAFFIC": {
+        "CLEAR": 0,
+        "GROUND_TRAFFIC": 5,
+        "DRONE": 1
+      },
+      "DRONE": {
+        "CLEAR": 0,
+        "GROUND_TRAFFIC": 0,
+        "DRONE": 6
+      }
+    }
+  },
+  "exported_model": {
+    "type": "standardized_multinomial_logreg",
+    "classes": [
+      "CLEAR",
+      "GROUND_TRAFFIC",
+      "DRONE"
+    ],
+    "feature_names": [
+      "has_f0",
+      "f0_hz_or_0",
+      "harmonic_count",
+      "harmonicity",
+      "spectral_flatness",
+      "f0_stability_hz",
+      "log1p_band_ratio"
+    ],
+    "band_ratio_transform": "log1p",
+    "means": [
+      0.944444,
+      112.088333,
+      3.333333,
+      0.666667,
+      0.262128,
+      11.435444,
+      1.42085
+    ],
+    "stds": [
+      0.229061,
+      33.101054,
+      3.333333,
+      0.471405,
+      0.202205,
+      10.622872,
+      0.917769
+    ],
+    "weights": [
+      [
+        -0.074843,
+        -0.316902,
+        -0.308511,
+        -0.933223,
+        0.606943,
+        0.295466,
+        -0.443739
+      ],
+      [
+        0.070088,
+        0.027672,
+        -0.505419,
+        0.906053,
+        -0.075213,
+        0.299325,
+        -0.202231
+      ],
+      [
+        0.004755,
+        0.28923,
+        0.813929,
+        0.02717,
+        -0.53173,
+        -0.594792,
+        0.64597
+      ]
+    ],
+    "biases": [
+      -0.347509,
+      0.750408,
+      -0.4029
+    ]
+  },
+  "honesty_notes": [
+    "Lab-only evaluation on disjoint recording/generation sessions; not field-validated.",
+    "GROUND_TRAFFIC clips intentionally include 4-cylinder harmonics in 120-900 Hz; single-node separation relies on f0 stability, spectral flatness, harmonicity, and band ratio.",
+    "Steady 2-stroke moped/chainsaw hard negatives motivate multi-node 30-70 m/s track velocity checks and CORINE road/settlement masking (P2/P4)."
+  ]
+}

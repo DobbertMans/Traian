@@ -1,6 +1,6 @@
-# OrbWeaver GDPR & DPIA Outline (Gate 1 draft)
+# OrbWeaver GDPR & DPIA Outline (Gate 2)
 
-> **Owner:** `P5` (Denisa) · **Status:** Gate 1 outline, 2026-11-28.
+> **Owner:** `P5` (Denisa) · **Status:** Gate 2 outline, 2026-11-29 (Gate 1 draft 2026-11-28).
 > **Not legal advice.** This is an engineering-side outline of the Data Protection Impact Assessment (DPIA, Art. 35 GDPR) a future controller would complete before any field deployment. Statements marked **(estimate)** are the team's reasoning, not verified legal positions.
 > **Ground truth:** `docs/research/notes/fezabilitate_institutionala_legala.md` §1, §6–§8 (read-only).
 
@@ -33,7 +33,7 @@ OrbWeaver places always-on microphones in public space. Even with no recording, 
 | :--- | :--- |
 | No legal basis specific to the purpose | Life-safety purpose under civil-protection law (Law 481/2004 art. 40), with ISU or the county council as controller (§4). |
 | Security or nuisance purpose, not life-safety | Single purpose: early detection of low-flying attack drones for civil protection. No crime, noise or behaviour monitoring. |
-| Hardware could capture comprehensible speech | FFT on the node; only 512 decimated magnitude bins (~7.8 Hz/bin, 0–4 kHz) plus features leave it. No raw audio in any DTO (schemas reject `raw_audio`). |
+| Hardware could capture comprehensible speech | FFT on the node. In production only a signed message of ≤ 16 payload bytes (features, timing, status) leaves it; the 512-bin spectrum (~7.8 Hz/bin, 0–4 kHz) is shown only on the prototype console (`D-27`). No raw audio in any DTO (schemas reject `raw_audio`). |
 | Promises were not verifiable | Firmware that **cannot** store or transmit audio, with an auditable, signed build (§7, threat model TM-13). |
 | Regulators judged what the hardware *could* do | DPIA includes a speech-reconstruction test on the transmitted stream (§6.2). |
 
@@ -49,7 +49,8 @@ Detect and localise low-flying piston-engine attack drones (Shahed-136 / Geran-2
 | Data item (contract) | Content | Personal data? | Retention (proposal) |
 | :--- | :--- | :--- | :--- |
 | Raw microphone samples (node RAM only) | 8 kHz audio, ~0.25 s FFT window | **Yes, potentially** (voice) | Overwritten in a ring buffer; never stored or transmitted in production. |
-| `spectrum_frame` | 512 decimated magnitude bins, noise floor, threshold | Unlikely after minimisation, pending §6.2 test | In memory for live display; not persisted by default. |
+| `spectrum_frame` | 512 decimated magnitude bins, noise floor, threshold. **Prototype console only**; it does not fit the ≤ 16-byte production uplink (`D-27`). | Unlikely after minimisation, pending §6.2 test | In memory for live display; not persisted by default. |
+| `signed_node_message` (production uplink) | ≤ 16 B payload (node ID, event ID, onset time, dominant frequency, level, status) + 8 B HMAC | No (aircraft features, device status) | As `detection_event`. |
 | `classification`, `detection_event`, `track` | `CLEAR / GROUND_TRAFFIC / DRONE`, f0, harmonic count, TDoA estimates | No (aircraft features) | Incident record, per controller policy (TBD). |
 | `node_status`, `env_reading` | Battery, tamper flags, temperature/RH/pressure, link status | No | Operational logs, e.g. 90 days **(estimate)**. |
 | `security_event` | Tamper, mute, jamming, signature/replay rejections | No | Security log, per controller policy. |
@@ -121,7 +122,7 @@ Magnitude-only spectra at high frame rates can sometimes be partially inverted t
 
 If residual risk stays high after mitigation, the controller must do **prior consultation with ANSPDCP under Art. 36**.
 
-## 8. Other regulatory touchpoints (short, for Gate 2 `institutional_mapping.md`)
+## 8. Other regulatory touchpoints (full detail in `institutional_mapping.md`)
 - **Radio:** LoRa EU868 is licence-exempt under ANCOM Decision 311/2016 and RO-IR SRD-01; duty-cycle and ERP limits apply.
 - **Poles:** Law 159/2016 access rights belong to public electronic-communications providers, so a sensor operator needs a contract; siren masts are the strongest option.
 - **Danube Delta:** Law 82/1993 binds activities in the reserve to the ARBDD management plan; expect an ARBDD *aviz* **(estimate)**.
@@ -129,8 +130,8 @@ If residual risk stays high after mitigation, the controller must do **prior con
 - **Product rules:** RED 2014/53/EU, EN 18031 cybersecurity, and the EU Product Liability Directive 2024/2853 **(estimates, not verified this session)**.
 
 ## 9. Open items for Gate 2
-1. `[P5]` `docs/legal/institutional_mapping.md`: full Law 481/2004 + OUG 46/2019 mapping, 270,120 lei direct-award ceiling, UCPM KAPP funding path.
-2. `[P5]` Short Romanian privacy blurb in `content/security/security.json` for the console's info panel, if `P1` wants one.
+1. `[P5]` `docs/legal/institutional_mapping.md`: **done** (Gate 2).
+2. `[P5]` Romanian privacy copy in `content/security/security.json`: **done** (step `sec-privacy-by-design`, diagram `diag-privacy-pipeline`, v0.3.0).
 3. `[P2]` Confirm the backend writes no audio to disk in any `--source` mode, and log that in `DECISIONS.md`.
 4. Controller identity and retention periods: needs ISU input (outside hackathon scope).
 
