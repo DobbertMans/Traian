@@ -754,29 +754,40 @@ static void poll_serial_rx() {
   }
 }
 
+static bool g_buzzer_on = false;
+static uint16_t g_buzzer_freq = 0;
+
+static void buzzer_set(bool on, uint16_t freq_hz) {
+  if (!on) {
+    if (g_buzzer_on) {
+      noTone(PIN_BUZZER);
+      g_buzzer_on = false;
+      g_buzzer_freq = 0;
+    }
+    return;
+  }
+  if (!g_buzzer_on || g_buzzer_freq != freq_hz) {
+    tone(PIN_BUZZER, freq_hz);
+    g_buzzer_on = true;
+    g_buzzer_freq = freq_hz;
+  }
+}
+
 static void update_buzzer(uint32_t now_ms) {
   // Short bursts keep acoustic feedback into the Grove mic minimal (AGENTS.md / research §5).
   // Arduino tone() uses Timer2 on ATmega328P, leaving Timer1 free for 8 kHz ADC sampling.
   if (g_alert_level < 2U) {
-    noTone(PIN_BUZZER);
+    buzzer_set(false, 0);
     return;
   }
   if (g_alert_level == 2U) {
     // T1: single 80 ms chirp every 1,500 ms
     const uint32_t phase = now_ms % 1500UL;
-    if (phase < 80UL) {
-      tone(PIN_BUZZER, 2200);
-    } else {
-      noTone(PIN_BUZZER);
-    }
+    buzzer_set(phase < 80UL, 2200U);
   } else {
     // T2: double 60 ms chirp every 1,200 ms
     const uint32_t phase = now_ms % 1200UL;
-    if (phase < 60UL || (phase >= 140UL && phase < 200UL)) {
-      tone(PIN_BUZZER, 2600);
-    } else {
-      noTone(PIN_BUZZER);
-    }
+    buzzer_set(phase < 60UL || (phase >= 140UL && phase < 200UL), 2600U);
   }
 }
 
@@ -800,6 +811,7 @@ static void update_oled(uint32_t now_ms, uint16_t pot_raw, uint8_t flags) {
   // Row 0: Product name + kit revision
   snprintf(line, sizeof(line), "OrbWeaver R%u", (unsigned)g_kit_rev);
   oled_print_row(0, line);
+  drain_audio_frames();
 
   // Row 2: Alert tier + live potentiometer k value
   const char *tier_str = "CLEAR";
@@ -814,9 +826,11 @@ static void update_oled(uint32_t now_ms, uint16_t pot_raw, uint8_t flags) {
   snprintf(line, sizeof(line), "%-5s k=%u.%u", tier_str, (unsigned)(k_x10 / 10U),
            (unsigned)(k_x10 % 10U));
   oled_print_row(2, line);
+  drain_audio_frames();
 
   // Row 4: Host ALERT text
   oled_print_row(4, g_alert_text);
+  drain_audio_frames();
 
   // Row 6: Environment (Temp, RH, speed of sound c) or Tamper/Calib banner
   if (flags != 0U) {
@@ -826,10 +840,13 @@ static void update_oled(uint32_t now_ms, uint16_t pot_raw, uint8_t flags) {
     snprintf(line, sizeof(line), "CALIBRATING...");
   } else {
     const uint16_t c_x10 = orbweaver_speed_of_sound_x10(g_temp_c_x10);
-    snprintf(line, sizeof(line), "T%d.%d c=%um/s", (int)(g_temp_c_x10 / 10),
-             (int)(abs(g_temp_c_x10) % 10), (unsigned)(c_x10 / 10U));
+    const char sign = (g_temp_c_x10 < 0) ? '-' : '+';
+    const uint16_t t_abs = (uint16_t)((g_temp_c_x10 < 0) ? -g_temp_c_x10 : g_temp_c_x10);
+    snprintf(line, sizeof(line), "T%c%u.%u c=%um/s", sign, (unsigned)(t_abs / 10U),
+             (unsigned)(t_abs % 10U), (unsigned)(c_x10 / 10U));
   }
   oled_print_row(6, line);
+  drain_audio_frames();
 }
 
 // ---------------------------------------------------------------------------
