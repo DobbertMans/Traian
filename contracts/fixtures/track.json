@@ -1,0 +1,15 @@
+{
+  "track_id": "TRK-20261128-01",
+  "points": [
+    { "lat": 45.2740, "lon": 28.4550, "ts": "2026-11-28T21:15:10Z" },
+    { "lat": 45.2635, "lon": 28.4960, "ts": "2026-11-28T21:15:28Z" },
+    { "lat": 45.2470, "lon": 28.5450, "ts": "2026-11-28T21:15:48Z" },
+    { "lat": 45.2260, "lon": 28.6040, "ts": "2026-11-28T21:16:10Z" },
+    { "lat": 45.2070, "lon": 28.6540, "ts": "2026-11-28T21:16:30Z" }
+  ],
+  "speed_mps": 51.4,
+  "heading_deg": 116.0,
+  "uncertainty_m": 240.0,
+  "provenance": "HYPOTHETICAL",
+  "ui_label": "MOD SIMULARE – fără hardware"
+}

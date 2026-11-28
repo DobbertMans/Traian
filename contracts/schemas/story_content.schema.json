@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/story_content.schema.json",
+  "title": "StoryContent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "locale", "provenance", "steps"],
+  "properties": {
+    "version": { "type": "string", "minLength": 1 },
+    "locale": { "type": "string", "const": "ro" },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "ui_label": { "type": ["string", "null"] },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "common.schema.json#/$defs/NarrativeStep" }
+    }
+  }
+}

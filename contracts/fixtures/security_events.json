@@ -1,0 +1,65 @@
+[
+  {
+    "event_id": "SEC-0001",
+    "kind": "TAMPER",
+    "node_id": "N07",
+    "ts": "2026-11-28T21:15:40Z",
+    "detail": "Șoc accelerometru LIS3DHTR (>1.8 g) sau deschidere carcasă (senzor lumină A6).",
+    "provenance": "OBSERVED",
+    "ui_label": "Microfon analogic ieftin (LM358); în producție: MEMS I2S"
+  },
+  {
+    "event_id": "SEC-0002",
+    "kind": "ZONE_MUTE",
+    "node_id": "N07",
+    "ts": "2026-11-28T21:15:45Z",
+    "detail": "Heartbeat pierdut (>5 s) — posibilă deconectare fizică sau bruiaj RF local.",
+    "provenance": "OBSERVED",
+    "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar"
+  },
+  {
+    "event_id": "SEC-0003",
+    "kind": "RF_JAMMING",
+    "node_id": "N04",
+    "ts": "2026-11-28T21:15:50Z",
+    "detail": "Creștere bruscă a podelei de zgomot RF în sub-banda EU868 869.4–869.65 MHz.",
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "MOD SIMULARE – fără hardware"
+  },
+  {
+    "event_id": "SEC-0004",
+    "kind": "GNSS_ANOMALY",
+    "node_id": "N10",
+    "ts": "2026-11-28T21:15:55Z",
+    "detail": "Discrepanță timp GNSS/OSNMA pe gateway ancoră — trecere automată în TCXO holdover.",
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "OSNMA verificat pe date publice Galmon / vectori de test; receptorul nodului nu e în kit"
+  },
+  {
+    "event_id": "SEC-0005",
+    "kind": "SIGNATURE_INVALID",
+    "node_id": "N03",
+    "ts": "2026-11-28T21:16:00Z",
+    "detail": "Mesaj LoRa falsificat respins: HMAC-SHA256 (8 octeți) invalid.",
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar"
+  },
+  {
+    "event_id": "SEC-0006",
+    "kind": "REPLAY_REJECTED",
+    "node_id": "N03",
+    "ts": "2026-11-28T21:16:05Z",
+    "detail": "Mesaj reluat respins: frame_counter 41 <= ultimul contor acceptat 42.",
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar"
+  },
+  {
+    "event_id": "SEC-0007",
+    "kind": "NODE_EXCLUDED",
+    "node_id": "N07",
+    "ts": "2026-11-28T21:16:10Z",
+    "detail": "Nod izolat automat din corelarea TDoA până la verificarea operatorului.",
+    "provenance": "MODELED",
+    "ui_label": "MOD SIMULARE – fără hardware"
+  }
+]

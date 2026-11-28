@@ -1,0 +1,76 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*secret*
+
+# Raw EO / GIS Rasters & Archives (Guardrail 4: Leak Firewall)
+*.tif
+*.tiff
+*.jp2
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.nc
+*.hdf
+*.hdf5
+*.gpkg
+*.shp
+*.dbf
+*.shx
+*.prj
+data/raw/
+
+# Audio Firewall (Guardrail 4 & 5: raw audio never committed; only <1MB team clips in audio_lab/committed/)
+audio_lab/raw/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.aac
+!audio_lab/committed/*.wav
+!audio_lab/committed/*.mp3
+!audio_lab/committed/*.flac
+!audio_lab/committed/*.ogg
+
+# Rust
+/target/
+**/target/
+**/*.rs.bk
+
+# Python / uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Frontend / Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+*.tsbuildinfo
+
+# Arduino / Firmware build outputs
+firmware/**/build/
+*.hex
+*.elf
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

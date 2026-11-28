@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/classification.schema.json",
+  "title": "Classification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "node_id",
+    "label",
+    "score",
+    "features",
+    "model_version",
+    "lab_only",
+    "provenance"
+  ],
+  "properties": {
+    "node_id": { "type": "string", "minLength": 1 },
+    "label": {
+      "type": "string",
+      "enum": ["CLEAR", "GROUND_TRAFFIC", "DRONE"]
+    },
+    "score": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harmonic_count",
+        "harmonicity",
+        "spectral_flatness",
+        "f0_stability_hz",
+        "band_ratio"
+      ],
+      "properties": {
+        "f0_hz": { "type": ["number", "null"], "minimum": 0, "maximum": 4000 },
+        "harmonic_count": { "type": "integer", "minimum": 0 },
+        "harmonicity": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "spectral_flatness": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "f0_stability_hz": { "type": "number", "minimum": 0.0 },
+        "band_ratio": { "type": "number", "minimum": 0.0 }
+      }
+    },
+    "model_version": { "type": "string", "minLength": 1 },
+    "lab_only": {
+      "const": true,
+      "description": "Honesty guardrail: lab separation on team clips only; not field-validated."
+    },
+    "provenance": { "const": "MODELED" },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

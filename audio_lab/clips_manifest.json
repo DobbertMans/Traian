@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "owner": "P3",
+  "license_policy": "Team-recorded laboratory clips ONLY (<1 MB each). NEVER commit DroneAudioDataset, ESC-50, or third-party YouTube/news Shahed clips.",
+  "clips": []
+}

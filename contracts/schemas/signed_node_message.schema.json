@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/signed_node_message.schema.json",
+  "title": "SignedNodeMessage",
+  "description": "Simulated LoRa EU868 uplink with HMAC-SHA256 truncated to 8 bytes and monotonic frame counter.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["node_id", "frame_counter", "payload_b64", "mac_b64", "provenance"],
+  "properties": {
+    "node_id": { "type": "string", "minLength": 1 },
+    "frame_counter": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+    "payload_b64": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "description": "Base64-encoded payload (<= 16 raw bytes)."
+    },
+    "mac_b64": {
+      "type": "string",
+      "minLength": 11,
+      "maxLength": 12,
+      "description": "Base64-encoded 8-byte truncated HMAC-SHA256."
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

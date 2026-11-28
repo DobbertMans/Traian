@@ -1,0 +1,52 @@
+{
+  "version": "0.1.0",
+  "locale": "ro",
+  "provenance": "HYPOTHETICAL",
+  "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar",
+  "steps": [
+    {
+      "id": "sec-tamper-mute",
+      "title": "Protecție fizică și detectarea «zonei mute»",
+      "body": "Fiecare nod monitorizează șocurile (accelerometru LIS3DHTR) și deschiderea carcasei (senzor de lumină). Dacă un nod încetează să trimită heartbeat din cauza sabotajului sau a bruiajului RF în banda EU868, consola ridică imediat alerta «zonă mută», iar telemetria de stare poate folosi canalul satelitar Kinéis.",
+      "map_state": {
+        "camera": { "center": [28.65, 45.21], "zoom": 12.0 },
+        "layers": ["nodes", "security_events"],
+        "highlight": ["N07"]
+      },
+      "animation": "pulse_tamper"
+    },
+    {
+      "id": "sec-crypto-osnma",
+      "title": "Mesaje semnate HMAC, anti-reluare și Galileo OSNMA",
+      "body": "Mesajele scurte LoRa (≤ 16 octeți) poartă cod de autentificare HMAC-SHA256 și contor monotonic: pachetele falsificate sau reluate sunt respinse automat. Pe gateway-urile ancoră, Galileo OSNMA autentifică datele de navigație și marcajele de timp, semnalând falsificarea grosieră (fără a opri bruiajul radio sau reluarea meaconing).",
+      "map_state": {
+        "camera": { "center": [28.74, 45.19], "zoom": 11.8 },
+        "layers": ["nodes", "security_events"],
+        "highlight": ["N03", "N10"]
+      },
+      "animation": "highlight_gateways"
+    }
+  ],
+  "diagrams": [
+    {
+      "id": "diag-uplink-auth",
+      "title": "Autentificare uplink & anti-replay",
+      "summary": "Cheie unică per nod + HMAC-SHA256 (8 octeți) + frame_counter monotonic verificat pe serverul intern ISU.",
+      "mitigations": [
+        "Respingere automată SIGNATURE_INVALID",
+        "Respingere automată REPLAY_REJECTED",
+        "Zero audio brut transmis din nod (conformitate GDPR)"
+      ]
+    },
+    {
+      "id": "diag-gnss-resilience",
+      "title": "Reziliență GNSS & Galileo OSNMA",
+      "summary": "OSNMA autentifică datele de navigație pe gateway-uri ancoră; în anomalie GNSS nodurile trec în TCXO holdover și balize LoRa.",
+      "mitigations": [
+        "OSNMA pe gateway-uri ancoră (cost optimizat)",
+        "Detectare GNSS_ANOMALY cu izolare automată NODE_EXCLUDED",
+        "Kinéis exclusiv pentru telemetrie sănătate/tamper/dovezi"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "node_id": "N07",
+  "label": "DRONE",
+  "score": 0.91,
+  "features": {
+    "f0_hz": 96.0,
+    "harmonic_count": 8,
+    "harmonicity": 0.84,
+    "spectral_flatness": 0.19,
+    "f0_stability_hz": 1.8,
+    "band_ratio": 0.76
+  },
+  "model_version": "lab-v0.1",
+  "lab_only": true,
+  "provenance": "MODELED",
+  "ui_label": "Test de laborator pe clipuri proprii, separare pe sesiuni; nevalidat pe teren"
+}

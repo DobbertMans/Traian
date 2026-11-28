@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/ws_envelope.schema.json",
+  "title": "WsEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "type", "seq", "ts", "provenance", "payload"],
+  "properties": {
+    "v": { "type": "integer", "const": 1 },
+    "type": { "$ref": "common.schema.json#/$defs/WsMessageType" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "ts": { "$ref": "common.schema.json#/$defs/Timestamp" },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "payload": { "type": "object" },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

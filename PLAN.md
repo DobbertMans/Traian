@@ -1,0 +1,70 @@
+# PLAN.md — OrbWeaver Execution Plan & Acceptance Gates
+
+## Current State
+
+- **Date / Time (EET):** 2026-11-28 ~19:15 EET
+- **Current Milestone:** Gate 0 — Day-0 Bootstrap (`P1`) completed
+- **Next Gate:** Gate 1 — Vertical Slice (Deadline: **Sat 28 Nov 2026 23:00 EET**)
+- **Hard Submission Freeze:** Sun 29 Nov 2026 **14:30 EET** (TAIKAI hard deadline 15:00; pitches start 15:05)
+- **Station Progress:**
+  - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 Bootstrap complete; `[ ]` Gate 1 interactive map + spectrum console wiring
+  - `P2` (Guriță — Rust Backend & DSP): `[ ]` Gate 1 serial reader, FFT, mock replay & `/ws/live` engine
+  - `P3` (Adelina — Firmware & Audio Lab): `[ ]` Gate 1 200/440 Hz bench test + streaming Arduino sketch (`contracts/serial_protocol.md`)
+  - `P4` (Tzu — EO / GIS Pipeline): `[ ]` Gate 1 Copernicus DEM hillshade + OSM `objectives.geojson`
+  - `P5` (Denisa — Security & Legal/GDPR): `[ ]` Gate 1 `content/security/security.json` + threat model + legal outline
+  - `P6` (Ionuț — Pitch, Story & TAIKAI): `[ ]` Gate 1 `content/story/story.json` + pitch deck outline
+- **Active Blockers:** None (research folder `docs/research/` verified present on `main`).
+
+---
+
+## Stop-Loss Rule (Sun 29 Nov 2026 03:00 EET)
+
+> **CRITICAL CHECKPOINT — Sun 03:00 EET:**
+> If the core end-to-end vertical slice (**Grove kit or laptop mic → Rust FFT → `/ws/live` WebSocket → live Tulcea map + spectrum + T0/T1/T2 alert**) is NOT working reliably by **03:00 EET**, IMMEDIATELY FREEZE all secondary scrollytelling polish (animated drone path extras, interactive siting simulator, extra map layers) and concentrate all engineering effort on the rock-solid **60-second live console demo** + offline fallback.
+
+---
+
+## Gate 0 — Day-0 Bootstrap (Target: Sat 19:30 EET)
+
+- [x] `[P1]` Create governance suite: `AGENTS.md`, symlinks `CLAUDE.md -> AGENTS.md` & `GEMINI.md -> AGENTS.md`, `PLAN.md`, `DECISIONS.md`, `HANDOFF.md`, `WORKFLOW.md`, `README.md`, `.gitignore`
+- [x] `[P1]` Freeze contracts: `contracts/schemas/*.schema.json` (JSON Schema 2020-12), `contracts/api.yaml` (OpenAPI 3.1), `contracts/serial_protocol.md`, `contracts/rust/` (`orbweaver-contracts`), `contracts/ts/`
+- [x] `[P1]` Create deterministic valid & invalid fixtures (`contracts/fixtures/`, `contracts/fixtures/invalid/`, `ws_replay_drone_pass.jsonl`) and `data/processed/manifest.json`
+- [x] `[P1]` Scaffold runnable skeletons: Rust `backend/`, React/Vite `frontend/`, Python `pipeline/`, Arduino `firmware/`, `audio_lab/`, `content/`, `docs/security/`, `docs/legal/`, `pitch/`, `docs/taikai/`
+- [x] `[P1]` Implement `./tests/smoke_test.sh`, `tests/test_contracts_and_guards.py` (with `xfail` acceptance stubs), and `.github/workflows/ci.yml` — verify 100% green on `main`
+
+---
+
+## Gate 1 — Vertical Slice (Target: Sat 23:00 EET)
+
+- [ ] `[P2]` Implement Grove serial reader (500,000 baud, frame parser + CRC-8 per `contracts/serial_protocol.md`), 2,048-pt Rust FFT (`rustfft`) @ 8 kHz with de-mean + 512-bin decimation, rolling noise floor + `k·MAD` threshold, and live `/ws/live` streaming for `--source mock|grove|mic`
+- [ ] `[P1]` Wire `frontend/` MapLibre offline map (local GeoJSON + hillshade support), live 512-bin canvas spectrum (floor + threshold + clip badge), `VITE_MOCK=1` deterministic replay player, and Romanian honesty badges (Annex B7)
+- [ ] `[P3]` Complete 20-min 200 Hz / 440 Hz bench test (decide primary live source: `grove` vs `mic`) and implement Arduino sketch (`firmware/orbweaver_node/orbweaver_node.ino`) with timer-driven 8 kHz A2 ISR ring buffer, 10 Hz `STATUS` (D6 button, A0 pot, A6 light, LIS3DHTR accel, temp/RH/pressure), and `0x10 ALERT` handler (OLED ≤ 2 Hz, LED D4, buzzer D5)
+- [ ] `[P4]` Build Copernicus DEM GLO-30 hillshade (`tulcea_hillshade.png` + `.bounds.json`) and OSM `objectives.geojson` (schools, hospitals, town halls, ports, siren masts) in `data/processed/geo/` (each ≤ 2 MB)
+- [ ] `[P5]` Populate `content/security/security.json` skeleton (Romanian copy, schema-valid) and draft threat model (`docs/security/threat_model.md`) + GDPR/legal outline (`docs/legal/gdpr_dpia_outline.md` covering Saint-Étienne 2019, Antwerp 2025, Law 481/2004 art. 40)
+- [ ] `[P6]` Populate `content/story/story.json` skeleton (Romanian scrollytelling steps, schema-valid, zero forbidden claims) and pitch deck outline (`pitch/deck_outline.md`)
+
+---
+
+## Gate 2 — Core Features & Guardrails (Target: Sun 10:00 EET)
+
+- [ ] `[P3]` Record team audio clips through large speaker → Grove mic (ambient/clear, car/ground traffic, Shahed-like synthetic/propeller proxy), produce session-split feature CSVs and `audio_lab/clips_manifest.json` (< 1 MB per committed clip, zero restricted datasets)
+- [ ] `[P2]` Implement lab classifier (`CLEAR / GROUND_TRAFFIC / DRONE` with `lab_only: true`, session-split confusion matrix logged), T0–T3 correlation & tier engine (stationary rejection, 30–70 m/s track check, T3 operator `CONFIRM` gate), HMAC-SHA256 + frame-counter anti-replay verification, tamper/`ZONE_MUTE` detection, and Galileo OSNMA verification demo endpoint (public Galmon / test vectors)
+- [ ] `[P4]` Deliver remaining EO/GIS products: `landcover_masks.geojson` (CLC 2018, 100 m / 25 ha MMU), `los_screen.geojson` (Măcin–Babadag proxy de linie de vedere), `corridor.geojson`, `nodes_illustrative.geojson`, `drone_track_replay.geojson` (total ≤ 10 MB, verified in `manifest.json`)
+- [ ] `[P1]` Complete full scrollytelling narrative (Scrollama + map camera transitions driven by `content/story/story.json` & `content/security/security.json`), live console operator T3 decision workflow, security injection buttons (tamper, zonă mută, forged, replay), and `review`-merge all Gate 2 PRs
+- [ ] `[P5]` Finalize security copy/diagrams JSON, Law 481/2004 + OUG 46/2019 mapping, DPIA outline, and jury security/legal Q&A (`docs/security/jury_qa.md`)
+- [ ] `[P6]` Finalize Romanian scrollytelling copy, business case / unit economics (grounded strictly in `docs/research/`), 3-min pitch script + 60-s live demo choreography
+
+---
+
+## Gate 3 — Feature Freeze & Offline Airplane-Mode Verification (Target: Sun 12:30 EET)
+
+- [ ] `[P1]` Freeze features; verify every `data/processed/geo/` artifact in `manifest.json` has `REAL_PROCESSED` status, SHA-256 hash, license, and strict CI tests enabled
+- [ ] `[P1][P2][P3]` Full **Airplane-Mode Rehearsal**: turn Wi-Fi OFF, boot backend + frontend from committed data, verify all 5 live-demo KPIs (live FFT + calibrate + pot threshold, clip classification, Tulcea map T0→T3 flow, tamper/mute/forged/replay rejections, `VITE_MOCK=1` fallback)
+- [ ] `[P6][P3]` Record 60-second backup demo video in case of stage hardware/AV failure
+
+---
+
+## Gate 4 — Timed Pitch Rehearsal & Submission (Target: Sun 14:30 EET)
+
+- [ ] `[P6][P1]` Run 2× timed 3-minute pitch rehearsals (including 60-s live demo + jury Q&A check against Forbidden Claims list)
+- [ ] `[P6]` Publish TAIKAI submission (`docs/taikai/`), tag **Romania**, category **Challenge #2**, attach repo link, deck, and backup video by **14:30 EET** (hard deadline **15:00 EET**; local pitches **15:05 EET**)

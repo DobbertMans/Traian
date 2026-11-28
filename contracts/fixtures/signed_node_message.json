@@ -1,0 +1,8 @@
+{
+  "node_id": "N03",
+  "frame_counter": 42,
+  "payload_b64": "AQIDBAUGBwgJCgsMDQ4P",
+  "mac_b64": "dGVzdG1hYzE=",
+  "provenance": "HYPOTHETICAL",
+  "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar"
+}

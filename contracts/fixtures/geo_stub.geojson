@@ -1,0 +1,100 @@
+{
+  "type": "FeatureCollection",
+  "name": "orbweaver_geo_stub",
+  "properties": {
+    "provenance": "HYPOTHETICAL",
+    "attribution": "OSM © contributors; Copernicus DEM GLO-30 © ESA/UE; viewshed = proxy de linie de vedere",
+    "note": "Day-0 offline stub for Isaccea -> Tulcea corridor until P4 delivers real EO/OSM layers."
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "corridor-isaccea-tulcea",
+        "kind": "CORRIDOR",
+        "name": "Coridor ilustrativ Isaccea → Tulcea (Dunăre)",
+        "provenance": "HYPOTHETICAL"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [28.4420, 45.2742],
+          [28.4680, 45.2725],
+          [28.4960, 45.2630],
+          [28.5280, 45.2490],
+          [28.5620, 45.2385],
+          [28.6010, 45.2240],
+          [28.6480, 45.2065],
+          [28.6980, 45.1975],
+          [28.7420, 45.1885],
+          [28.7860, 45.1820]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/10023451",
+        "name": "Liceul Teoretic Constantin Brătescu Isaccea",
+        "kind": "SCHOOL",
+        "provenance": "OBSERVED"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.4612, 45.2698]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/20045611",
+        "name": "Spitalul Județean de Urgență Tulcea",
+        "kind": "HOSPITAL",
+        "provenance": "OBSERVED"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.7975, 45.1762]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/20045699",
+        "name": "Portul Tulcea – Faleză",
+        "kind": "PORT",
+        "provenance": "OBSERVED"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.8035, 45.1835]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/30012044",
+        "name": "Primăria Municipiului Tulcea",
+        "kind": "TOWN_HALL",
+        "provenance": "OBSERVED"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.8002, 45.1795]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/30099110",
+        "name": "Sirenă Protecție Civilă – Zona Faleză (Ilustrativ)",
+        "kind": "SIREN_MAST",
+        "provenance": "HYPOTHETICAL"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [28.7890, 45.1815]
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "alert_id": "ALT-INVALID-T3",
+  "tier": "T3",
+  "status": "OPEN",
+  "node_ids": ["N02", "N03", "N04"],
+  "track_id": "TRK-20261128-01",
+  "exposed_objectives": [],
+  "recipients": ["ISU_DISPATCH", "CJSU"],
+  "created_ts": "2026-11-28T21:15:52Z",
+  "updated_ts": "2026-11-28T21:15:52Z",
+  "operator_decision": null,
+  "provenance": "HYPOTHETICAL"
+}

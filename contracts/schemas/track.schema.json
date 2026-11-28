@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/track.schema.json",
+  "title": "Track",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "track_id",
+    "points",
+    "speed_mps",
+    "heading_deg",
+    "uncertainty_m",
+    "provenance"
+  ],
+  "properties": {
+    "track_id": { "type": "string", "minLength": 1 },
+    "points": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lat", "lon", "ts"],
+        "properties": {
+          "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+          "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+          "ts": { "$ref": "common.schema.json#/$defs/Timestamp" }
+        }
+      }
+    },
+    "speed_mps": { "type": "number", "minimum": 0, "maximum": 250 },
+    "heading_deg": { "type": "number", "minimum": 0, "maximum": 360 },
+    "uncertainty_m": { "type": "number", "minimum": 0 },
+    "provenance": {
+      "type": "string",
+      "enum": ["MODELED", "HYPOTHETICAL"]
+    },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

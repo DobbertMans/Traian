@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/detection_event.schema.json",
+  "title": "DetectionEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "node_id",
+    "onset_ts_us",
+    "f0_hz",
+    "score",
+    "level_db",
+    "time_source",
+    "provenance"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "node_id": { "type": "string", "minLength": 1 },
+    "onset_ts_us": { "type": "integer", "minimum": 0 },
+    "f0_hz": { "type": "number", "minimum": 20, "maximum": 4000 },
+    "score": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "level_db": { "type": "number", "minimum": -140, "maximum": 140 },
+    "time_source": {
+      "type": "string",
+      "enum": ["GNSS_PPS", "HOLDOVER", "LAPTOP_CLOCK", "SIMULATED"]
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

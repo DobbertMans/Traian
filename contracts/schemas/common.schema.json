@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/common.schema.json",
+  "title": "OrbWeaver Common Definitions",
+  "$defs": {
+    "Provenance": {
+      "type": "string",
+      "enum": ["OBSERVED", "MODELED", "HYPOTHETICAL"],
+      "description": "Strict 3-way provenance separation (Guardrail 2)."
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 UTC timestamp string."
+    },
+    "AudioSource": {
+      "type": "string",
+      "enum": ["GROVE", "MIC", "MOCK"]
+    },
+    "Recipient": {
+      "type": "string",
+      "enum": ["ISU_DISPATCH", "CJSU", "MAPN_LIAISON"],
+      "description": "Allowed decision-support recipients. RO_ALERT is strictly forbidden (Guardrail 3)."
+    },
+    "ObjectiveKind": {
+      "type": "string",
+      "enum": ["SCHOOL", "HOSPITAL", "TOWN_HALL", "PORT", "SIREN_MAST", "OTHER"]
+    },
+    "LinkStatus": {
+      "type": "string",
+      "enum": ["OK", "MUTE", "DEGRADED"]
+    },
+    "GnssStatus": {
+      "type": "string",
+      "enum": ["LOCKED", "HOLDOVER", "JAMMED", "SIMULATED"]
+    },
+    "OsnmaStatus": {
+      "type": "string",
+      "enum": ["VERIFIED", "FAILED", "NOT_AVAILABLE", "SIMULATED"]
+    },
+    "WsMessageType": {
+      "type": "string",
+      "enum": [
+        "system",
+        "node_status",
+        "spectrum_frame",
+        "classification",
+        "env_reading",
+        "detection_event",
+        "alert",
+        "track",
+        "security_event"
+      ]
+    },
+    "MapState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["camera", "layers", "highlight"],
+      "properties": {
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["center", "zoom"],
+          "properties": {
+            "center": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "[lon, lat] WGS84 coordinates"
+            },
+            "zoom": {
+              "type": "number",
+              "minimum": 4,
+              "maximum": 20
+            }
+          }
+        },
+        "layers": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "highlight": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "NarrativeStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "body", "map_state"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "body": { "type": "string", "minLength": 1 },
+        "map_state": { "$ref": "#/$defs/MapState" },
+        "animation": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

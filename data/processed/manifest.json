@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "updated_ts": "2026-11-28T19:15:00Z",
+  "max_single_file_bytes": 2097152,
+  "max_total_geo_bytes": 10485760,
+  "artifacts": [
+    {
+      "id": "geo_stub",
+      "path": "data/processed/geo/geo_stub.geojson",
+      "status": "DEMO_FIXTURE_ONLY",
+      "owner": "P1",
+      "record_count": 6,
+      "bytes": 2581,
+      "sha256": "dc2877e5b4df6b28b5c675258c2bc2c30912288fd011eddfd13649c0c308ef39",
+      "provenance": "HYPOTHETICAL",
+      "native_resolution": "Illustrative corridor + sample OSM objectives (stub)",
+      "license": "OSM ODbL 1.0 (sample objectives) / CC0 (illustrative corridor)",
+      "attribution": "OSM © contributors"
+    },
+    {
+      "id": "tulcea_hillshade",
+      "path": "data/processed/geo/tulcea_hillshade.png",
+      "status": "PENDING_P4",
+      "owner": "P4",
+      "record_count": 0,
+      "bytes": 0,
+      "sha256": null,
+      "provenance": "OBSERVED",
+      "native_resolution": "30 m native (Copernicus DEM GLO-30)",
+      "license": "Copernicus DEM License (ESA/EU)",
+      "attribution": "Copernicus DEM GLO-30 © ESA/UE"
+    },
+    {
+      "id": "landcover_masks",
+      "path": "data/processed/geo/landcover_masks.geojson",
+      "status": "PENDING_P4",
+      "owner": "P4",
+      "record_count": 0,
+      "bytes": 0,
+      "sha256": null,
+      "provenance": "OBSERVED",
+      "native_resolution": "100 m, 25 ha MMU (CORINE Land Cover 2018)",
+      "license": "Copernicus Land Monitoring Service (EEA/EU)",
+      "attribution": "CORINE Land Cover 2018 © EEA/UE"
+    },
+    {
+      "id": "los_screen",
+      "path": "data/processed/geo/los_screen.geojson",
+      "status": "PENDING_P4",
+      "owner": "P4",
+      "record_count": 0,
+      "bytes": 0,
+      "sha256": null,
+      "provenance": "MODELED",
+      "native_resolution": "30 m DEM proxy de linie de vedere (Măcin–Babadag)",
+      "license": "Derived from Copernicus DEM GLO-30 (ESA/EU)",
+      "attribution": "Copernicus DEM GLO-30 © ESA/UE; viewshed = proxy de linie de vedere"
+    },
+    {
+      "id": "objectives",
+      "path": "data/processed/geo/objectives.geojson",
+      "status": "PENDING_P4",
+      "owner": "P4",
+      "record_count": 0,
+      "bytes": 0,
+      "sha256": null,
+      "provenance": "OBSERVED",
+      "native_resolution": "Vector OSM (schools, hospitals, town halls, ports, siren masts)",
+      "license": "ODbL 1.0",
+      "attribution": "OSM © contributors"
+    },
+    {
+      "id": "corridor",
+      "path": "data/processed/geo/corridor.geojson",
+      "status": "PENDING_P4",
+      "owner": "P4",
+      "record_count": 0,
+      "bytes": 0,
+      "sha256": null,
+      "provenance": "HYPOTHETICAL",
+      "native_resolution": "Vector illustrative corridor Isaccea -> Tulcea",
+      "license": "MIT",
+      "attribution": "OrbWeaver (poziții ilustrative)"
+    },
+    {
+      "id": "nodes_illustrative",
+      "path": "data/processed/geo/nodes_illustrative.geojson",
+      "status": "PENDING_P4",
+      "owner": "P4",
+      "record_count": 0,
+      "bytes": 0,
+      "sha256": null,
+      "provenance": "HYPOTHETICAL",
+      "native_resolution": "Illustrative sensor placements (OPSEC)",
+      "license": "MIT",
+      "attribution": "OrbWeaver (poziții ilustrative)"
+    },
+    {
+      "id": "drone_track_replay",
+      "path": "data/processed/geo/drone_track_replay.geojson",
+      "status": "PENDING_P4",
+      "owner": "P4",
+      "record_count": 0,
+      "bytes": 0,
+      "sha256": null,
+      "provenance": "HYPOTHETICAL",
+      "native_resolution": "Synthetic 50 m/s night pass replay",
+      "license": "MIT",
+      "attribution": "OrbWeaver (MOD SIMULARE – fără hardware)"
+    }
+  ]
+}

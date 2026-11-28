@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/security_event.schema.json",
+  "title": "SecurityEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "kind", "ts", "detail", "provenance"],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1 },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "TAMPER",
+        "ZONE_MUTE",
+        "RF_JAMMING",
+        "GNSS_ANOMALY",
+        "SIGNATURE_INVALID",
+        "REPLAY_REJECTED",
+        "NODE_EXCLUDED"
+      ]
+    },
+    "node_id": { "type": ["string", "null"] },
+    "ts": { "$ref": "common.schema.json#/$defs/Timestamp" },
+    "detail": { "type": "string", "minLength": 1 },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

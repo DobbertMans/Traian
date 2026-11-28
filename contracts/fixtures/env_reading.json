@@ -1,0 +1,11 @@
+{
+  "temp_c": 6.4,
+  "rh_pct": 81.0,
+  "pressure_hpa": 1016.2,
+  "speed_of_sound_mps": 335.18,
+  "est_range_km": 3.1,
+  "assumed_source_level_db": 110.0,
+  "condition": "CALM",
+  "provenance": "MODELED",
+  "ui_label": "Rază estimată; nivel sursă presupus 110 dB @ 1 m"
+}

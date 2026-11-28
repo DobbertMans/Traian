@@ -1,0 +1,284 @@
+openapi: 3.1.0
+info:
+  title: OrbWeaver Local & Decision-Support API
+  version: 0.1.0
+  summary: Frozen REST + WebSocket API for the OrbWeaver acoustic drone detection console.
+  description: >
+    Internal ISU/CJSU decision-support API. Never triggers RO-ALERT or public sirens.
+    Localhost hackathon demo runs without authentication; production deployment requires
+    mutual TLS (mTLS) between nodes/gateways/dispatch plus MFA for human operators.
+servers:
+  - url: http://127.0.0.1:8787
+    description: Localhost demo backend (offline-capable)
+security: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness & active audio source check
+      responses:
+        "200":
+          description: Backend healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/config:
+    get:
+      operationId: getConfig
+      summary: Runtime DSP configuration and Romanian honesty labels (Annex B7)
+      responses:
+        "200":
+          description: Active configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigResponse"
+  /api/nodes:
+    get:
+      operationId: listNodes
+      summary: List illustrative corridor nodes and live kit status
+      responses:
+        "200":
+          description: Array of NodeStatus (position_provenance is always HYPOTHETICAL)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "./schemas/node_status.schema.json"
+  /api/alerts:
+    get:
+      operationId: listAlerts
+      summary: List active and historical tiered decision-support alerts (T0–T3)
+      responses:
+        "200":
+          description: Array of Alert
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "./schemas/alert.schema.json"
+  /api/alerts/{alert_id}/decision:
+    post:
+      operationId: decideAlert
+      summary: Human operator decision (CONFIRM promotes T2 to T3; REJECT closes alert)
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OperatorDecisionRequest"
+      responses:
+        "200":
+          description: Updated Alert
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas/alert.schema.json"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+  /api/calibrate:
+    post:
+      operationId: startCalibration
+      summary: Trigger rolling noise-floor calibration (5 to 10 seconds)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalibrateRequest"
+      responses:
+        "202":
+          description: Calibration accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+  /api/demo/inject:
+    post:
+      operationId: injectDemoSecurityEvent
+      summary: Inject a deterministic HYPOTHETICAL security event for live demo verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoInjectRequest"
+      responses:
+        "202":
+          description: Demo security event queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+  /ws/live:
+    get:
+      operationId: wsLive
+      summary: WebSocket stream emitting WsEnvelope messages (system, spectrum_frame, classification, env_reading, detection_event, alert, track, security_event, node_status)
+      responses:
+        "101":
+          description: Switching Protocols to WebSocket
+components:
+  securitySchemes:
+    productionMtlsAndMfa:
+      type: mutualTLS
+      description: >
+        Production architecture only (disabled on localhost hackathon demo):
+        mTLS for gateway/dispatch links + MFA for ISU/CJSU operators.
+  responses:
+    BadRequest:
+      description: Bad Request (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: Resource Not Found (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Conflict:
+      description: State Conflict (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnprocessableEntity:
+      description: Validation Failed (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ServiceUnavailable:
+      description: Service Unavailable (RFC 7807)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, version, source]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        version:
+          type: string
+        source:
+          $ref: "./schemas/common.schema.json#/$defs/AudioSource"
+    ConfigResponse:
+      type: object
+      additionalProperties: false
+      required: [mode, source, sample_rate_hz, fft_size, baud, honesty_labels]
+      properties:
+        mode:
+          type: string
+          enum: [LIVE, MOCK]
+        source:
+          $ref: "./schemas/common.schema.json#/$defs/AudioSource"
+        sample_rate_hz:
+          type: integer
+          const: 8000
+        fft_size:
+          type: integer
+          const: 2048
+        baud:
+          type: integer
+          const: 500000
+        honesty_labels:
+          type: object
+          additionalProperties:
+            type: string
+    OperatorDecisionRequest:
+      type: object
+      additionalProperties: false
+      required: [decision, operator_id]
+      properties:
+        decision:
+          type: string
+          enum: [CONFIRM, REJECT]
+        operator_id:
+          type: string
+          minLength: 2
+          maxLength: 64
+          description: Pseudonymous operator identifier (GDPR Guardrail 5).
+        note:
+          type: ["string", "null"]
+          maxLength: 500
+    CalibrateRequest:
+      type: object
+      additionalProperties: false
+      required: [seconds]
+      properties:
+        seconds:
+          type: integer
+          minimum: 5
+          maximum: 10
+    DemoInjectRequest:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [FORGED_MESSAGE, REPLAY, TAMPER, ZONE_MUTE]
+        node_id:
+          type: ["string", "null"]
+    AcceptedResponse:
+      type: object
+      additionalProperties: false
+      required: [accepted, detail, provenance]
+      properties:
+        accepted:
+          type: boolean
+          const: true
+        detail:
+          type: string
+        provenance:
+          $ref: "./schemas/common.schema.json#/$defs/Provenance"
+    ProblemDetails:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          enum: [400, 404, 409, 422, 503]
+        detail:
+          type: string
+        instance:
+          type: ["string", "null"]

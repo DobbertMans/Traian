@@ -1,0 +1,90 @@
+[
+  {
+    "alert_id": "ALT-20261128-0001",
+    "tier": "T0",
+    "status": "OPEN",
+    "node_ids": ["N02"],
+    "track_id": null,
+    "exposed_objectives": [],
+    "recipients": ["ISU_DISPATCH"],
+    "created_ts": "2026-11-28T21:15:12Z",
+    "updated_ts": "2026-11-28T21:15:12Z",
+    "operator_decision": null,
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "MOD SIMULARE – fără hardware"
+  },
+  {
+    "alert_id": "ALT-20261128-0002",
+    "tier": "T1",
+    "status": "OPEN",
+    "node_ids": ["N02", "N03"],
+    "track_id": null,
+    "exposed_objectives": [
+      {
+        "osm_id": "way/10023451",
+        "name": "Liceul Teoretic Constantin Brătescu Isaccea",
+        "kind": "SCHOOL",
+        "eta_s": 140.0
+      }
+    ],
+    "recipients": ["ISU_DISPATCH", "CJSU"],
+    "created_ts": "2026-11-28T21:15:28Z",
+    "updated_ts": "2026-11-28T21:15:28Z",
+    "operator_decision": null,
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "MOD SIMULARE – fără hardware"
+  },
+  {
+    "alert_id": "ALT-20261128-0003",
+    "tier": "T2",
+    "status": "OPEN",
+    "node_ids": ["N02", "N03", "N04", "N07"],
+    "track_id": "TRK-20261128-01",
+    "exposed_objectives": [
+      {
+        "osm_id": "way/20045611",
+        "name": "Spitalul Județean de Urgență Tulcea",
+        "kind": "HOSPITAL",
+        "eta_s": 310.0
+      },
+      {
+        "osm_id": "way/20045699",
+        "name": "Portul Tulcea – Faleză",
+        "kind": "PORT",
+        "eta_s": 335.0
+      }
+    ],
+    "recipients": ["ISU_DISPATCH", "CJSU", "MAPN_LIAISON"],
+    "created_ts": "2026-11-28T21:15:52Z",
+    "updated_ts": "2026-11-28T21:15:52Z",
+    "operator_decision": null,
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "MOD SIMULARE – fără hardware"
+  },
+  {
+    "alert_id": "ALT-20261128-0004",
+    "tier": "T3",
+    "status": "CONFIRMED",
+    "node_ids": ["N02", "N03", "N04", "N07"],
+    "track_id": "TRK-20261128-01",
+    "exposed_objectives": [
+      {
+        "osm_id": "way/20045611",
+        "name": "Spitalul Județean de Urgență Tulcea",
+        "kind": "HOSPITAL",
+        "eta_s": 280.0
+      }
+    ],
+    "recipients": ["ISU_DISPATCH", "CJSU", "MAPN_LIAISON"],
+    "created_ts": "2026-11-28T21:15:52Z",
+    "updated_ts": "2026-11-28T21:16:22Z",
+    "operator_decision": {
+      "decision": "CONFIRM",
+      "operator_id": "ISU-TL-OP-04",
+      "ts": "2026-11-28T21:16:22Z",
+      "note": "Corelat cu ofițerul de legătură MApN; flux intern transmis CJSU."
+    },
+    "provenance": "HYPOTHETICAL",
+    "ui_label": "MOD SIMULARE – fără hardware"
+  }
+]

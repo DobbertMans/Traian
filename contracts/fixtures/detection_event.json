@@ -1,0 +1,11 @@
+{
+  "event_id": "550e8400-e29b-41d4-a716-446655440001",
+  "node_id": "N02",
+  "onset_ts_us": 1764364512000000,
+  "f0_hz": 96.2,
+  "score": 0.89,
+  "level_db": -38.4,
+  "time_source": "SIMULATED",
+  "provenance": "HYPOTHETICAL",
+  "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar"
+}

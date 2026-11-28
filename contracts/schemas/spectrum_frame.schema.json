@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/spectrum_frame.schema.json",
+  "title": "SpectrumFrame",
+  "description": "Decimated 512-bin spectrum frame (~7.8 Hz/bin). Never contains raw audio samples (Guardrail 5).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "node_id",
+    "source",
+    "sample_rate_hz",
+    "fft_size",
+    "f_max_hz",
+    "magnitudes_db",
+    "noise_floor_db",
+    "threshold_db",
+    "k",
+    "clipped",
+    "provenance"
+  ],
+  "properties": {
+    "node_id": { "type": "string", "minLength": 1 },
+    "source": { "$ref": "common.schema.json#/$defs/AudioSource" },
+    "sample_rate_hz": { "type": "integer", "const": 8000 },
+    "fft_size": { "type": "integer", "const": 2048 },
+    "f_max_hz": { "type": "integer", "const": 4000 },
+    "magnitudes_db": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 512,
+      "maxItems": 512
+    },
+    "noise_floor_db": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 512,
+      "maxItems": 512
+    },
+    "threshold_db": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 512,
+      "maxItems": 512
+    },
+    "k": { "type": "number", "minimum": 0.5, "maximum": 20.0 },
+    "clipped": { "type": "boolean" },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

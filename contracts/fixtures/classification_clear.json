@@ -1,0 +1,17 @@
+{
+  "node_id": "N07",
+  "label": "CLEAR",
+  "score": 0.94,
+  "features": {
+    "f0_hz": null,
+    "harmonic_count": 0,
+    "harmonicity": 0.08,
+    "spectral_flatness": 0.78,
+    "f0_stability_hz": 0.0,
+    "band_ratio": 0.14
+  },
+  "model_version": "lab-v0.1",
+  "lab_only": true,
+  "provenance": "MODELED",
+  "ui_label": "Test de laborator pe clipuri proprii, separare pe sesiuni; nevalidat pe teren"
+}

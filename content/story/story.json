@@ -1,0 +1,41 @@
+{
+  "version": "0.1.0",
+  "locale": "ro",
+  "provenance": "HYPOTHETICAL",
+  "ui_label": "Poziții ilustrative",
+  "steps": [
+    {
+      "id": "step-context",
+      "title": "Problema pe Dunăre: 30 de încălcări în 2026",
+      "body": "Între 1 ianuarie și 27 septembrie 2026 au fost înregistrate 30 de pătrunderi de drone în spațiul aerian al României (față de 9 în tot anul 2025), inclusiv impactul din Galați pe 29 mai 2026. OrbWeaver propune o rețea acustică solară cu cost redus pentru coridorul Isaccea – Tulcea.",
+      "map_state": {
+        "camera": { "center": [28.62, 45.22], "zoom": 10.5 },
+        "layers": ["corridor", "objectives"],
+        "highlight": ["corridor-isaccea-tulcea"]
+      },
+      "animation": "pan_corridor"
+    },
+    {
+      "id": "step-eo-siting",
+      "title": "Amplasare ghidată de Copernicus DEM și Land Cover",
+      "body": "Folosim Copernicus DEM GLO-30 (rezoluție nativă 30 m) ca proxy de linie de vedere față de relieful Măcin–Babadag și CORINE Land Cover 2018 (100 m, MMU 25 ha) pentru a separa zonele cu stuf, apă și zgomot rutier. Pozițiile nodurilor din această consolă sunt strict ilustrative.",
+      "map_state": {
+        "camera": { "center": [28.56, 45.24], "zoom": 11.2 },
+        "layers": ["hillshade", "landcover", "los_screen", "nodes"],
+        "highlight": ["N01", "N04", "N07", "N10"]
+      },
+      "animation": "fade_eo_layers"
+    },
+    {
+      "id": "step-galileo-tdoa",
+      "title": "Localizare TDoA cu ceas Galileo PPS și decizie umană T0 → T3",
+      "body": "Localizarea acustică TDoA necesită sincronizare ≤ 1 ms (țintă 100 µs; Galileo PPS oferă ~30 ns RMS, iar OSNMA rulează pe gateway-urile ancoră). Fluxul semnat ajunge la dispeceratul intern ISU/CJSU și ofițerul de legătură MApN; nivelul T3 necesită întotdeauna confirmarea unui operator uman — OrbWeaver nu declanșează niciodată RO-ALERT.",
+      "map_state": {
+        "camera": { "center": [28.68, 45.20], "zoom": 11.5 },
+        "layers": ["corridor", "nodes", "track", "objectives"],
+        "highlight": ["N02", "N03", "N04", "N07"]
+      },
+      "animation": "replay_drone_pass"
+    }
+  ]
+}

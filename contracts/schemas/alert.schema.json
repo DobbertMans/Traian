@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/alert.schema.json",
+  "title": "Alert",
+  "description": "Tiered decision-support alert (T0-T3). Never emits RO-ALERT; T3 requires human operator CONFIRM.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alert_id",
+    "tier",
+    "status",
+    "node_ids",
+    "exposed_objectives",
+    "recipients",
+    "created_ts",
+    "updated_ts",
+    "provenance"
+  ],
+  "properties": {
+    "alert_id": { "type": "string", "minLength": 1 },
+    "tier": { "type": "string", "enum": ["T0", "T1", "T2", "T3"] },
+    "status": { "type": "string", "enum": ["OPEN", "CONFIRMED", "REJECTED", "EXPIRED"] },
+    "node_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1
+    },
+    "track_id": { "type": ["string", "null"] },
+    "exposed_objectives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["osm_id", "name", "kind", "eta_s"],
+        "properties": {
+          "osm_id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "kind": { "$ref": "common.schema.json#/$defs/ObjectiveKind" },
+          "eta_s": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "recipients": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/Recipient" },
+      "minItems": 1
+    },
+    "created_ts": { "$ref": "common.schema.json#/$defs/Timestamp" },
+    "updated_ts": { "$ref": "common.schema.json#/$defs/Timestamp" },
+    "operator_decision": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["decision", "operator_id", "ts"],
+      "properties": {
+        "decision": { "type": "string", "enum": ["CONFIRM", "REJECT"] },
+        "operator_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "ts": { "$ref": "common.schema.json#/$defs/Timestamp" },
+        "note": { "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "ui_label": { "type": ["string", "null"] }
+  },
+  "if": {
+    "properties": { "tier": { "const": "T3" } },
+    "required": ["tier"]
+  },
+  "then": {
+    "required": ["operator_decision"],
+    "properties": {
+      "operator_decision": {
+        "type": "object",
+        "required": ["decision"],
+        "properties": {
+          "decision": { "const": "CONFIRM" }
+        }
+      }
+    }
+  }
+}

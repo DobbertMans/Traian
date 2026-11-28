@@ -1,0 +1,12 @@
+{
+  "node_id": "N07",
+  "source": "GROVE",
+  "sample_rate_hz": 8000,
+  "fft_size": 2048,
+  "f_max_hz": 4000,
+  "magnitudes_db": [],
+  "noise_floor_db": [],
+  "threshold_db": [],
+  "k": 3.0,
+  "clipped": false
+}

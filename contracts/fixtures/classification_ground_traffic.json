@@ -1,0 +1,17 @@
+{
+  "node_id": "N07",
+  "label": "GROUND_TRAFFIC",
+  "score": 0.87,
+  "features": {
+    "f0_hz": 124.0,
+    "harmonic_count": 3,
+    "harmonicity": 0.42,
+    "spectral_flatness": 0.46,
+    "f0_stability_hz": 14.5,
+    "band_ratio": 0.35
+  },
+  "model_version": "lab-v0.1",
+  "lab_only": true,
+  "provenance": "MODELED",
+  "ui_label": "Test de laborator pe clipuri proprii, separare pe sesiuni; nevalidat pe teren"
+}
