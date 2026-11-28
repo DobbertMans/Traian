@@ -1,7 +1,7 @@
 use std::net::SocketAddr;
 
 use clap::{Parser, ValueEnum};
-use orbweaver_backend::{build_router, default_fixtures_dir, AppState};
+use orbweaver_backend::{build_router, default_fixtures_dir, live, mic, AppState};
 use orbweaver_contracts::AudioSource;
 use tracing_subscriber::EnvFilter;
 
@@ -55,8 +55,23 @@ async fn main() {
     let state =
         AppState::from_fixtures(source, fixtures_dir).expect("failed to load frozen fixtures");
 
-    if let Some(port) = &args.port {
-        tracing::info!(%port, "Serial port configured (Grove reader implemented by P2 in Gate 1)");
+    match source {
+        AudioSource::Mock => {
+            if args.port.is_some() {
+                tracing::warn!("--port is ignored with --source mock");
+            }
+        }
+        AudioSource::Grove => {
+            live::spawn_grove(args.port.clone(), state.live.clone(), state.tx.clone());
+            live::spawn_system_ticker(state.live.clone(), state.tx.clone());
+        }
+        AudioSource::Mic => {
+            if let Err(err) = mic::spawn_mic(state.live.clone(), state.tx.clone()) {
+                tracing::error!(%err, "laptop mic unavailable");
+                std::process::exit(2);
+            }
+            live::spawn_system_ticker(state.live.clone(), state.tx.clone());
+        }
     }
 
     let app = build_router(state);
