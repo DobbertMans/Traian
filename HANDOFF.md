@@ -25,6 +25,30 @@
 
 ---
 
+## Shift Handoff — [Station P5, cross-lane demo sprint] (2026-11-29 01:50 EET)
+
+- **Branch:** `feat/p5-demo-sprint` (from `origin/main` @ `daf8411`)
+- **Open PR:** see `gh pr list --head feat/p5-demo-sprint` (opened at end of this shift)
+- **Cross-lane updates (explicit handoff — `P1` approval required before merge):**
+  - `P2` `backend/`: `dsp.rs` (80–3500 Hz gate, floor gate, adaptive resampler), `classifier.rs` (comb + persistence gate + tracker + hysteresis), `live.rs` (classify every frame with calibrated floor, pot take-over), `lib.rs` (`POST /api/sensitivity`), tests `team_clips.rs` + updated `api_smoke.rs`, `gate2_flow.rs` (30 nodes / 10 anchors).
+  - `P1` `contracts/`: additive `SensitivityRequest` in `api.yaml`, `contracts/rust`, `contracts/ts` + contract tests; `contracts/fixtures/nodes.json` (N13–N30), `osnma_demo.json` anchor list; `tests/test_contracts_and_guards.py` (node count from fixture, basemap, `/api/sensitivity` path).
+  - `P4` `pipeline/` + `data/processed/geo/`: `illustrative_layers.py` (dynamic OPSEC notice, anchor ids), new `regional_basemap.py` + `cli basemap`, regenerated `nodes_illustrative.geojson`, new `regional_basemap.geojson`, `manifest.json` SHA-256 entries, tests.
+  - `P1` `frontend/`: single-page `App.tsx`, `TulceaMap.tsx`, `LiveSpectrum.tsx`, `ClassificationCard.tsx`, `ScrollytellingView.tsx`, data loaders, CSS, `index.html` favicon, tests.
+  - `P5` own lane: `content/security/security.json` v0.4.0 (anchor list; OSNMA demo described as a synthetic ICD-structured vector per `D-33`).
+- **Completed This Shift:** `D-36` wideband + latched classifier, `D-37` sensitivity slider API, `D-38` 30 nodes + regional basemap, `D-39` single-page scrollytelling.
+- **Current Test / Smoke Status:** `./tests/smoke_test.sh` green locally (Rust fmt/clippy/test, contracts + guards, pipeline ruff/pytest, frontend lint/test/build).
+- **Next 3 Concrete Steps (with Explicit Owners):**
+  1. `[P1]` Review the cross-lane PR (lanes above), merge, and decide whether `HONESTY_LABELS.osnma` ("…date publice Galmon…") should be reworded to match `D-33` (synthetic vector) — contract label, P5 did not change it.
+  2. `[P1][P5]` Stage rehearsal with `--source mic`: calibrate in the room, play the drone clip from a speaker, talk over it, tune `k` with the console slider.
+  3. `[P6]` Optional: point story chapter 6 (`highlight_anchor_gateways`) at the 10 anchors / a regional camera now that the map zooms out.
+- **Gotchas / Pitfalls Discovered:**
+  - The workstation had no `cargo`/`node`/`uv` on PATH; installed via Homebrew (`/opt/homebrew/bin`).
+  - MapLibre's style-loaded check is false while any GeoJSON source is re-processing and `once("load")` never fires again — use the `whenReady` helper in `TulceaMap.tsx`.
+  - `contracts/fixtures/osnma_demo.json` says `provenance: OBSERVED` while the backend returns `HYPOTHETICAL` (`D-33`) — left for `P1`.
+  - Natural Earth downloads for `pipeline basemap --ne-dir` are not committed (inputs only); the clipped output is.
+
+---
+
 ## Reusable Shift-Change Template (Copy When Hitting 80–90% Context / Token Quota)
 
 ```markdown
