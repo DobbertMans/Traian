@@ -267,14 +267,26 @@ def test_forbidden_claims_guardrail() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Gate 1–2 Acceptance Stubs (xfail until P2–P6 deliver & P1 promotes to strict CI)
+# Strict Acceptance Tests (Promoted as P2–P6 merge) & Remaining xfail Stubs
 # ---------------------------------------------------------------------------
-if pytest is not None:
 
-    @pytest.mark.xfail(strict=False, reason="Gate 1/2 [P2]: Grove serial parser + live FFT engine")
-    def test_acceptance_p2_serial_and_dsp_modules() -> None:
-        assert (REPO_ROOT / "backend" / "src" / "serial.rs").exists()
-        assert (REPO_ROOT / "backend" / "src" / "dsp.rs").exists()
+
+def test_acceptance_p2_serial_and_dsp_modules() -> None:
+    assert (REPO_ROOT / "backend" / "src" / "serial.rs").exists()
+    assert (REPO_ROOT / "backend" / "src" / "dsp.rs").exists()
+    assert (REPO_ROOT / "backend" / "src" / "live.rs").exists()
+
+
+def test_acceptance_p6_pitch_and_taikai() -> None:
+    assert (REPO_ROOT / "pitch" / "deck_outline.md").exists()
+    assert (REPO_ROOT / "docs" / "taikai" / "submission_draft.md").exists()
+    story = json.loads(
+        (REPO_ROOT / "content" / "story" / "story.json").read_text(encoding="utf-8")
+    )
+    assert len(story.get("steps", [])) >= 8
+
+
+if pytest is not None:
 
     @pytest.mark.xfail(strict=False, reason="Gate 1/2 [P3]: Bench test report + lab clip manifest")
     def test_acceptance_p3_bench_test_and_clips() -> None:
@@ -297,10 +309,6 @@ if pytest is not None:
         assert (REPO_ROOT / "docs" / "security" / "threat_model.md").exists()
         dpia = (REPO_ROOT / "docs" / "legal" / "gdpr_dpia_outline.md").read_text(encoding="utf-8")
         assert "Saint-Étienne" in dpia and "Antwerp" in dpia
-
-    @pytest.mark.xfail(strict=False, reason="Gate 1/2 [P6]: Pitch deck outline + TAIKAI draft")
-    def test_acceptance_p6_pitch_and_taikai() -> None:
-        assert (REPO_ROOT / "pitch" / "deck_outline.md").exists()
 
 
 if __name__ == "__main__":
