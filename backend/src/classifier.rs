@@ -217,7 +217,7 @@ pub fn feature_vector(f: &ClassificationFeatures) -> [f64; 6] {
         f.harmonicity,
         f.spectral_flatness,
         f.f0_stability_hz,
-        f.band_ratio.min(1e3).max(1e-6).log10(), // ratio spans decades → log
+        f.band_ratio.clamp(1e-6, 1e3).log10(), // ratio spans decades → log
     ]
 }
 
