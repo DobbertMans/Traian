@@ -273,6 +273,24 @@ export interface ProblemDetails {
   instance?: string | null;
 }
 
+export interface OsnmaDemoResult {
+  status: OsnmaStatus;
+  vector_source: string;
+  svid: number;
+  gst_wn: number;
+  gst_tow: number;
+  verified_key_id: string;
+  nav_data_authenticated: boolean;
+  timestamps_authenticated: boolean;
+  protects_against_jamming: false;
+  protects_against_meaconing: false;
+  anchor_gateway_ids: string[];
+  verified_ts: string;
+  detail: string;
+  provenance: Provenance;
+  ui_label?: string | null;
+}
+
 /**
  * Mandated Romanian honesty labels (Annex B7).
  */

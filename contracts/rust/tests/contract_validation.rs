@@ -2,8 +2,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use orbweaver_contracts::{
-    Alert, Classification, DetectionEvent, EnvReading, NodeStatus, SecurityContent, SecurityEvent,
-    SignedNodeMessage, SpectrumFrame, StoryContent, Track, WsEnvelope,
+    Alert, Classification, DetectionEvent, EnvReading, NodeStatus, OsnmaDemoResult,
+    SecurityContent, SecurityEvent, SignedNodeMessage, SpectrumFrame, StoryContent, Track,
+    WsEnvelope,
 };
 
 fn fixtures_dir() -> PathBuf {
@@ -70,6 +71,10 @@ fn valid_fixtures_deserialize_and_validate() {
             .unwrap();
     signed.validate().unwrap();
 
+    let osnma: OsnmaDemoResult =
+        serde_json::from_str(&fs::read_to_string(dir.join("osnma_demo.json")).unwrap()).unwrap();
+    osnma.validate().unwrap();
+
     let _story: StoryContent =
         serde_json::from_str(&fs::read_to_string(dir.join("story.json")).unwrap()).unwrap();
     let _sec_content: SecurityContent =
@@ -133,6 +138,14 @@ fn invalid_fixtures_are_strictly_rejected() {
         alert.validate().is_err(),
         "T3 without operator CONFIRM must be rejected"
     );
+
+    // 7. OSNMA claiming jamming protection MUST fail validation (Guardrail §4.8)
+    let raw = fs::read_to_string(invalid.join("osnma_claims_anti_jamming.json")).unwrap();
+    let osnma: OsnmaDemoResult = serde_json::from_str(&raw).unwrap();
+    assert!(
+        osnma.validate().is_err(),
+        "OSNMA anti-jamming claim must be rejected"
+    );
 }
 
 #[test]
@@ -152,6 +165,7 @@ fn openapi_yaml_is_valid_3_1_with_required_endpoints() {
         "/api/alerts/{alert_id}/decision",
         "/api/calibrate",
         "/api/demo/inject",
+        "/api/osnma/demo",
         "/ws/live",
     ] {
         assert!(

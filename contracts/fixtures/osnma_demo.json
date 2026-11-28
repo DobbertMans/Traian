@@ -1,0 +1,17 @@
+{
+  "status": "VERIFIED",
+  "vector_source": "Galileo OSNMA ICD Test Vector / Galmon Public Archive (offline bundle)",
+  "svid": 11,
+  "gst_wn": 1396,
+  "gst_tow": 508500,
+  "verified_key_id": "OSNMA-PUBKEY-2026-DEMO",
+  "nav_data_authenticated": true,
+  "timestamps_authenticated": true,
+  "protects_against_jamming": false,
+  "protects_against_meaconing": false,
+  "anchor_gateway_ids": ["N01", "N04", "N07", "N10"],
+  "verified_ts": "2026-11-28T21:15:00Z",
+  "detail": "TESLA key chain and I/NAV MAC verified against committed Galileo OSNMA test vector. Authenticates navigation data and timestamps on anchor gateways; does not stop RF jamming or meaconing/replay.",
+  "provenance": "OBSERVED",
+  "ui_label": "OSNMA verificat pe date publice Galmon / vectori de test; receptorul nodului nu e în kit"
+}

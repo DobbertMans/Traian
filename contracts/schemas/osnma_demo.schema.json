@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orbweaver.local/schemas/osnma_demo.schema.json",
+  "title": "OsnmaDemoResult",
+  "description": "Galileo OSNMA verification demo result against public Galmon archive / ICD test vectors (anchor gateways only). Never claims jamming or meaconing protection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "vector_source",
+    "svid",
+    "gst_wn",
+    "gst_tow",
+    "verified_key_id",
+    "nav_data_authenticated",
+    "timestamps_authenticated",
+    "protects_against_jamming",
+    "protects_against_meaconing",
+    "anchor_gateway_ids",
+    "verified_ts",
+    "detail",
+    "provenance"
+  ],
+  "properties": {
+    "status": { "$ref": "common.schema.json#/$defs/OsnmaStatus" },
+    "vector_source": { "type": "string", "minLength": 1 },
+    "svid": { "type": "integer", "minimum": 1, "maximum": 36 },
+    "gst_wn": { "type": "integer", "minimum": 0 },
+    "gst_tow": { "type": "integer", "minimum": 0, "maximum": 604800 },
+    "verified_key_id": { "type": "string", "minLength": 1 },
+    "nav_data_authenticated": { "type": "boolean" },
+    "timestamps_authenticated": { "type": "boolean" },
+    "protects_against_jamming": {
+      "const": false,
+      "description": "Honesty guardrail (§4.8): OSNMA does NOT protect against RF jamming."
+    },
+    "protects_against_meaconing": {
+      "const": false,
+      "description": "Honesty guardrail (§4.8): OSNMA does NOT stop meaconing/replay."
+    },
+    "anchor_gateway_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^N[0-9]{2,3}$" },
+      "minItems": 1
+    },
+    "verified_ts": { "$ref": "common.schema.json#/$defs/Timestamp" },
+    "detail": { "type": "string", "minLength": 1 },
+    "provenance": { "$ref": "common.schema.json#/$defs/Provenance" },
+    "ui_label": { "type": ["string", "null"] }
+  }
+}

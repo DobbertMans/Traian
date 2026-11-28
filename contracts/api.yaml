@@ -138,6 +138,19 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "422":
           $ref: "#/components/responses/UnprocessableEntity"
+  /api/osnma/demo:
+    get:
+      operationId: getOsnmaDemo
+      summary: Verify committed public Galmon / Galileo OSNMA ICD test vector (anchor gateways only)
+      responses:
+        "200":
+          description: Honest OSNMA verification result (protects_against_jamming & protects_against_meaconing always false)
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas/osnma_demo.schema.json"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /ws/live:
     get:
       operationId: wsLive

@@ -125,6 +125,7 @@ def test_valid_fixtures_and_content_match_schemas() -> None:
         "detection_event.json": "detection_event.schema.json",
         "track.json": "track.schema.json",
         "signed_node_message.json": "signed_node_message.schema.json",
+        "osnma_demo.json": "osnma_demo.schema.json",
         "story.json": "story_content.schema.json",
         "security.json": "security_content.schema.json",
     }
@@ -167,6 +168,7 @@ def test_invalid_fixtures_fail_json_schema_validation() -> None:
         ("spectrum_raw_audio_field.json", "spectrum_frame.schema.json"),
         ("classification_not_lab_only.json", "classification.schema.json"),
         ("alert_t3_without_decision.json", "alert.schema.json"),
+        ("osnma_claims_anti_jamming.json", "osnma_demo.schema.json"),
     ]
     for fname, schema_name in cases:
         data = json.loads((INVALID_DIR / fname).read_text(encoding="utf-8"))
@@ -192,6 +194,7 @@ def test_openapi_yaml_syntax_and_paths() -> None:
             "/api/alerts/{alert_id}/decision",
             "/api/calibrate",
             "/api/demo/inject",
+            "/api/osnma/demo",
             "/ws/live",
         ):
             assert required_path in doc["paths"]

@@ -1,0 +1,16 @@
+{
+  "status": "VERIFIED",
+  "vector_source": "Invalid claim fixture",
+  "svid": 11,
+  "gst_wn": 1396,
+  "gst_tow": 508500,
+  "verified_key_id": "OSNMA-PUBKEY-2026-DEMO",
+  "nav_data_authenticated": true,
+  "timestamps_authenticated": true,
+  "protects_against_jamming": true,
+  "protects_against_meaconing": false,
+  "anchor_gateway_ids": ["N01"],
+  "verified_ts": "2026-11-28T21:15:00Z",
+  "detail": "Forbidden claim: OSNMA protects against jamming.",
+  "provenance": "OBSERVED"
+}

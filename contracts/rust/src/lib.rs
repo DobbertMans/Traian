@@ -31,6 +31,8 @@ pub enum ContractError {
     InvalidSignedMessage(String),
     #[error("invalid ws_envelope: {0}")]
     InvalidEnvelope(String),
+    #[error("invalid osnma_demo guardrail: {0}")]
+    InvalidOsnmaDemo(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -625,6 +627,45 @@ pub struct ProblemDetails {
     pub detail: String,
     #[serde(default)]
     pub instance: Option<String>,
+}
+
+/// Galileo OSNMA verification demo response (`GET /api/osnma/demo`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OsnmaDemoResult {
+    pub status: OsnmaStatus,
+    pub vector_source: String,
+    pub svid: u8,
+    pub gst_wn: u32,
+    pub gst_tow: u32,
+    pub verified_key_id: String,
+    pub nav_data_authenticated: bool,
+    pub timestamps_authenticated: bool,
+    pub protects_against_jamming: bool,
+    pub protects_against_meaconing: bool,
+    pub anchor_gateway_ids: Vec<String>,
+    pub verified_ts: String,
+    pub detail: String,
+    pub provenance: Provenance,
+    #[serde(default)]
+    pub ui_label: Option<String>,
+}
+
+impl OsnmaDemoResult {
+    pub fn validate(&self) -> Result<(), ContractError> {
+        if self.protects_against_jamming || self.protects_against_meaconing {
+            return Err(ContractError::InvalidOsnmaDemo(
+                "Guardrail §4.8: OSNMA does not protect against RF jamming or meaconing/replay"
+                    .to_string(),
+            ));
+        }
+        if self.anchor_gateway_ids.is_empty() {
+            return Err(ContractError::InvalidOsnmaDemo(
+                "anchor_gateway_ids cannot be empty".to_string(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Mandated Romanian honesty labels (Annex B7).
