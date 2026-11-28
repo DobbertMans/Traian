@@ -507,7 +507,7 @@ pub fn spawn_system_ticker(shared: Arc<LiveShared>, tx: broadcast::Sender<String
             for line in shared.check_link(Instant::now()) {
                 let _ = tx.send(line);
             }
-            if ticks % 4 == 0 {
+            if ticks.is_multiple_of(4) {
                 if let Some(line) = system_line(&shared) {
                     let _ = tx.send(line);
                 }
