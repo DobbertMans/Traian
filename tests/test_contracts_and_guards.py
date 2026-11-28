@@ -275,6 +275,19 @@ def test_acceptance_p2_serial_and_dsp_modules() -> None:
     assert (REPO_ROOT / "backend" / "src" / "serial.rs").exists()
     assert (REPO_ROOT / "backend" / "src" / "dsp.rs").exists()
     assert (REPO_ROOT / "backend" / "src" / "live.rs").exists()
+    assert (REPO_ROOT / "backend" / "src" / "security.rs").exists()
+    assert (REPO_ROOT / "backend" / "src" / "integrity.rs").exists()
+
+
+def test_acceptance_p3_firmware_and_bench_harness() -> None:
+    assert (REPO_ROOT / "firmware" / "orbweaver_node" / "orbweaver_protocol.h").exists()
+    assert (REPO_ROOT / "audio_lab" / "bench_test.py").exists()
+
+
+def test_acceptance_p5_security_and_legal_docs() -> None:
+    assert (REPO_ROOT / "docs" / "security" / "threat_model.md").exists()
+    dpia = (REPO_ROOT / "docs" / "legal" / "gdpr_dpia_outline.md").read_text(encoding="utf-8")
+    assert "Saint-Étienne" in dpia and "Antwerp" in dpia
 
 
 def test_acceptance_p6_pitch_and_taikai() -> None:
@@ -288,7 +301,7 @@ def test_acceptance_p6_pitch_and_taikai() -> None:
 
 if pytest is not None:
 
-    @pytest.mark.xfail(strict=False, reason="Gate 1/2 [P3]: Bench test report + lab clip manifest")
+    @pytest.mark.xfail(strict=False, reason="Gate 2 [P3]: Team-recorded lab clip manifest (>=3 clips)")
     def test_acceptance_p3_bench_test_and_clips() -> None:
         manifest = json.loads(
             (REPO_ROOT / "audio_lab" / "clips_manifest.json").read_text(encoding="utf-8")
@@ -303,12 +316,6 @@ if pytest is not None:
         by_id = {a["id"]: a for a in manifest["artifacts"]}
         assert by_id["tulcea_hillshade"]["status"] == "REAL_PROCESSED"
         assert by_id["objectives"]["status"] == "REAL_PROCESSED"
-
-    @pytest.mark.xfail(strict=False, reason="Gate 1/2 [P5]: Threat model + GDPR DPIA outline")
-    def test_acceptance_p5_security_and_legal_docs() -> None:
-        assert (REPO_ROOT / "docs" / "security" / "threat_model.md").exists()
-        dpia = (REPO_ROOT / "docs" / "legal" / "gdpr_dpia_outline.md").read_text(encoding="utf-8")
-        assert "Saint-Étienne" in dpia and "Antwerp" in dpia
 
 
 if __name__ == "__main__":
