@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "locale": "ro",
   "provenance": "HYPOTHETICAL",
   "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar",
@@ -7,7 +7,7 @@
     {
       "id": "sec-privacy-by-design",
       "title": "Confidențialitate prin design: niciun audio brut nu pleacă din nod",
-      "body": "Nodul ascultă, dar nu înregistrează. Transformata Fourier se calculează local, iar din nod pleacă doar 512 benzi de frecvență decimate (~7,8 Hz/bandă) și câteva trăsături fizice (f0, număr de armonici, stabilitatea f0). Conversațiile nu se stochează și nu se transmit. Contractele de date resping automat orice câmp de tip «raw_audio». În prototip, analiza rulează pe laptop, în memorie, fără salvare pe disc.",
+      "body": "Nodul ascultă, dar nu înregistrează. Transformata Fourier se calculează local, iar în producție din nod pleacă doar un mesaj semnat de cel mult 16 octeți (momentul detecției, frecvența dominantă, nivelul, starea nodului). Spectrul de 512 benzi (~7,8 Hz/bandă) apare doar în consola prototipului, ca să se vadă ce analizăm. Conversațiile nu se stochează și nu se transmit. Contractele de date resping automat orice câmp de tip «raw_audio». În prototip, analiza rulează pe laptop, în memorie, fără salvare pe disc.",
       "map_state": {
         "camera": { "center": [28.65, 45.21], "zoom": 10.5 },
         "layers": ["nodes", "corridor"],
@@ -18,7 +18,7 @@
     {
       "id": "sec-tamper-mute",
       "title": "Protecție fizică și detectarea «zonei mute»",
-      "body": "Fiecare nod își monitorizează carcasa: accelerometrul LIS3DHTR detectează lovituri și smulgeri, iar senzorul de lumină detectează deschiderea cutiei. Liniștea este și ea un semnal: dacă un nod nu mai trimite heartbeat (deconectare, sabotaj sau bruiaj radio local), consola ridică alerta «zonă mută» și scoate nodul din corelare până la verificarea operatorului. Telemetria de stare și de sabotaj poate folosi și canalul satelitar Kinéis, cu latență de ordinul minutelor, deci nu pentru alerte în timp real.",
+      "body": "Fiecare nod își monitorizează carcasa. Accelerometrul LIS3DHTR compară permanent accelerația cu o linie de bază lentă: o abatere de peste 350 mg (o lovitură sau o smulgere) ridică alerta de sabotaj, iar înclinarea lentă nu declanșează nimic. Senzorul de lumină detectează deschiderea cutiei. Liniștea este și ea un semnal: dacă de la un nod nu mai sosește niciun cadru valid timp de 2 secunde (deconectare, sabotaj sau bruiaj radio local), consola ridică alerta «zonă mută» și o retrage automat când legătura revine. Telemetria de stare și de sabotaj poate folosi și canalul satelitar Kinéis, cu latență de ordinul minutelor, deci nu pentru alerte în timp real.",
       "map_state": {
         "camera": { "center": [28.65, 45.21], "zoom": 12.0 },
         "layers": ["nodes", "security_events"],
@@ -29,7 +29,7 @@
     {
       "id": "sec-crypto-replay",
       "title": "Mesaje semnate și respingerea reluărilor",
-      "body": "Fiecare nod are propria cheie secretă. Mesajele scurte (≤ 16 octeți) poartă un cod de autentificare HMAC-SHA256 trunchiat la 8 octeți și un contor monoton. Serverul intern respinge automat mesajele falsificate (semnătură invalidă) și pe cele reluate (contor mai mic sau egal cu ultimul acceptat). Compromiterea unui singur nod nu compromite restul rețelei.",
+      "body": "Fiecare nod are propria cheie secretă, derivată dintr-o cheie-mamă care nu părăsește niciodată serverul. Mesajele scurte (≤ 16 octeți) poartă un cod HMAC-SHA256 trunchiat la 8 octeți, calculat peste identitatea nodului, un contor monoton și conținut. Serverul intern verifică întâi semnătura și abia apoi contorul: un mesaj falsificat este respins fără să poată «consuma» contorul, iar un mesaj reluat (contor mai mic sau egal cu ultimul acceptat) este respins chiar dacă semnătura lui e validă. Un mesaj nu poate fi mutat pe alt nod sau pe alt contor. Compromiterea unui singur nod expune doar cheia acelui nod, care se revocă.",
       "map_state": {
         "camera": { "center": [28.55, 45.25], "zoom": 11.5 },
         "layers": ["nodes", "security_events"],
@@ -40,11 +40,11 @@
     {
       "id": "sec-gnss-osnma",
       "title": "Reziliență la bruiajul GNSS și rolul onest al Galileo OSNMA",
-      "body": "Interferențele GNSS sunt documentate recurent în zona Tulcea – Galați. Localizarea acustică are nevoie de sincronizare de cel mult 1 ms între noduri (țintă 100 µs), nu de nanosecunde. Când GNSS-ul este bruiat, nodurile trec pe oscilatorul local (holdover TCXO) și pe balizele de timp LoRa ale gateway-ului. Pe gateway-urile ancoră, Galileo OSNMA autentifică datele de navigație și marcajele de timp și semnalează falsificarea grosieră; nu oprește bruiajul și nici reluarea semnalului (meaconing).",
+      "body": "Interferențele GNSS sunt documentate recurent în zona Tulcea – Galați. Localizarea acustică are nevoie de sincronizare de cel mult 1 ms între noduri (țintă 100 µs), nu de nanosecunde. Când GNSS-ul este bruiat, nodurile trec pe oscilatorul local (holdover TCXO) și pe balizele de timp LoRa ale gateway-ului. Galileo OSNMA rulează doar pe gateway-urile ancoră (N01, N04, N07, N10), pentru că un receptor cu OSNMA costă mai mult decât toată electronica unui nod. Acolo autentifică datele de navigație și marcajele de timp și semnalează falsificarea grosieră; nu oprește bruiajul și nici reluarea semnalului (meaconing). În demo, verificarea OSNMA rulează pe vectori de test publici (Galmon / ICD), nu pe receptorul nodului, iar rezultatul afișează explicit aceste două limite.",
       "map_state": {
-        "camera": { "center": [28.74, 45.19], "zoom": 11.8 },
+        "camera": { "center": [28.61, 45.23], "zoom": 10.6 },
         "layers": ["nodes", "security_events"],
-        "highlight": ["N03", "N10"]
+        "highlight": ["N01", "N04", "N07", "N10"]
       },
       "animation": "highlight_gateways"
     },
@@ -62,7 +62,7 @@
     {
       "id": "sec-opsec",
       "title": "Fără hartă publică a senzorilor",
-      "body": "O hartă publică a senzorilor ar arăta exact unde sunt golurile de acoperire. De aceea, toate pozițiile nodurilor din acest prototip sunt ilustrative, iar aplicația este o consolă internă ISU/CJSU, nu un tracker public de drone. Lista obiectivelor civile expuse este tratată ca informație cu acces restrâns.",
+      "body": "O hartă publică a senzorilor ar arăta exact unde sunt golurile de acoperire. De aceea, toate pozițiile nodurilor din acest prototip sunt ilustrative, iar aplicația este o consolă internă ISU/CJSU, nu un tracker public de drone. MApN a respins public hărțile neoficiale de tip dimap.live, iar OrbWeaver nu publică nimic: detecțiile ajung doar la dispecerat. Lista obiectivelor civile expuse este tratată ca informație cu acces restrâns.",
       "map_state": {
         "camera": { "center": [28.65, 45.21], "zoom": 10.0 },
         "layers": ["nodes", "objectives"],
@@ -75,41 +75,46 @@
     {
       "id": "diag-privacy-pipeline",
       "title": "Fluxul de date: de la microfon la dispecerat",
-      "summary": "Microfon → FFT local în nod → 512 benzi decimate + trăsături (f0, armonici) → mesaj semnat → server intern ISU → consolă. Audio brut nu există în afara memoriei nodului.",
+      "summary": "Microfon → FFT local în nod → trăsături (f0, armonici, nivel, moment) → mesaj semnat de ≤ 16 octeți → server intern ISU → consolă. Audio brut nu există în afara memoriei nodului. Spectrul de 512 benzi se afișează doar în consola prototipului.",
       "mitigations": [
         "Câmpurile «raw_audio» sau PII nepermise sunt respinse de scheme (additionalProperties: false / deny_unknown_fields)",
         "Fără salvare audio pe disc, implicit",
         "Identificatori pseudonimi pentru operatori în deciziile T3",
+        "Test de reconstrucție a vorbirii din spectre, înainte de orice instalare pe teren",
         "Evaluare de impact (DPIA) înainte de orice instalare pe teren"
       ]
     },
     {
       "id": "diag-uplink-auth",
       "title": "Autentificare uplink & anti-reluare",
-      "summary": "Cheie unică per nod + HMAC-SHA256 (8 octeți) + frame_counter monoton verificat pe serverul intern ISU.",
+      "summary": "Cheie unică per nod, derivată din cheia-mamă a serverului → HMAC-SHA256 (8 octeți) peste nod ‖ 0x00 ‖ contor ‖ conținut → serverul verifică întâi semnătura, apoi contorul monoton.",
       "mitigations": [
         "Respingere automată SIGNATURE_INVALID",
         "Respingere automată REPLAY_REJECTED",
-        "Cheie revocată și nod izolat (NODE_EXCLUDED) după sabotaj"
+        "Un mesaj falsificat nu poate consuma contorul nodului",
+        "Nicio cheie în depozitul de cod (cheie-mamă din variabilă de mediu sau aleatoare la fiecare pornire)",
+        "Cheia nodului compromis se revocă, iar nodul este izolat (NODE_EXCLUDED)"
       ]
     },
     {
       "id": "diag-tamper-mute",
       "title": "Sabotaj fizic și «zonă mută»",
-      "summary": "Șoc pe accelerometru sau lumină în carcasă → TAMPER; heartbeat pierdut peste 5 s → ZONE_MUTE; nodul afectat iese din corelarea TDoA până la verificare.",
+      "summary": "Abatere de peste 350 mg față de linia de bază a accelerometrului sau lumină în carcasă → TAMPER (un singur eveniment per lovitură); niciun cadru valid timp de 2 s → ZONE_MUTE, retras automat la revenirea legăturii.",
       "mitigations": [
         "Alertă TAMPER la lovire sau deschiderea carcasei",
         "Alertă ZONE_MUTE la pierderea legăturii (bruiaj RF sau deconectare)",
+        "În producție, nodul afectat iese din corelarea TDoA până la verificarea operatorului",
         "Telemetrie de stare prin Kinéis (minute, nu timp real)"
       ]
     },
     {
       "id": "diag-gnss-resilience",
       "title": "Reziliență GNSS & Galileo OSNMA",
-      "summary": "OSNMA autentifică datele de navigație pe gateway-uri ancoră; la anomalii GNSS, nodurile trec în holdover TCXO și balize LoRa. Falsificarea comună tuturor nodurilor afectează foarte puțin diferențele de timp (TDoA).",
+      "summary": "OSNMA autentifică datele de navigație și marcajele de timp pe gateway-urile ancoră; la anomalii GNSS, nodurile trec în holdover TCXO și pe balize LoRa. Falsificarea comună tuturor nodurilor afectează foarte puțin diferențele de timp (TDoA). OSNMA nu oprește bruiajul și nici meaconing-ul.",
       "mitigations": [
-        "OSNMA pe gateway-uri ancoră (cost optimizat)",
-        "Detectare GNSS_ANOMALY cu izolare automată NODE_EXCLUDED",
+        "OSNMA doar pe gateway-uri ancoră (N01, N04, N07, N10), din motive de cost",
+        "Demo OSNMA pe vectori de test publici (Galmon / ICD), nu pe nod",
+        "Detectare GNSS_ANOMALY cu izolare NODE_EXCLUDED",
         "Kinéis exclusiv pentru telemetrie de sănătate, sabotaj și dovezi"
       ]
     },

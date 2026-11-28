@@ -2,16 +2,16 @@
 
 ## Current State
 
-- **Date / Time (EET):** 2026-11-28 ~19:50 EET
-- **Current Milestone:** Gate 1 — Vertical Slice (`P1`, `P2`, `P6` merged to `main`; `P3`, `P4`, `P5` in progress)
-- **Next Gate:** Gate 1 — Vertical Slice (Deadline: **Sat 28 Nov 2026 23:00 EET**)
+- **Date / Time (EET):** 2026-11-28 ~22:10 EET
+- **Current Milestone:** Gate 2 — Core Features & Guardrails (`P1` scrollytelling + OSNMA UI ready; `P2`–`P6` executing Gate 2 in parallel)
+- **Next Gate:** Gate 2 — Core Features & Guardrails (Deadline: **Sun 29 Nov 2026 10:00 EET**; Stop-Loss **Sun 03:00 EET**)
 - **Hard Submission Freeze:** Sun 29 Nov 2026 **14:30 EET** (TAIKAI hard deadline 15:00; pitches start 15:05)
 - **Station Progress:**
-  - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 Bootstrap complete; `[x]` Gate 1 offline MapLibre map + 512-bin spectrum + `VITE_MOCK=1` replay + Annex B7 badges merged
-  - `P2` (Guriță — Rust Backend & DSP): `[x]` Gate 1 merged; Gate 2: `[x]` HMAC-SHA256 + anti-replay, tamper & `ZONE_MUTE` merged; `[x]` explainable lab classifier (P3-parity features, physics baseline + P3 `lab-v0.2` logreg via `--model`), T0–T3 tier engine (stationary rejection, 30–70 m/s CPA track, ETAs, T3 operator gate), offline OSNMA `GET /api/osnma/demo`, hybrid `--source mic --port` (D-26) on `feat/p2-gate2-classifier-tdoa-osnma`, awaiting P1 `review`
+  - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 & Gate 1 complete; `[x]` Gate 2 Scrollama scrollytelling (`story.json` + `security.json`), animated 50 m/s drone pass, `OsnmaCard` (`GET /api/osnma/demo` + offline vector), and live backend controls merged (#9)
+  - `P2` (Guriță — Rust Backend & DSP): `[x]` Gate 1 merged; Gate 2: `[x]` HMAC-SHA256 + anti-replay, tamper & `ZONE_MUTE` merged (#4); `[x]` explainable lab classifier (P3-parity features, physics baseline + P3 `lab-v0.2` logreg via `--model`), T0–T3 tier engine (stationary rejection, 30–70 m/s CPA track, ETAs, T3 operator gate), offline OSNMA `GET /api/osnma/demo`, hybrid `--source mic --port` (`D-26`) ready on PR #11
   - `P3` (Adelina — Firmware & Audio Lab): `[~]` Gate 1/2 firmware (`orbweaver_node.ino` + host C++ tests), `bench_test_report.md` (`HYPOTHETICAL` simulation + Stop-Loss provisional `mic` primary-source decision), 6 committed `<1 MB` team proxy clips (`clips_manifest.json`), `features_session_split.csv` (36 clips, 4 disjoint sessions), and `eval_classifier.py` → `confusion_matrix.json` (94.44% held-out val accuracy, exported model for `P2`) delivered on `feat/p3-gate2-bench-and-clips`; physical Seeeduino Lotus flash + live speaker `OBSERVED` bench/clip capture pending physical kit connection
   - `P4` (Tzu — EO / GIS Pipeline): `[x]` Gate 1 Copernicus DEM GLO-30 hillshade (`tulcea_hillshade.png` + `.bounds.json`) + Romania-filtered OSM `objectives.geojson` (82 real civil objectives) complete on `feat/p4-gis-pipeline`; `[ ]` Gate 2 `landcover_masks.geojson`, `los_screen.geojson`, `corridor.geojson`, `nodes_illustrative.geojson`, `drone_track_replay.geojson`
-  - `P5` (Denisa — Security & Legal/GDPR): `[x]` Gate 1 `security.json` (6 steps, 5 diagrams) + `docs/security/threat_model.md` + `docs/legal/gdpr_dpia_outline.md` (PR `feat/p5-security-legal`); `[ ]` Gate 2 jury Q&A + institutional mapping
+  - `P5` (Denisa — Security & Legal/GDPR): `[x]` Gate 1 merged (#5); `[x]` Gate 2 `docs/legal/institutional_mapping.md` + `docs/security/jury_qa.md` (12 Q&A) + `security.json` v0.3.0 and `threat_model.md` synced to `D-17`/`D-18`/`D-25` (PR `feat/p5-gate2-legal-qa`)
   - `P6` (Ionuț — Pitch, Story & TAIKAI): `[x]` Gate 1 `content/story/story.json` + `pitch/deck_outline.md` + `docs/taikai/submission_draft.md` complete; `[ ]` Gate 2 final copy, business case polish & 3-min script
 - **Active Blockers:** None (research folder `docs/research/` verified present on `main`).
 
@@ -51,7 +51,7 @@
 - [x] `[P2]` Implement lab classifier (`CLEAR / GROUND_TRAFFIC / DRONE` with `lab_only: true`, session-split confusion matrix logged), T0–T3 correlation & tier engine (stationary rejection, 30–70 m/s track check, T3 operator `CONFIRM` gate), HMAC-SHA256 + frame-counter anti-replay verification, tamper/`ZONE_MUTE` detection, and Galileo OSNMA verification demo endpoint (public Galmon / test vectors)
 - [ ] `[P4]` Deliver remaining EO/GIS products: `landcover_masks.geojson` (CLC 2018, 100 m / 25 ha MMU), `los_screen.geojson` (Măcin–Babadag proxy de linie de vedere), `corridor.geojson`, `nodes_illustrative.geojson`, `drone_track_replay.geojson` (total ≤ 10 MB, verified in `manifest.json`)
 - [ ] `[P1]` Complete full scrollytelling narrative (Scrollama + map camera transitions driven by `content/story/story.json` & `content/security/security.json`), live console operator T3 decision workflow, security injection buttons (tamper, zonă mută, forged, replay), and `review`-merge all Gate 2 PRs
-- [ ] `[P5]` Finalize security copy/diagrams JSON, Law 481/2004 + OUG 46/2019 mapping, DPIA outline, and jury security/legal Q&A (`docs/security/jury_qa.md`)
+- [x] `[P5]` Finalize security copy/diagrams JSON, Law 481/2004 + OUG 46/2019 mapping, DPIA outline, and jury security/legal Q&A (`docs/security/jury_qa.md`)
 - [ ] `[P6]` Finalize Romanian scrollytelling copy, business case / unit economics (grounded strictly in `docs/research/`), 3-min pitch script + 60-s live demo choreography
 
 ---
