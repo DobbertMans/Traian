@@ -404,10 +404,17 @@ impl LivePipeline {
         }
     }
 
-    /// Lab classification every 2nd spectrum (~3.9 Hz); DRONE frames feed the tier engine.
-    fn classify(&mut self, out: &dsp::SpectrumOutput) {
+    /// The classifier observes **every** spectrum (7.8 Hz: persistence spectrum, f0 tracking,
+    /// hysteresis — D-36); the latched label is published every 2nd spectrum (~3.9 Hz) and DRONE
+    /// frames feed the tier engine.
+    fn classify(&mut self, out: &dsp::SpectrumOutput, publish: bool) {
         let active = out.active_bins >= dsp::ACTIVE_MIN_BINS;
-        let c = self.classifier.classify_frame(&out.full_power, active);
+        let c = self
+            .classifier
+            .observe(&out.full_power, Some(&out.noise_floor_db), active);
+        if !publish {
+            return;
+        }
         if let Err(err) = c.validate() {
             tracing::error!(%err, "invalid classification dropped");
             return;
@@ -485,8 +492,8 @@ impl LivePipeline {
         }
         for out in self.dsp.push_samples(samples) {
             self.frame_counter += 1;
-            if !out.calibrating && self.frame_counter.is_multiple_of(2) {
-                self.classify(&out);
+            if !out.calibrating {
+                self.classify(&out, self.frame_counter.is_multiple_of(2));
             }
             let frame = SpectrumFrame {
                 node_id: LIVE_NODE_ID.to_string(),
