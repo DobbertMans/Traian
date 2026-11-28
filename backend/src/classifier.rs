@@ -391,7 +391,14 @@ const LOCAL_FLOOR_HALF_BINS: usize = 24; // ±94 Hz running-median floor (handle
 const PEAK_MIN_PROMINENCE_DB: f64 = 8.0;
 const SALIENCE_FULL_DB: f64 = 26.0;
 const DYNAMIC_RANGE_DB: f64 = 50.0;
-const CALIBRATED_FLOOR_MARGIN_DB: f64 = 3.0;
+const CALIBRATED_FLOOR_MARGIN_DB: f64 = 0.0;
+/// Relative frequency pooling (max over ±0.8 % of f, ≥ ±1 bin) applied to each frame before the
+/// persistence quantile, so a line whose f0 wanders slowly (rpm wobble, Doppler — the team's
+/// 142 / 164 Hz piston proxies drift 2–3 % over 3 s) still counts as persistent.
+const PERSISTENCE_POOL_REL: f64 = 0.008;
+/// The persistent evidence is `min(live, gain · persistence)`: narrow live peaks (precise f0),
+/// but only where energy has been present for most of the last ≈ 1.5 s.
+const PERSISTENCE_GATE_GAIN: f32 = 2.0;
 /// Harmonic position tolerance (relative to the harmonic frequency), at least ±1 FFT bin.
 const HARMONIC_TOLERANCE: f64 = 0.010;
 const F0_GRID_STEP_BINS: f64 = 0.25;
@@ -424,6 +431,17 @@ impl CombAnalysis {
             spectral_flatness,
             band_ratio,
         }
+    }
+
+    /// A weaker harmonic series (engine-like): enough for a road vehicle's comb, which is often
+    /// partly masked by broadband tyre / wind noise.
+    pub fn is_engine_like(&self) -> bool {
+        use baseline::*;
+        self.f0_hz
+            .is_some_and(|f0| (F0_MIN_HZ..=F0_MAX_HZ).contains(&f0))
+            && self.comb_score >= MIN_ENGINE_COMB_SCORE
+            && self.harmonic_count >= MIN_HARMONICS
+            && self.spectral_flatness <= MAX_FLATNESS
     }
 
     /// A clear harmonic series with its fundamental in the 70–1200 Hz search band.
@@ -642,7 +660,17 @@ impl PersistenceBuffer {
         if self.frames.len() == PERSISTENCE_FRAMES {
             self.frames.pop_front();
         }
-        self.frames.push_back(p.to_vec());
+        let n = p.len();
+        let pooled = (0..n)
+            .map(|b| {
+                let w = ((PERSISTENCE_POOL_REL * b as f64).round() as usize).max(1);
+                p[b.saturating_sub(w)..=(b + w).min(n - 1)]
+                    .iter()
+                    .copied()
+                    .fold(0.0f32, f32::max)
+            })
+            .collect();
+        self.frames.push_back(pooled);
     }
 
     fn len(&self) -> usize {
@@ -735,6 +763,8 @@ pub mod baseline {
     pub const MIN_HARMONICS: u32 = 3;
     pub const MIN_HARMONICITY: f64 = 0.5;
     pub const MIN_COMB_SCORE: f64 = 0.3;
+    /// Weaker comb accepted for the GROUND_TRAFFIC (engine-like) path.
+    pub const MIN_ENGINE_COMB_SCORE: f64 = 0.12;
     pub const MAX_FLATNESS: f64 = 0.45;
     /// Constant-rpm cruise ⇒ steady f0; revving road vehicles drift more. Robust spread limit is
     /// `max(4 Hz, 2.5 % of f0)` — wider than one 3.9 Hz FFT bin (the old fixed 3 Hz was narrower
@@ -746,6 +776,10 @@ pub mod baseline {
     /// engine (GROUND_TRAFFIC) rather than speech (short voiced syllables with gaps).
     pub const TONAL_CONTINUITY_FRAMES: usize = 14;
     pub const MIN_TONAL_CONTINUITY: f64 = 0.7;
+    /// Largest frame-to-frame f0 step (128 ms, octave-folded) that still counts as a glide, and
+    /// the share of glide steps required: a revving engine glides, speech jumps.
+    pub const MAX_FRAME_F0_STEP_REL: f64 = 0.06;
+    pub const MIN_F0_SMOOTHNESS: f64 = 0.55;
 
     pub fn stability_limit_hz(f0: f64) -> f64 {
         MAX_STABILITY_HZ.max(MAX_STABILITY_REL * f0)
@@ -802,6 +836,8 @@ pub struct LiveClassifier {
     persist_f0: F0Tracker,
     live_f0: F0Tracker,
     tonal_recent: VecDeque<bool>,
+    smooth_recent: VecDeque<bool>,
+    prev_live_f0: Option<f64>,
     state: ClassificationLabel,
     /// EMA evidence share per class (CLEAR, GROUND_TRAFFIC, DRONE).
     share: [f64; 3],
@@ -823,6 +859,8 @@ impl LiveClassifier {
             persist_f0: F0Tracker::default(),
             live_f0: F0Tracker::default(),
             tonal_recent: VecDeque::new(),
+            smooth_recent: VecDeque::new(),
+            prev_live_f0: None,
             state: ClassificationLabel::Clear,
             share: [1.0, 0.0, 0.0],
             streak: (ClassificationLabel::Clear, 0),
@@ -855,7 +893,12 @@ impl LiveClassifier {
     ) -> Classification {
         self.persistence.push(full_power);
         let persistent = if self.persistence.len() >= PERSISTENCE_MIN_FRAMES {
-            self.persistence.quantile_spectrum(PERSISTENCE_QUANTILE)
+            self.persistence
+                .quantile_spectrum(PERSISTENCE_QUANTILE)
+                .iter()
+                .zip(full_power)
+                .map(|(&q, &live)| live.min(PERSISTENCE_GATE_GAIN * q))
+                .collect()
         } else {
             full_power.to_vec()
         };
@@ -889,15 +932,37 @@ impl LiveClassifier {
         let inst = analyze_comb(live, floor);
         let pers = analyze_comb(persistent, floor);
         let inst_tonal = inst.is_tonal();
+        let inst_engine = inst.is_engine_like();
         let pers_tonal = pers.is_tonal();
-        self.live_f0.push(inst.f0_hz.filter(|_| inst_tonal));
+        let live_f0 = inst.f0_hz.filter(|_| inst_engine);
+        self.live_f0.push(live_f0);
         self.persist_f0.push(pers.f0_hz.filter(|_| pers_tonal));
-        if self.tonal_recent.len() == TONAL_CONTINUITY_FRAMES {
-            self.tonal_recent.pop_front();
+        // Engine continuity: an engine-like comb in most frames, with f0 moving smoothly from
+        // frame to frame (a revving engine glides; speech jumps between syllables and pauses).
+        let smooth = match (self.prev_live_f0, live_f0) {
+            (Some(a), Some(b)) => {
+                let r = b / a;
+                [1.0, 2.0, 0.5]
+                    .iter()
+                    .any(|k| (r / k - 1.0).abs() <= MAX_FRAME_F0_STEP_REL)
+            }
+            _ => false,
+        };
+        self.prev_live_f0 = live_f0;
+        for (ring, v) in [
+            (&mut self.tonal_recent, inst_engine),
+            (&mut self.smooth_recent, smooth),
+        ] {
+            if ring.len() == TONAL_CONTINUITY_FRAMES {
+                ring.pop_front();
+            }
+            ring.push_back(v);
         }
-        self.tonal_recent.push_back(inst_tonal);
-        let continuity = self.tonal_recent.iter().filter(|&&t| t).count() as f64
-            / TONAL_CONTINUITY_FRAMES as f64;
+        let frac = |ring: &VecDeque<bool>| {
+            ring.iter().filter(|&&t| t).count() as f64 / TONAL_CONTINUITY_FRAMES as f64
+        };
+        let continuity = frac(&self.tonal_recent);
+        let smoothness = frac(&self.smooth_recent);
 
         let steady = |t: &F0Tracker| {
             t.len() >= MIN_STABILITY_FRAMES
@@ -912,6 +977,7 @@ impl LiveClassifier {
         } else if pers_tonal && steady(&self.persist_f0) {
             ClassificationLabel::Drone
         } else if continuity >= MIN_TONAL_CONTINUITY
+            && smoothness >= MIN_F0_SMOOTHNESS
             && (drifting(&self.live_f0) || (pers_tonal && drifting(&self.persist_f0)))
         {
             ClassificationLabel::GroundTraffic
@@ -919,7 +985,7 @@ impl LiveClassifier {
             ClassificationLabel::Clear
         };
 
-        let (src, tracker) = if pers_tonal || !inst_tonal {
+        let (src, tracker) = if pers_tonal || !(inst_tonal || inst_engine) {
             (&pers, &self.persist_f0)
         } else {
             (&inst, &self.live_f0)
@@ -1356,6 +1422,14 @@ mod tests {
         add(&mut talk, &speech);
         let ls = labels(&pipeline(&quiet(4.5, 31), &talk));
         assert!(!ls.contains(&ClassificationLabel::Drone), "{ls:?}");
+        let clear = ls
+            .iter()
+            .filter(|&&l| l == ClassificationLabel::Clear)
+            .count();
+        assert!(
+            clear * 10 >= ls.len() * 9,
+            "speech alone should stay CLEAR: {ls:?}"
+        );
     }
 
     #[test]
