@@ -298,10 +298,21 @@ def test_acceptance_p4_real_eo_geo_products() -> None:
         (REPO_ROOT / "data" / "processed" / "manifest.json").read_text(encoding="utf-8")
     )
     by_id = {a["id"]: a for a in manifest["artifacts"]}
-    assert by_id["tulcea_hillshade"]["status"] == "REAL_PROCESSED"
-    assert by_id["tulcea_hillshade_bounds"]["status"] == "REAL_PROCESSED"
-    assert by_id["objectives"]["status"] == "REAL_PROCESSED"
+    for aid in (
+        "tulcea_hillshade",
+        "tulcea_hillshade_bounds",
+        "landcover_masks",
+        "los_screen",
+        "objectives",
+        "corridor",
+        "nodes_illustrative",
+        "drone_track_replay",
+    ):
+        assert by_id[aid]["status"] == "REAL_PROCESSED", f"{aid} must be REAL_PROCESSED"
+        assert by_id[aid]["sha256"], f"{aid} missing sha256"
     assert by_id["objectives"]["record_count"] >= 50
+    assert by_id["landcover_masks"]["record_count"] >= 50
+    assert by_id["nodes_illustrative"]["record_count"] == 12
 
 
 def test_acceptance_p5_security_and_legal_docs() -> None:
