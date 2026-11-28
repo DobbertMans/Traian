@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { SpectrumFrame } from "../../contracts/ts";
 import { HONESTY_LABELS } from "../../contracts/ts";
 import spectrumDroneFixture from "../../contracts/fixtures/spectrum_drone.json";
+import storyContentJson from "../../content/story/story.json";
+import securityContentJson from "../../content/security/security.json";
 import { App } from "./App";
 import { LiveSpectrum } from "./components/LiveSpectrum";
 import {
@@ -107,12 +109,14 @@ describe("OrbWeaver Gate 1 Console, Offline Map, Spectrum & Honesty Guardrails",
   it("renders Poveste & EO and Securitate & OSNMA tabs with required honesty badges", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Poveste & EO/i }));
-    expect(screen.getByText(/Problema pe Dunăre/i)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(storyContentJson.steps[0].title.slice(0, 24)))).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Securitate & OSNMA/i }));
     expect(
       screen.getAllByText(/OSNMA verificat pe date publice Galmon/i).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText(/Autentificare uplink & anti-replay/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(securityContentJson.steps[0].title.slice(0, 24))),
+    ).toBeInTheDocument();
   });
 });
