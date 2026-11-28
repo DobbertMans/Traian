@@ -1,0 +1,303 @@
+{
+  "type": "FeatureCollection",
+  "name": "orbweaver_nodes_illustrative",
+  "bbox": [
+    28.442,
+    45.1645,
+    28.804,
+    45.2742
+  ],
+  "properties": {
+    "provenance": "HYPOTHETICAL",
+    "position_provenance": "HYPOTHETICAL",
+    "native_resolution": "Illustrative sensor placements (OPSEC)",
+    "generated_ts": "2026-11-28T20:54:16Z",
+    "source_fixture": "contracts/fixtures/nodes.json",
+    "feature_count": 12,
+    "live_kit_node_ids": [
+      "N07"
+    ],
+    "opsec_notice": "Nicio coordonată reală de senzor nu este publicată; toate cele 12 poziții (N01–N12) sunt strict ilustrative pentru consola internă ISU/CJSU.",
+    "ui_label": "Poziții ilustrative",
+    "license": "MIT",
+    "attribution": "OrbWeaver (poziții ilustrative)"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N01",
+        "label": "Isaccea Vest (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -71.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.442,
+          45.2742
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N02",
+        "label": "Isaccea Bac Dunăre (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.468,
+          45.2725
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N03",
+        "label": "Revărsarea Nord (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.496,
+          45.263
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N04",
+        "label": "Telița – Dealul Mănăstirii (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -73.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.528,
+          45.249
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N05",
+        "label": "Parcheș – Lacul Telincea (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.562,
+          45.2385
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N06",
+        "label": "Somova Est (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.601,
+          45.224
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N07",
+        "label": "Mineri – Nod Live Kit (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": true,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "OBSERVED",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.648,
+          45.2065
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N08",
+        "label": "Câșla – Brațul Tulcea (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.698,
+          45.1975
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N09",
+        "label": "Tulcea Vest – Șantier (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -66.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.742,
+          45.1885
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N10",
+        "label": "Tulcea Faleză Port (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -65.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.786,
+          45.182
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N11",
+        "label": "Tulcea Sud – Bididia (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.771,
+          45.1645
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N12",
+        "label": "Tudor Vladimirescu – Mal Nord (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.804,
+          45.193
+        ]
+      }
+    }
+  ]
+}
