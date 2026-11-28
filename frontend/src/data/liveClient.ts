@@ -2,6 +2,7 @@ import type {
   Alert,
   ConfigResponse,
   NodeStatus,
+  OsnmaDemoResult,
   WsEnvelope,
 } from "../../../contracts/ts";
 import type { DemoInjectKind } from "./replayPlayer";
@@ -98,6 +99,15 @@ export async function postDemoInject(
   if (!res.ok) {
     throw new Error(`Demo inject failed (${res.status})`);
   }
+}
+
+export async function fetchOsnmaDemo(apiBase: string): Promise<OsnmaDemoResult> {
+  const base = apiBase.replace(/\/+$/, "");
+  const res = await fetch(`${base}/api/osnma/demo`);
+  if (!res.ok) {
+    throw new Error(`OSNMA demo failed (${res.status})`);
+  }
+  return (await res.json()) as OsnmaDemoResult;
 }
 
 export function subscribeLiveWebSocket(

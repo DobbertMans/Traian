@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+  OsnmaDemoResult,
   SecurityContent,
   StoryContent,
   WsEnvelope,
@@ -7,6 +8,7 @@ import type {
 import { HONESTY_LABELS } from "../../contracts/ts";
 import storyContentJson from "../../content/story/story.json";
 import securityContentJson from "../../content/security/security.json";
+import osnmaDemoFixture from "../../contracts/fixtures/osnma_demo.json";
 import { HonestyBadge } from "./components/HonestyBadge";
 import { LiveSpectrum } from "./components/LiveSpectrum";
 import { TulceaMap } from "./components/TulceaMap";
@@ -15,6 +17,8 @@ import { ClassificationCard } from "./components/ClassificationCard";
 import { EnvCard } from "./components/EnvCard";
 import { AlertFeed } from "./components/AlertFeed";
 import { SecurityFeed } from "./components/SecurityFeed";
+import { OsnmaCard } from "./components/OsnmaCard";
+import { ScrollytellingView } from "./components/ScrollytellingView";
 import { loadOfflineGeoBundle } from "./data/geoLoader";
 import {
   applyWsEnvelope,
@@ -27,6 +31,7 @@ import {
 } from "./data/replayPlayer";
 import {
   fetchInitialBackendState,
+  fetchOsnmaDemo,
   postCalibrate,
   postDemoInject,
   postOperatorDecision,
@@ -38,6 +43,7 @@ import {
 
 const storyContent = storyContentJson as StoryContent;
 const securityContent = securityContentJson as SecurityContent;
+const initialOsnmaResult = osnmaDemoFixture as OsnmaDemoResult;
 
 export function App() {
   const [tab, setTab] = useState<"console" | "story" | "security">("console");
@@ -55,6 +61,8 @@ export function App() {
   const [activeSecStepId, setActiveSecStepId] = useState<string>(
     securityContent.steps[0]?.id ?? "",
   );
+  const [osnmaResult, setOsnmaResult] = useState<OsnmaDemoResult>(initialOsnmaResult);
+  const [osnmaVerifying, setOsnmaVerifying] = useState<boolean>(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const localSeqRef = useRef<number>(9500);
   const calibrateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -239,10 +247,32 @@ export function App() {
     [isMockMode, connectionState, apiBase],
   );
 
-  const activeStoryStep =
-    storyContent.steps.find((s) => s.id === activeStoryStepId) ?? storyContent.steps[0];
-  const activeSecStep =
-    securityContent.steps.find((s) => s.id === activeSecStepId) ?? securityContent.steps[0];
+  const handleVerifyOsnma = useCallback(async () => {
+    setOsnmaVerifying(true);
+    try {
+      if (!isMockMode && connectionState === "CONNECTED") {
+        const res = await fetchOsnmaDemo(apiBase);
+        setOsnmaResult(res);
+        setStatusNotice("Vector Galileo OSNMA verificat pe backend-ul local (gateway-uri ancoră).");
+        return;
+      }
+      setOsnmaResult({
+        ...initialOsnmaResult,
+        verified_ts: new Date().toISOString(),
+      });
+      setStatusNotice(
+        "Vector Galileo OSNMA verificat din pachetul offline (date publice Galmon / ICD).",
+      );
+    } catch {
+      setOsnmaResult({
+        ...initialOsnmaResult,
+        verified_ts: new Date().toISOString(),
+      });
+      setStatusNotice("Endpoint OSNMA indisponibil pe backend — afișat vectorul offline verificat.");
+    } finally {
+      setOsnmaVerifying(false);
+    }
+  }, [isMockMode, connectionState, apiBase]);
 
   return (
     <div className="app-shell">
@@ -371,107 +401,79 @@ export function App() {
       ) : null}
 
       {tab === "story" ? (
-        <main className="grid-2">
-          <div>
-            <div style={{ marginBottom: "0.75rem" }}>
-              <HonestyBadge
-                provenance={storyContent.provenance}
-                label={storyContent.ui_label ?? HONESTY_LABELS.node_positions}
-              />
-            </div>
-            {storyContent.steps.map((step, idx) => (
-              <article
-                key={step.id}
-                className={`card story-step ${
-                  activeStoryStep?.id === step.id ? "story-step-active" : ""
-                }`}
-                onClick={() => setActiveStoryStepId(step.id)}
-              >
-                <div className="card-header" style={{ marginBottom: "0.35rem" }}>
-                  <h2 style={{ margin: 0, fontSize: "1.08rem" }}>
-                    {idx + 1}. {step.title}
-                  </h2>
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => setActiveStoryStepId(step.id)}
-                  >
-                    Focalizează hartă
-                  </button>
-                </div>
-                <p style={{ margin: "0.35rem 0 0", lineHeight: 1.5 }}>{step.body}</p>
-              </article>
-            ))}
-          </div>
-
-          <div className="sticky-map-col">
-            <TulceaMap
-              nodes={consoleState.nodes}
-              track={consoleState.track}
-              highlightedIds={activeStoryStep?.map_state.highlight ?? []}
-              camera={activeStoryStep?.map_state.camera ?? null}
-              activeLayers={activeStoryStep?.map_state.layers}
-              lastEventTs={consoleState.lastEventTs}
-              geoBundle={geoBundle}
-            />
-          </div>
-        </main>
+        <ScrollytellingView
+          sectionId="story"
+          heading="Povestea OrbWeaver — Coridorul Isaccea → Tulcea"
+          subtitle="Derulați capitolele (Scrollama) sau folosiți butoanele de navigare pentru a anima harta offline Copernicus DEM 30 m & obiectivele OSM."
+          provenance={storyContent.provenance}
+          badgeLabel={storyContent.ui_label ?? HONESTY_LABELS.node_positions}
+          extraBadges={[
+            {
+              provenance: "OBSERVED",
+              label: `DEM GLO-30 30 m · ${geoBundle.objectives.features.length} obiective OSM`,
+            },
+          ]}
+          steps={storyContent.steps}
+          activeStepId={activeStoryStepId}
+          onSelectStep={setActiveStoryStepId}
+          nodes={consoleState.nodes}
+          track={consoleState.track}
+          lastEventTs={consoleState.lastEventTs}
+          geoBundle={geoBundle}
+          onJumpToConsole={() => setTab("console")}
+        />
       ) : null}
 
       {tab === "security" ? (
-        <main className="grid-2">
-          <div>
-            <div style={{ marginBottom: "0.75rem", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-              <HonestyBadge provenance={securityContent.provenance} label={HONESTY_LABELS.osnma} />
-              <HonestyBadge provenance="HYPOTHETICAL" label={HONESTY_LABELS.transport} />
-            </div>
-
-            {securityContent.steps.map((step) => (
-              <article
-                key={step.id}
-                className={`card story-step ${
-                  activeSecStep?.id === step.id ? "story-step-active" : ""
-                }`}
-                onClick={() => setActiveSecStepId(step.id)}
-              >
-                <h2 style={{ marginTop: 0, fontSize: "1.08rem" }}>{step.title}</h2>
-                <p style={{ margin: 0, lineHeight: 1.5 }}>{step.body}</p>
-              </article>
-            ))}
-
-            {securityContent.diagrams?.map((diag) => (
-              <section key={diag.id} className="card">
-                <h3 style={{ marginTop: 0 }}>{diag.title}</h3>
-                <p className="honesty-note" style={{ fontSize: "0.86rem", color: "#cbd5e1" }}>
-                  {diag.summary}
-                </p>
-                {diag.mitigations && diag.mitigations.length > 0 ? (
-                  <ul style={{ margin: "0.4rem 0 0", paddingLeft: "1.1rem", fontSize: "0.85rem" }}>
-                    {diag.mitigations.map((m) => (
-                      <li key={m}>{m}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </section>
-            ))}
-          </div>
-
-          <div>
-            <TulceaMap
-              nodes={consoleState.nodes}
-              track={consoleState.track}
-              highlightedIds={activeSecStep?.map_state.highlight ?? ["N07"]}
-              camera={activeSecStep?.map_state.camera ?? null}
-              activeLayers={activeSecStep?.map_state.layers}
-              lastEventTs={consoleState.lastEventTs}
-              geoBundle={geoBundle}
-            />
+        <ScrollytellingView
+          sectionId="security"
+          heading="Securitate, Reziliență & Conformitate GDPR"
+          subtitle="Protecție fizică, detecție «zonă mută», autentificare HMAC-SHA256 anti-reluare și rolul onest al Galileo OSNMA pe gateway-urile ancoră."
+          provenance={securityContent.provenance}
+          badgeLabel={HONESTY_LABELS.osnma}
+          extraBadges={[{ provenance: "HYPOTHETICAL", label: HONESTY_LABELS.transport }]}
+          steps={securityContent.steps}
+          activeStepId={activeSecStepId}
+          onSelectStep={setActiveSecStepId}
+          nodes={consoleState.nodes}
+          track={consoleState.track}
+          lastEventTs={consoleState.lastEventTs}
+          geoBundle={geoBundle}
+          onJumpToConsole={() => setTab("console")}
+          belowSteps={
+            <>
+              <OsnmaCard
+                result={osnmaResult}
+                verifying={osnmaVerifying}
+                isLiveBackend={!isMockMode && connectionState === "CONNECTED"}
+                onVerify={handleVerifyOsnma}
+              />
+              {securityContent.diagrams?.map((diag) => (
+                <section key={diag.id} className="card diagram-card">
+                  <h3 style={{ marginTop: 0 }}>{diag.title}</h3>
+                  <p className="honesty-note" style={{ fontSize: "0.86rem", color: "#cbd5e1" }}>
+                    {diag.summary}
+                  </p>
+                  {diag.mitigations && diag.mitigations.length > 0 ? (
+                    <ul style={{ margin: "0.45rem 0 0", paddingLeft: "1.15rem", fontSize: "0.84rem" }}>
+                      {diag.mitigations.map((m) => (
+                        <li key={m} style={{ marginBottom: "0.2rem" }}>
+                          {m}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </section>
+              ))}
+            </>
+          }
+          belowMap={
             <SecurityFeed
               events={consoleState.securityEvents}
               onInject={handleInjectSecurity}
             />
-          </div>
-        </main>
+          }
+        />
       ) : null}
     </div>
   );

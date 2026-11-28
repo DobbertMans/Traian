@@ -2,12 +2,12 @@
 
 ## Current State
 
-- **Date / Time (EET):** 2026-11-28 ~19:50 EET
-- **Current Milestone:** Gate 1 — Vertical Slice (`P1`, `P2`, `P6` merged to `main`; `P3`, `P4`, `P5` in progress)
-- **Next Gate:** Gate 1 — Vertical Slice (Deadline: **Sat 28 Nov 2026 23:00 EET**)
+- **Date / Time (EET):** 2026-11-28 ~22:10 EET
+- **Current Milestone:** Gate 2 — Core Features & Guardrails (`P1` scrollytelling + OSNMA UI ready; `P2`–`P6` executing Gate 2 in parallel)
+- **Next Gate:** Gate 2 — Core Features & Guardrails (Deadline: **Sun 29 Nov 2026 10:00 EET**; Stop-Loss **Sun 03:00 EET**)
 - **Hard Submission Freeze:** Sun 29 Nov 2026 **14:30 EET** (TAIKAI hard deadline 15:00; pitches start 15:05)
 - **Station Progress:**
-  - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 Bootstrap complete; `[x]` Gate 1 offline MapLibre map + 512-bin spectrum + `VITE_MOCK=1` replay + Annex B7 badges merged
+  - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 & Gate 1 complete; `[x]` Gate 2 Scrollama scrollytelling (`story.json` + `security.json`), animated 50 m/s drone pass, `OsnmaCard` (`GET /api/osnma/demo` + offline vector), and live backend controls (`feat/p1-gate2-scrollytelling`)
   - `P2` (Guriță — Rust Backend & DSP): `[x]` Gate 1 serial reader (CRC-8 + resync), 2,048-pt FFT, rolling floor + `k·MAD`, `/ws/live` for `mock|grove|mic` merged; Gate 2: `[x]` HMAC-SHA256 + anti-replay, tamper & `ZONE_MUTE` merged; `[ ]` lab classifier + T0–T3 tier engine + `GET /api/osnma/demo` (contract frozen in `D-25`)
   - `P3` (Adelina — Firmware & Audio Lab): `[~]` Gate 1/2 firmware (`orbweaver_node.ino` + host C++ tests), `bench_test_report.md` (`HYPOTHETICAL` simulation + Stop-Loss provisional `mic` primary-source decision), 6 committed `<1 MB` team proxy clips (`clips_manifest.json`), `features_session_split.csv` (36 clips, 4 disjoint sessions), and `eval_classifier.py` → `confusion_matrix.json` (94.44% held-out val accuracy, exported model for `P2`) delivered on `feat/p3-gate2-bench-and-clips`; physical Seeeduino Lotus flash + live speaker `OBSERVED` bench/clip capture pending physical kit connection
   - `P4` (Tzu — EO / GIS Pipeline): `[x]` Gate 1 Copernicus DEM GLO-30 hillshade (`tulcea_hillshade.png` + `.bounds.json`) + Romania-filtered OSM `objectives.geojson` (82 real civil objectives) complete on `feat/p4-gis-pipeline`; `[ ]` Gate 2 `landcover_masks.geojson`, `los_screen.geojson`, `corridor.geojson`, `nodes_illustrative.geojson`, `drone_track_replay.geojson`

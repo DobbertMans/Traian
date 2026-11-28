@@ -23,6 +23,8 @@ interface TulceaMapProps {
   highlightedIds?: string[];
   camera?: MapCamera | null;
   activeLayers?: string[];
+  animation?: string | null;
+  tall?: boolean;
   lastEventTs?: string;
   geoBundle?: OfflineGeoBundle;
   onSelectNode?: (node: NodeStatus) => void;
@@ -149,6 +151,8 @@ export function TulceaMap({
   highlightedIds = [],
   camera = null,
   activeLayers,
+  animation = null,
+  tall = false,
   lastEventTs,
   geoBundle: externalGeoBundle,
   onSelectNode,
@@ -168,9 +172,11 @@ export function TulceaMap({
   });
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [webglReady] = useState<boolean>(() => isWebGLAvailable());
+  const [droneProgress, setDroneProgress] = useState<number>(0.72);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
+  const droneMarkerRef = useRef<maplibregl.Marker | null>(null);
   const onSelectNodeRef = useRef(onSelectNode);
   onSelectNodeRef.current = onSelectNode;
 
@@ -496,9 +502,74 @@ export function TulceaMap({
     map.easeTo({
       center: camera.center,
       zoom: camera.zoom,
-      duration: 650,
+      duration: 750,
     });
   }, [camera]);
+
+  // Smooth ~50 m/s drone marker animation during replay_drone_pass step
+  const droneAnimated = animation === "replay_drone_pass" && Boolean(track && track.points.length >= 2);
+  useEffect(() => {
+    if (
+      !droneAnimated ||
+      typeof window === "undefined" ||
+      typeof requestAnimationFrame === "undefined" ||
+      (typeof navigator !== "undefined" && navigator.userAgent.includes("jsdom"))
+    ) {
+      return;
+    }
+
+    let rafId = 0;
+    const start = performance.now();
+    const cycleMs = 9000;
+    const tick = (now: number) => {
+      setDroneProgress(((now - start) % cycleMs) / cycleMs);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [droneAnimated]);
+
+  const animatedDroneCoord = useMemo<[number, number] | null>(() => {
+    if (!track || track.points.length < 2 || !layers.track) return null;
+    const pts = track.points;
+    const scaled = droneProgress * (pts.length - 1);
+    const idx = Math.min(pts.length - 2, Math.floor(scaled));
+    const t = scaled - idx;
+    const a = pts[idx];
+    const b = pts[idx + 1];
+    return [a.lon + (b.lon - a.lon) * t, a.lat + (b.lat - a.lat) * t];
+  }, [track, layers.track, droneProgress]);
+
+  // Sync animated drone HTML marker on MapLibre canvas
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!animatedDroneCoord || !droneAnimated) {
+      droneMarkerRef.current?.remove();
+      droneMarkerRef.current = null;
+      return;
+    }
+
+    if (!droneMarkerRef.current) {
+      const el = document.createElement("div");
+      el.className = "drone-live-marker";
+      el.title = `Traiectorie simulată (${track?.speed_mps.toFixed(0) ?? 50} m/s · HYPOTHETICAL)`;
+      el.innerHTML = `<span class="drone-pulse-ring"></span><span class="drone-dot">✈ ~${track?.speed_mps.toFixed(0) ?? 50} m/s</span>`;
+      droneMarkerRef.current = new maplibregl.Marker({ element: el })
+        .setLngLat(animatedDroneCoord)
+        .addTo(map);
+    } else {
+      droneMarkerRef.current.setLngLat(animatedDroneCoord);
+    }
+  }, [animatedDroneCoord, droneAnimated, track?.speed_mps]);
+
+  useEffect(() => {
+    return () => {
+      droneMarkerRef.current?.remove();
+      droneMarkerRef.current = null;
+    };
+  }, []);
 
   const toggleLayer = (key: keyof LayerVisibility) => {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -635,17 +706,17 @@ export function TulceaMap({
         </div>
       ) : null}
 
-      <div className="map-viewport">
+      <div className={`map-viewport ${tall ? "map-viewport-tall" : ""}`}>
         {webglReady ? (
           <div
             ref={mapContainerRef}
-            className="maplibre-container"
+            className={`maplibre-container ${tall ? "maplibre-container-tall" : ""}`}
             data-testid="maplibre-canvas"
           />
         ) : (
           <svg
             viewBox="0 0 600 290"
-            className="map-svg-fallback"
+            className={`map-svg-fallback ${tall ? "map-svg-fallback-tall" : ""}`}
             role="img"
             aria-label="Harta offline ilustrativă a nodurilor OrbWeaver între Isaccea și Tulcea"
           >
@@ -689,6 +760,18 @@ export function TulceaMap({
                 strokeWidth="3"
                 strokeDasharray="6 4"
               />
+            ) : null}
+
+            {droneAnimated && animatedDroneCoord ? (
+              (() => {
+                const [dx, dy] = project(animatedDroneCoord[0], animatedDroneCoord[1]);
+                return (
+                  <g data-testid="animated-drone-marker">
+                    <circle cx={dx} cy={dy} r={11} fill="rgba(249,115,22,0.28)" />
+                    <circle cx={dx} cy={dy} r={5} fill="#f97316" stroke="#fff" strokeWidth="1.5" />
+                  </g>
+                );
+              })()
             ) : null}
 
             {layers.objectives

@@ -109,14 +109,39 @@ describe("OrbWeaver Gate 1 Console, Offline Map, Spectrum & Honesty Guardrails",
   it("renders Poveste & EO and Securitate & OSNMA tabs with required honesty badges", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Poveste & EO/i }));
-    expect(screen.getByText(new RegExp(storyContentJson.steps[0].title.slice(0, 24)))).toBeInTheDocument();
+    expect(screen.getByTestId("scrolly-counter-story")).toHaveTextContent(
+      `Capitol 1 / ${storyContentJson.steps.length}`,
+    );
+    expect(screen.getAllByText(new RegExp(storyContentJson.steps[0].title.slice(0, 24))).length).toBeGreaterThan(0);
+
+    // Step forward through Scrollama narrative and jump to animated drone pass chapter
+    fireEvent.click(screen.getByRole("button", { name: /Următorul →/i }));
+    expect(screen.getByTestId("scrolly-counter-story")).toHaveTextContent(
+      `Capitol 2 / ${storyContentJson.steps.length}`,
+    );
+
+    const droneStepIdx = storyContentJson.steps.findIndex((s) => s.animation === "replay_drone_pass");
+    if (droneStepIdx >= 0) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`Capitol ${droneStepIdx + 1}:`) }));
+      expect(screen.getByTestId("animated-drone-marker")).toBeInTheDocument();
+    }
 
     fireEvent.click(screen.getByRole("button", { name: /Securitate & OSNMA/i }));
     expect(
       screen.getAllByText(/OSNMA verificat pe date publice Galmon/i).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getByText(new RegExp(securityContentJson.steps[0].title.slice(0, 24))),
-    ).toBeInTheDocument();
+      screen.getAllByText(new RegExp(securityContentJson.steps[0].title.slice(0, 24))).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByTestId("osnma-status")).toHaveTextContent("VERIFIED");
+    expect(screen.getByTestId("osnma-no-jamming")).toHaveTextContent("NU");
+    expect(screen.getByTestId("osnma-no-meaconing")).toHaveTextContent("NU");
+  });
+
+  it("loads P4 real Copernicus DEM 30 m hillshade and 82 RO OSM civil objectives offline", () => {
+    const bundle = loadOfflineGeoBundle();
+    expect(bundle.hillshade).not.toBeNull();
+    expect(bundle.hillshade?.coordinates).toHaveLength(4);
+    expect(bundle.objectives.features.length).toBeGreaterThanOrEqual(50);
   });
 });
