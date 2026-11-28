@@ -8,7 +8,7 @@
 - **Hard Submission Freeze:** Sun 29 Nov 2026 **14:30 EET** (TAIKAI hard deadline 15:00; pitches start 15:05)
 - **Station Progress:**
   - `P1` (Alex — Architect + Frontend): `[x]` Gate 0 Bootstrap complete; `[x]` Gate 1 offline MapLibre map + 512-bin spectrum + `VITE_MOCK=1` replay + Annex B7 badges merged
-  - `P2` (Guriță — Rust Backend & DSP): `[x]` Gate 1 serial reader (CRC-8 + resync), 2,048-pt FFT, rolling floor + `k·MAD`, `/ws/live` for `mock|grove|mic` merged; `[ ]` Gate 2 classifier + T0–T3 + security
+  - `P2` (Guriță — Rust Backend & DSP): `[x]` Gate 1 serial reader (CRC-8 + resync), 2,048-pt FFT, rolling floor + `k·MAD`, `/ws/live` for `mock|grove|mic` merged; Gate 2: `[x]` HMAC-SHA256 + anti-replay, tamper & `ZONE_MUTE` (branch `feat/p2-gate2-engine`); `[ ]` lab classifier + T0–T3 tier engine; `[ ]` OSNMA endpoint (blocked: needs P1 contract entry in `contracts/api.yaml`)
   - `P3` (Adelina — Firmware & Audio Lab): `[ ]` Gate 1 200/440 Hz bench test + streaming Arduino sketch (`contracts/serial_protocol.md`)
   - `P4` (Tzu — EO / GIS Pipeline): `[ ]` Gate 1 Copernicus DEM hillshade + OSM `objectives.geojson`
   - `P5` (Denisa — Security & Legal/GDPR): `[ ]` Gate 1 `content/security/security.json` + threat model + legal outline
