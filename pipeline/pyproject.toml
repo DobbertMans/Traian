@@ -9,9 +9,11 @@ dependencies = []
 geo = [
     "geopandas>=1.0.0",
     "numpy>=1.26.0",
+    "pillow>=10.0.0",
     "rasterio>=1.4.0",
     "requests>=2.32.0",
     "shapely>=2.0.0",
+    "tifffile>=2024.0.0",
 ]
 dev = [
     "pytest>=8.3.0",
