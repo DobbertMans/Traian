@@ -3,6 +3,7 @@ import type {
   ConfigResponse,
   NodeStatus,
   OsnmaDemoResult,
+  SensitivityRequest,
   WsEnvelope,
 } from "../../../contracts/ts";
 import type { DemoInjectKind } from "./replayPlayer";
@@ -82,6 +83,20 @@ export async function postCalibrate(apiBase: string, seconds = 6): Promise<void>
   });
   if (!res.ok) {
     throw new Error(`Calibration failed (${res.status})`);
+  }
+}
+
+/** `POST /api/sensitivity` (D-37): console slider stand-in for the Grove A0 pot. */
+export async function postSensitivity(apiBase: string, k: number): Promise<void> {
+  const base = apiBase.replace(/\/+$/, "");
+  const body: SensitivityRequest = { k: Math.round(k * 100) / 100 };
+  const res = await fetch(`${base}/api/sensitivity`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`Sensitivity update failed (${res.status})`);
   }
 }
 
