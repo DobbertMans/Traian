@@ -1,41 +1,96 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "locale": "ro",
   "provenance": "HYPOTHETICAL",
   "ui_label": "Poziții ilustrative",
   "steps": [
     {
-      "id": "step-context",
-      "title": "Problema pe Dunăre: 30 de încălcări în 2026",
-      "body": "Între 1 ianuarie și 27 septembrie 2026 au fost înregistrate 30 de pătrunderi de drone în spațiul aerian al României (față de 9 în tot anul 2025), inclusiv impactul din Galați pe 29 mai 2026. OrbWeaver propune o rețea acustică solară cu cost redus pentru coridorul Isaccea – Tulcea.",
+      "id": "step-01-problema-dunare",
+      "title": "30 de încălcări pe Dunăre în 2026: golul de joasă altitudine",
+      "body": "Între 1 ianuarie și 27 septembrie 2026 au fost înregistrate 30 de pătrunderi de drone în spațiul aerian al României (de trei ori mai multe decât cele 9 din 2025), culminând cu impactul unei drone Geran-2 asupra unui bloc din Galați pe 29 mai 2026 (~70 de locatari evacuați). Dronele care zboară la 70–150 m sunt mascate de relief față de radarele clasice, iar sistemele contractate prin SAFE încep livrările abia de la mijlocul lui 2027. OrbWeaver acoperă fereastra 2026–2028 și «ultimul kilometru» civil de pe coridorul ilustrativ Isaccea – Tulcea.",
       "map_state": {
-        "camera": { "center": [28.62, 45.22], "zoom": 10.5 },
+        "camera": { "center": [28.62, 45.22], "zoom": 10.4 },
         "layers": ["corridor", "objectives"],
         "highlight": ["corridor-isaccea-tulcea"]
       },
       "animation": "pan_corridor"
     },
     {
-      "id": "step-eo-siting",
-      "title": "Amplasare ghidată de Copernicus DEM și Land Cover",
-      "body": "Folosim Copernicus DEM GLO-30 (rezoluție nativă 30 m) ca proxy de linie de vedere față de relieful Măcin–Babadag și CORINE Land Cover 2018 (100 m, MMU 25 ha) pentru a separa zonele cu stuf, apă și zgomot rutier. Pozițiile nodurilor din această consolă sunt strict ilustrative.",
+      "id": "step-02-copernicus-dem",
+      "title": "Copernicus DEM GLO-30 (30 m): umbrele reliefului Măcin–Babadag",
+      "body": "Amplasarea rețelei pornește de la Copernicus DEM GLO-30 (rezoluție nativă 30 m; zonele fără date sunt marcate transparent, fără interpolare fabricată). Stratul de vizibilitate este etichetat strict ca «proxy de linie de vedere»: sunetul difractă peste dealuri, spre deosebire de undele radar. Deoarece Delta Dunării este plată, DEM-ul evidențiază mai ales umbrele radar de la Măcin–Babadag, arătând exact unde stratul acustic completează acoperirea convențională.",
       "map_state": {
-        "camera": { "center": [28.56, 45.24], "zoom": 11.2 },
-        "layers": ["hillshade", "landcover", "los_screen", "nodes"],
-        "highlight": ["N01", "N04", "N07", "N10"]
+        "camera": { "center": [28.53, 45.25], "zoom": 11.1 },
+        "layers": ["hillshade", "los_screen", "corridor"],
+        "highlight": ["N01", "N04"]
       },
-      "animation": "fade_eo_layers"
+      "animation": "fade_dem_los"
     },
     {
-      "id": "step-galileo-tdoa",
-      "title": "Localizare TDoA cu ceas Galileo PPS și decizie umană T0 → T3",
-      "body": "Localizarea acustică TDoA necesită sincronizare ≤ 1 ms (țintă 100 µs; Galileo PPS oferă ~30 ns RMS, iar OSNMA rulează pe gateway-urile ancoră). Fluxul semnat ajunge la dispeceratul intern ISU/CJSU și ofițerul de legătură MApN; nivelul T3 necesită întotdeauna confirmarea unui operator uman — OrbWeaver nu declanșează niciodată RO-ALERT.",
+      "id": "step-03-corine-landcover",
+      "title": "CORINE Land Cover 2018 (100 m, MMU 25 ha): măști pentru zgomot local",
+      "body": "CORINE Land Cover 2018 (rezoluție 100 m, unitate minimă de cartografiere 25 ha) separă luciul de apă al Dunării, zonele de stuf, drumurile și zonele portuare. Aceste măști ajută atât la evitarea surselor constante de zgomot la instalare, cât și la filtrarea ambarcațiunilor cu motor și a traficului rutier. Toate coordonatele nodurilor afișate în această consolă sunt strict ilustrative (OPSEC — nu publicăm poziții reale de senzori).",
       "map_state": {
-        "camera": { "center": [28.68, 45.20], "zoom": 11.5 },
+        "camera": { "center": [28.58, 45.23], "zoom": 11.2 },
+        "layers": ["hillshade", "landcover", "nodes"],
+        "highlight": ["N02", "N05", "N06", "N08"]
+      },
+      "animation": "fade_landcover_masks"
+    },
+    {
+      "id": "step-04-geometrie-retea",
+      "title": "Geometria rețelei: ~2 km pe coridoare critice pentru TDoA",
+      "body": "OrbWeaver țintește exclusiv drone cu motor cu piston de clasă Shahed-136 / Geran-2 (quadcopterele mici au rază acustică de doar ~200–300 m, iar Geran-3 cu reacție are altă semnătură — ambele sunt în afara scopului). Pe baza unei raze conservatoare estimate de ~3 km, o rețea la 3–4 km asigură detecția pe un singur nod, dar localizarea TDoA cu ≥3 noduri cere R ≥ d și se degradează la ploaie (−6…−9 dB) sau împotriva vântului (−20 dB). Estimarea de compromis este ~2 km pe coridoarele critice, urmând a fi validată pe teren.",
+      "map_state": {
+        "camera": { "center": [28.60, 45.22], "zoom": 11.4 },
+        "layers": ["corridor", "nodes", "landcover"],
+        "highlight": ["N01", "N02", "N03", "N04", "N05", "N06", "N07"]
+      },
+      "animation": "pulse_tdoa_geometry"
+    },
+    {
+      "id": "step-05-disciplina-alarme-false",
+      "title": "Disciplina alarmelor false: fizică explicabilă, fără scoruri opace",
+      "body": "În Deltă, motoarele auto în 4 cilindri (2.000–3.000 rpm), bărcile, drujbele și mopedele produc toate armonici în 120–900 Hz; la 1% fals-pozitive pe fereastră de 1 s rezultă 36 de alarme false/nod/oră. Separarea reală lărgește banda spre ~50 Hz–4 kHz și verifică stabilitatea fundamentalei f0, coborârea Doppler coordonată (+17% la apropiere, −13% la depărtare la ~50 m/s), traiectoria aeriană rectilinie pe mai multe noduri (40–55 m/s) și excluderea ADS-B/AIS. Consola afișează fiecare trăsătură transparent, iar clasificatorul din prototip este etichetat strict ca test de laborator pe clipuri proprii, nevalidat pe teren.",
+      "map_state": {
+        "camera": { "center": [28.65, 45.21], "zoom": 12.0 },
+        "layers": ["nodes", "landcover", "corridor"],
+        "highlight": ["N07"]
+      },
+      "animation": "focus_live_kit_node"
+    },
+    {
+      "id": "step-06-galileo-timing-rezilienta",
+      "title": "Ceas Galileo PPS, holdover la bruiaj și telemetrie Kinéis",
+      "body": "TDoA acustic cere sincronizare ≤ 1 ms (țintă 100 µs; eroarea de vânt și viteza sunetului domină bugetul de localizare). Un modul GNSS de ~10 € oferă PPS de 30 ns RMS, oferind rezerva necesară ca nodul să treacă în holdover pe un TCXO ieftin (0,5–2 ppm, ~30 min – 3 h) și balize LoRa (~15 µs) în cazul bruiajului GNSS de la Marea Neagră. Galileo OSNMA rulează pe gateway-urile ancoră pentru a autentifica datele de navigație și marcajele de timp (semnalizând spoofing-ul grosier, fără a opri bruiajul sau reluarea meaconing). Alertele scurte (≤16 octeți) circulă pe LoRa EU868 (sub-banda P, 10% duty cycle) în topologie stea; Kinéis (latență de minute, max. ~15 min, 19 octeți) servește exclusiv pentru sănătate, sabotaj și jurnale de probe.",
+      "map_state": {
+        "camera": { "center": [28.64, 45.22], "zoom": 11.0 },
+        "layers": ["nodes", "corridor", "hillshade"],
+        "highlight": ["N01", "N04", "N07", "N10"]
+      },
+      "animation": "highlight_anchor_gateways"
+    },
+    {
+      "id": "step-07-traiectorie-t0-t3",
+      "title": "Escaladare T0 → T3 și decizie umană obligatorie pentru ISU/CJSU",
+      "body": "Într-o trecere nocturnă simulată la ~50 m/s pe coridorul Isaccea → Tulcea, nodurile N02, N03, N04 și N07 corelează traiectoria în ~15–25 s (estimare), oferind ~70 s preavertizare suplimentară pentru fiecare salt de 3,5 km în aval spre școli, spitale și porturi cartografiate din OSM. Fluxul semnat urcă progresiv: T0 (jurnal nod unic), T1 (detecție persistentă), T2 (traiectorie confirmată pe 2–3 noduri, trimisă intern către ISU_DISPATCH, CJSU și MAPN_LIAISON) și T3 doar prin confirmare explicită a unui operator uman. Conform Legii 481/2004 art. 40 și OUG 46/2019, OrbWeaver nu declanșează niciodată RO-ALERT sau sirene publice.",
+      "map_state": {
+        "camera": { "center": [28.70, 45.19], "zoom": 11.5 },
         "layers": ["corridor", "nodes", "track", "objectives"],
         "highlight": ["N02", "N03", "N04", "N07"]
       },
       "animation": "replay_drone_pass"
+    },
+    {
+      "id": "step-08-autonomie-gdpr-pilot",
+      "title": "Autonomie solară iarna, GDPR din construcție și pilot județean",
+      "body": "Consumul redus (~0,18–0,33 W estimat, ~6 Wh/zi) permite autonomia în decembrie la Tulcea (2,26 kWh/m²/zi medie PVGIS, 1,15 în cel mai slab decembrie) cu panou de 20 W și baterie de 64 Wh LiFePO4 (cu protecție termică sub 0 °C). Economia realistă: ~27–30 $ electronica la volum fără OSNMA, ~215 € nod instalat și ~493 € TCO pe 3 ani (~196.000 €/1.000 km² la pas de 2 km). Prin arhitectură, niciun fișier audio brut nu părăsește nodul de producție — răspunzând direct precedentelor GDPR Saint-Étienne (2019) și Antwerpen (2025). Un pilot județean de 30–60 de noduri (~30.000–60.000 € estimat) încape sub pragul de achiziție directă de 270.120 lei (~54.000 €) pentru ISU/CJ Tulcea.",
+      "map_state": {
+        "camera": { "center": [28.74, 45.18], "zoom": 11.8 },
+        "layers": ["corridor", "nodes", "objectives", "hillshade"],
+        "highlight": ["N09", "N10", "N11", "N12"]
+      },
+      "animation": "show_tulcea_objectives"
     }
   ]
 }
