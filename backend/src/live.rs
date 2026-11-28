@@ -6,7 +6,7 @@
 //! (Guardrail 5).
 
 use std::io::Write;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 
@@ -47,6 +47,9 @@ pub struct LiveShared {
     security_seq: AtomicU64,
     /// Incident tier for the board LED/buzzer/OLED (0 CLEAR, 1 T0, 2 T1, 3 T2+).
     pub board_level: AtomicU8,
+    /// Detection sensitivity `k` from the kit pot (f32 bits; 0 = not set), shared so the Grove
+    /// control link can steer the laptop-mic DSP in hybrid mode (D-26).
+    k_bits: AtomicU32,
     /// Tier-engine inbox (set when the engine is spawned for a live source).
     pub engine_tx: OnceLock<tokio::sync::mpsc::UnboundedSender<crate::engine::EngineMsg>>,
     /// Classifier model for live nodes (baseline unless `--model` is given).
@@ -64,6 +67,7 @@ impl LiveShared {
             watchdog: Mutex::new(LinkWatchdog::default()),
             security_seq: AtomicU64::new(1),
             board_level: AtomicU8::new(0),
+            k_bits: AtomicU32::new(0),
             engine_tx: OnceLock::new(),
             model: OnceLock::new(),
             source,
@@ -97,6 +101,17 @@ impl LiveShared {
 
     pub fn is_calibrating(&self) -> bool {
         self.calibrating.load(Ordering::Relaxed)
+    }
+
+    pub fn set_k(&self, k: f32) {
+        self.k_bits.store(k.to_bits(), Ordering::Relaxed);
+    }
+
+    pub fn k(&self) -> Option<f32> {
+        match self.k_bits.load(Ordering::Relaxed) {
+            0 => None,
+            bits => Some(f32::from_bits(bits)),
+        }
     }
 
     pub(crate) fn set_link_up(&self, up: bool) {
@@ -272,6 +287,9 @@ pub struct LivePipeline {
     classifier: LiveClassifier,
     frame_counter: u64,
     last_board_level: u8,
+    last_board_calibrating: bool,
+    /// `false` = Grove control link only (hybrid `--source mic --port`): AUDIO frames ignored.
+    audio_enabled: bool,
 }
 
 impl LivePipeline {
@@ -299,7 +317,15 @@ impl LivePipeline {
             classifier: LiveClassifier::new(LIVE_NODE_ID, model),
             frame_counter: 0,
             last_board_level: 0,
+            last_board_calibrating: true,
+            audio_enabled: true,
         }
+    }
+
+    /// Hybrid mode: use this Grove link for STATUS / ALERT only; audio comes from the laptop mic.
+    pub fn control_only(mut self) -> Self {
+        self.audio_enabled = false;
+        self
     }
 
     /// AUDIO frames dropped on the serial link so far (seq gaps).
@@ -327,6 +353,7 @@ impl LivePipeline {
             }
         }
         match frame {
+            BoardFrame::Audio(_) if !self.audio_enabled => {}
             BoardFrame::Audio(audio) => {
                 let gap = self.seq_tracker.observe(audio.seq);
                 if gap > 0 {
@@ -372,7 +399,7 @@ impl LivePipeline {
             1 => (1, "T0 DETECTIE (LAB)"),
             2 => (2, "T1 CORELARE NODURI"),
             3 => (3, "T2 TRASEU ESTIMAT"),
-            _ if self.dsp.is_calibrating() => (0, "CALIBRARE ZGOMOT"),
+            _ if self.is_calibrating() => (0, "CALIBRARE ZGOMOT"),
             _ => (0, "ASCULTARE"),
         }
     }
@@ -415,10 +442,17 @@ impl LivePipeline {
         }
     }
 
+    /// Calibrating anywhere: this pipeline's own DSP (audio mode) or the shared one (hybrid).
+    fn is_calibrating(&self) -> bool {
+        self.shared.is_calibrating() || (self.audio_enabled && self.dsp.is_calibrating())
+    }
+
     fn sync_board_level(&mut self) {
         let level = self.shared.board_level.load(Ordering::Relaxed);
-        if level != self.last_board_level {
+        let calibrating = self.is_calibrating();
+        if level != self.last_board_level || calibrating != self.last_board_calibrating {
             self.last_board_level = level;
+            self.last_board_calibrating = calibrating;
             let (level, text) = self.board_state_text();
             self.write_board(&serial::encode_alert(level, text));
         }
@@ -442,6 +476,9 @@ impl LivePipeline {
 
     /// Feed normalised 8 kHz samples.
     pub fn on_samples(&mut self, samples: &[f32]) {
+        if let Some(k) = self.shared.k() {
+            self.dsp.set_k(k);
+        }
         if let Some(seconds) = self.shared.take_calibration_request() {
             tracing::info!(seconds, "noise-floor calibration requested");
             self.dsp.start_calibration(f32::from(seconds));
@@ -534,7 +571,10 @@ impl LivePipeline {
             self.shared.request_calibration(DEFAULT_CALIBRATION_S);
         }
         self.last_button = status.button;
-        self.dsp.set_k(dsp::pot_to_k(status.pot));
+        let k = dsp::pot_to_k(status.pot);
+        self.dsp.set_k(k);
+        self.shared.set_k(k);
+        self.sync_board_level();
 
         let due = self
             .last_env_emit
@@ -623,16 +663,23 @@ pub fn spawn_grove(
     port: Option<String>,
     shared: Arc<LiveShared>,
     tx: broadcast::Sender<String>,
+    audio: bool,
 ) -> std::thread::JoinHandle<()> {
     std::thread::Builder::new()
         .name("grove-serial".to_string())
         .spawn(move || {
-            let mut pipeline = LivePipeline::new(
+            let pipeline = LivePipeline::new(
                 AudioSource::Grove,
                 ClipRule::GroveUpperRail,
                 shared.clone(),
                 tx,
             );
+            let mut pipeline = if audio {
+                pipeline
+            } else {
+                tracing::info!("Grove link in control-only mode (audio from laptop mic, D-26)");
+                pipeline.control_only()
+            };
             let mut warned = false;
             loop {
                 let Some(path) = port.clone().or_else(autodetect_grove_port) else {

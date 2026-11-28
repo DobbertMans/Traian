@@ -34,7 +34,9 @@ struct Args {
     #[arg(long, value_enum, default_value_t = CliSource::Mock)]
     source: CliSource,
 
-    /// Serial port path when --source grove (e.g. /dev/cu.usbserial-0001)
+    /// Grove serial port (e.g. /dev/cu.usbserial-0001). With --source grove: audio + control.
+    /// With --source mic: hybrid mode, Grove used for button/pot/tamper/env/LED/OLED only
+    /// ("auto" = autodetect).
     #[arg(long)]
     port: Option<String>,
 
@@ -92,13 +94,23 @@ async fn main() {
     match source {
         AudioSource::Mock => {}
         AudioSource::Grove => {
-            live::spawn_grove(args.port.clone(), state.live.clone(), state.tx.clone());
+            live::spawn_grove(
+                args.port.clone(),
+                state.live.clone(),
+                state.tx.clone(),
+                true,
+            );
             live::spawn_system_ticker(state.live.clone(), state.tx.clone());
         }
         AudioSource::Mic => {
             if let Err(err) = mic::spawn_mic(state.live.clone(), state.tx.clone()) {
                 tracing::error!(%err, "laptop mic unavailable");
                 std::process::exit(2);
+            }
+            // Hybrid (D-26): laptop mic for audio + Grove kit for button/pot/tamper/env/LED/OLED.
+            if let Some(port) = &args.port {
+                let port = (port != "auto").then(|| port.clone());
+                live::spawn_grove(port, state.live.clone(), state.tx.clone(), false);
             }
             live::spawn_system_ticker(state.live.clone(), state.tx.clone());
         }

@@ -214,3 +214,81 @@ async fn osnma_demo_endpoint_is_offline_verified_and_honest() {
     );
     assert!(r.ui_label.unwrap().contains("OSNMA"));
 }
+
+/// D-26 hybrid: laptop-mic pipeline does the DSP; the Grove link (control-only) supplies pot k,
+/// button calibration and receives the ALERT level — and its AUDIO frames are ignored.
+#[test]
+fn hybrid_mic_audio_with_grove_control_link() {
+    use orbweaver_backend::serial::{AudioFrame, BoardFrame, StatusFrame};
+    let state = AppState::from_fixtures(AudioSource::Mic, default_fixtures_dir()).unwrap();
+    let mut rx = state.tx.subscribe();
+    let mut mic = LivePipeline::new(
+        AudioSource::Mic,
+        ClipRule::Symmetric,
+        state.live.clone(),
+        state.tx.clone(),
+    );
+    let mut grove = LivePipeline::new(
+        AudioSource::Grove,
+        ClipRule::GroveUpperRail,
+        state.live.clone(),
+        state.tx.clone(),
+    )
+    .control_only();
+    let sink = Sink::default();
+    grove.set_board(Some(Box::new(sink.clone())));
+
+    mic.on_samples(&quiet(6.0)); // start-up calibration finishes
+    let status = |button: bool| {
+        BoardFrame::Status(StatusFrame {
+            button,
+            pot: 1023,
+            light: 100,
+            accel_x_mg: 0,
+            accel_y_mg: 0,
+            accel_z_mg: 1000,
+            temp_c_x10: 80,
+            rh_x10: 700,
+            pressure_pa: 101_300,
+            flags: 0,
+        })
+    };
+    grove.on_board_frame(status(false));
+    grove.on_board_frame(status(true)); // D6 press → recalibrate the *mic* DSP
+    for seq in 0..40u16 {
+        grove.on_board_frame(BoardFrame::Audio(AudioFrame {
+            seq,
+            samples: vec![200; 256],
+        }));
+    }
+    mic.on_samples(&quiet(0.3));
+    assert!(
+        state.live.is_calibrating(),
+        "button on Grove restarted mic calibration"
+    );
+
+    let mut spectra = Vec::new();
+    while let Ok(line) = rx.try_recv() {
+        let env: WsEnvelope = serde_json::from_str(&line).unwrap();
+        if env.msg_type == WsMessageType::SpectrumFrame {
+            spectra.push(
+                serde_json::from_value::<orbweaver_contracts::SpectrumFrame>(env.payload).unwrap(),
+            );
+        }
+    }
+    assert!(!spectra.is_empty());
+    assert!(
+        spectra.iter().all(|f| f.source == AudioSource::Mic),
+        "Grove AUDIO ignored in hybrid"
+    );
+    assert_eq!(
+        spectra.last().unwrap().k,
+        8.0,
+        "pot on Grove steers mic threshold"
+    );
+    let frames = FrameParser::new().push_slice(&sink.0.lock().unwrap());
+    assert!(
+        frames.iter().any(|f| f.frame_type == TYPE_ALERT),
+        "OLED/LED driven over Grove link"
+    );
+}
