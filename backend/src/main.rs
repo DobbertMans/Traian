@@ -73,10 +73,10 @@ async fn main() {
         }
         AudioSource::Grove | AudioSource::Mic => {
             let model = match &args.model {
-                Some(path) => match classifier::CentroidModel::load(path) {
+                Some(path) => match classifier::Model::load(path) {
                     Ok(m) => {
-                        tracing::info!(version = %m.model_version, clips = m.n_clips, "lab classifier model loaded");
-                        classifier::Model::Centroid(m)
+                        tracing::info!(version = %m.version(), "lab classifier model loaded");
+                        m
                     }
                     Err(err) => {
                         tracing::error!(%err, "cannot load --model");

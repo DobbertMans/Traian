@@ -60,7 +60,9 @@ fn parse(csv: &str) -> Result<Vec<Row>, String> {
             .position(|h| *h == name)
             .ok_or(format!("missing column {name}"))
     };
-    let (ci_session, ci_label) = (col("session")?, col("label")?);
+    // P3's `features_session_split.csv` names it `session_id`.
+    let ci_session = col("session").or_else(|_| col("session_id"))?;
+    let ci_label = col("label")?;
     let ci: Vec<usize> = FEATURE_NAMES
         .iter()
         .map(|n| col(n))

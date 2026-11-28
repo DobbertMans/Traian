@@ -289,10 +289,112 @@ impl CentroidModel {
     }
 }
 
+/// P3's standardised multinomial logistic regression (`audio_lab/confusion_matrix.json` →
+/// `exported_model`, produced by `audio_lab/eval_classifier.py`, session-split evaluated).
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct LogRegModel {
+    #[serde(skip)]
+    pub model_version: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub classes: Vec<ClassificationLabel>,
+    pub feature_names: Vec<String>,
+    pub band_ratio_transform: String,
+    pub means: Vec<f64>,
+    pub stds: Vec<f64>,
+    pub weights: Vec<Vec<f64>>,
+    pub biases: Vec<f64>,
+}
+
+pub const P3_FEATURE_NAMES: [&str; 7] = [
+    "has_f0",
+    "f0_hz_or_0",
+    "harmonic_count",
+    "harmonicity",
+    "spectral_flatness",
+    "f0_stability_hz",
+    "log1p_band_ratio",
+];
+
+impl LogRegModel {
+    /// Parse P3's `confusion_matrix.json` (requires `lab_only: true`).
+    pub fn from_p3_json(raw: &str) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        struct P3File {
+            model_version: String,
+            lab_only: bool,
+            exported_model: LogRegModel,
+        }
+        let f: P3File = serde_json::from_str(raw).map_err(|e| e.to_string())?;
+        let mut m = f.exported_model;
+        m.model_version = f.model_version;
+        let k = m.classes.len();
+        if !f.lab_only
+            || m.kind != "standardized_multinomial_logreg"
+            || m.band_ratio_transform != "log1p"
+            || m.feature_names != P3_FEATURE_NAMES
+            || m.means.len() != 7
+            || m.stds.len() != 7
+            || m.weights.len() != k
+            || m.biases.len() != k
+            || m.weights.iter().any(|w| w.len() != 7)
+        {
+            return Err("P3 exported_model does not match the expected 7-feature logreg".into());
+        }
+        Ok(m)
+    }
+
+    /// Mirrors `eval_classifier.predict_logreg`: returns `(label, max softmax probability)`.
+    pub fn predict(&self, f: &ClassificationFeatures) -> (ClassificationLabel, f64) {
+        let x = [
+            if f.f0_hz.is_some() { 1.0 } else { 0.0 },
+            f.f0_hz.unwrap_or(0.0),
+            f64::from(f.harmonic_count),
+            f.harmonicity,
+            f.spectral_flatness,
+            f.f0_stability_hz,
+            f.band_ratio.max(0.0).ln_1p(),
+        ];
+        let z: Vec<f64> = (0..7)
+            .map(|j| (x[j] - self.means[j]) / self.stds[j])
+            .collect();
+        let logits: Vec<f64> = self
+            .weights
+            .iter()
+            .zip(&self.biases)
+            .map(|(w, b)| b + w.iter().zip(&z).map(|(a, b)| a * b).sum::<f64>())
+            .collect();
+        let max = logits.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let exp: Vec<f64> = logits.iter().map(|l| (l - max).exp()).collect();
+        let sum: f64 = exp.iter().sum();
+        let (best, p) = exp
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map(|(i, e)| (i, e / sum))
+            .expect("non-empty");
+        (self.classes[best], p)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum Model {
     Baseline,
     Centroid(CentroidModel),
+    LogReg(LogRegModel),
+}
+
+impl Model {
+    /// Load `--model`: P3 `confusion_matrix.json` (logreg) or a `train_classifier` centroid JSON.
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let raw = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if raw.contains("\"exported_model\"") {
+            return LogRegModel::from_p3_json(&raw)
+                .map(Model::LogReg)
+                .map_err(|e| format!("{}: {e}", path.display()));
+        }
+        CentroidModel::load(path).map(Model::Centroid)
+    }
 }
 
 /// Soft criterion: 1 when comfortably satisfied, 0.5 at the boundary, 0 when clearly violated.
@@ -321,6 +423,7 @@ impl Model {
         match self {
             Model::Baseline => BASELINE_MODEL_VERSION,
             Model::Centroid(m) => &m.model_version,
+            Model::LogReg(m) => &m.model_version,
         }
     }
 
@@ -336,8 +439,10 @@ impl Model {
             // Nothing above the live noise threshold: clear, regardless of shape.
             return (ClassificationLabel::Clear, 0.9);
         }
-        if let Model::Centroid(m) = self {
-            return m.predict(f);
+        match self {
+            Model::Centroid(m) => return m.predict(f),
+            Model::LogReg(m) => return m.predict(f),
+            Model::Baseline => {}
         }
         let f0 = f.f0_hz.unwrap_or(0.0);
         let tonal = [
@@ -529,6 +634,44 @@ mod tests {
         assert_eq!(out.provenance, Provenance::Modeled);
         assert_eq!(out.model_version, BASELINE_MODEL_VERSION);
         assert_eq!(out.ui_label.as_deref(), Some(CLASSIFIER_LABEL));
+    }
+
+    #[test]
+    fn p3_logreg_matches_p3_eval_on_its_own_csv_rows() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let Model::LogReg(m) = Model::load(&root.join("audio_lab/confusion_matrix.json")).unwrap()
+        else {
+            panic!("expected logreg");
+        };
+        assert_eq!(m.model_version, "lab-v0.2-session-split");
+        let csv =
+            std::fs::read_to_string(root.join("audio_lab/features_session_split.csv")).unwrap();
+        let mut lines = csv.lines();
+        let hdr: Vec<&str> = lines.next().unwrap().split(',').collect();
+        let col = |n: &str| hdr.iter().position(|h| *h == n).unwrap();
+        let (mut ok, mut n) = (0, 0);
+        for line in lines.filter(|l| !l.is_empty()) {
+            let c: Vec<&str> = line.split(',').collect();
+            if c[col("split")] != "val" {
+                continue;
+            }
+            let f = ClassificationFeatures {
+                f0_hz: c[col("f0_hz")].parse().ok(),
+                harmonic_count: c[col("harmonic_count")].parse().unwrap(),
+                harmonicity: c[col("harmonicity")].parse().unwrap(),
+                spectral_flatness: c[col("spectral_flatness")].parse().unwrap(),
+                f0_stability_hz: c[col("f0_stability_hz")].parse().unwrap(),
+                band_ratio: c[col("band_ratio")].parse().unwrap(),
+            };
+            let truth: ClassificationLabel =
+                serde_json::from_value(serde_json::Value::String(c[col("label")].into())).unwrap();
+            let (pred, p) = m.predict(&f);
+            assert!((0.0..=1.0).contains(&p));
+            n += 1;
+            ok += usize::from(pred == truth);
+        }
+        // P3 reports 17/18 (94.44 %) held-out accuracy for this exact model.
+        assert_eq!((ok, n), (17, 18));
     }
 
     #[test]
