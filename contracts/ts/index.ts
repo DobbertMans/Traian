@@ -292,6 +292,17 @@ export interface OsnmaDemoResult {
 }
 
 /**
+ * `POST /api/sensitivity` request (additive, D-37): software stand-in for the Grove A0 pot.
+ * threshold = noise-floor median + k·MAD, k ∈ [1.5, 8.0].
+ */
+export const SENSITIVITY_K_MIN = 1.5;
+export const SENSITIVITY_K_MAX = 8.0;
+
+export interface SensitivityRequest {
+  k: number;
+}
+
+/**
  * Mandated Romanian honesty labels (Annex B7).
  */
 export const HONESTY_LABELS = {

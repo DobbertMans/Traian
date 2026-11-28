@@ -117,6 +117,31 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/UnprocessableEntity"
+  /api/sensitivity:
+    post:
+      operationId: setDetectionSensitivity
+      summary: Set the live detection sensitivity k (threshold = noise floor median + k·MAD)
+      description: >-
+        Additive (D-37). Software equivalent of the Grove A0 potentiometer for the laptop-mic
+        demo; a later physical pot movement takes over again. Applies to live sources only
+        (no-op in mock replay). The applied k is echoed in every spectrum_frame.k.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SensitivityRequest"
+      responses:
+        "202":
+          description: Sensitivity accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
   /api/demo/inject:
     post:
       operationId: injectDemoSecurityEvent
@@ -257,6 +282,15 @@ components:
           type: integer
           minimum: 5
           maximum: 10
+    SensitivityRequest:
+      type: object
+      additionalProperties: false
+      required: [k]
+      properties:
+        k:
+          type: number
+          minimum: 1.5
+          maximum: 8.0
     DemoInjectRequest:
       type: object
       additionalProperties: false

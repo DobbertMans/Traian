@@ -193,6 +193,7 @@ def test_openapi_yaml_syntax_and_paths() -> None:
             "/api/alerts",
             "/api/alerts/{alert_id}/decision",
             "/api/calibrate",
+            "/api/sensitivity",
             "/api/demo/inject",
             "/api/osnma/demo",
             "/ws/live",

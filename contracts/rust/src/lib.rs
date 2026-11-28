@@ -16,6 +16,9 @@ pub const SPECTRUM_BINS: usize = 512;
 pub const SERIAL_BAUD: u32 = 500_000;
 pub const MAX_LORA_PAYLOAD_BYTES: usize = 16;
 pub const TRUNCATED_MAC_BYTES: usize = 8;
+/// Detection sensitivity range `threshold = median + k·MAD` (pot A0 / `POST /api/sensitivity`).
+pub const SENSITIVITY_K_MIN: f32 = 1.5;
+pub const SENSITIVITY_K_MAX: f32 = 8.0;
 
 #[derive(Debug, Error)]
 pub enum ContractError {
@@ -33,6 +36,8 @@ pub enum ContractError {
     InvalidEnvelope(String),
     #[error("invalid osnma_demo guardrail: {0}")]
     InvalidOsnmaDemo(String),
+    #[error("invalid sensitivity request: {0}")]
+    InvalidSensitivity(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -589,6 +594,25 @@ pub struct OperatorDecisionRequest {
 #[serde(deny_unknown_fields)]
 pub struct CalibrateRequest {
     pub seconds: u8,
+}
+
+/// `POST /api/sensitivity` (additive, D-37): software stand-in for the Grove A0 pot.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SensitivityRequest {
+    pub k: f32,
+}
+
+impl SensitivityRequest {
+    pub fn validate(&self) -> Result<(), ContractError> {
+        if !self.k.is_finite() || !(SENSITIVITY_K_MIN..=SENSITIVITY_K_MAX).contains(&self.k) {
+            return Err(ContractError::InvalidSensitivity(format!(
+                "k must be within [{SENSITIVITY_K_MIN}, {SENSITIVITY_K_MAX}], got {}",
+                self.k
+            )));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -116,6 +116,26 @@ async fn operator_decision_promotes_t2_to_t3_and_calibrate_validates_bounds() {
         "application/problem+json"
     );
 
+    // Sensitivity slider (D-37): bounded k, 202 when valid, 422 outside [1.5, 8.0]
+    for (body, expected) in [
+        (r#"{"k":4.5}"#, StatusCode::ACCEPTED),
+        (r#"{"k":9.0}"#, StatusCode::UNPROCESSABLE_ENTITY),
+    ] {
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/sensitivity")
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), expected, "{body}");
+    }
+
     // Demo inject returns 202
     let resp = app
         .oneshot(

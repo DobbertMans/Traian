@@ -3,8 +3,8 @@ use std::path::PathBuf;
 
 use orbweaver_contracts::{
     Alert, Classification, DetectionEvent, EnvReading, NodeStatus, OsnmaDemoResult,
-    SecurityContent, SecurityEvent, SignedNodeMessage, SpectrumFrame, StoryContent, Track,
-    WsEnvelope,
+    SecurityContent, SecurityEvent, SensitivityRequest, SignedNodeMessage, SpectrumFrame,
+    StoryContent, Track, WsEnvelope,
 };
 
 fn fixtures_dir() -> PathBuf {
@@ -164,6 +164,7 @@ fn openapi_yaml_is_valid_3_1_with_required_endpoints() {
         "/api/alerts",
         "/api/alerts/{alert_id}/decision",
         "/api/calibrate",
+        "/api/sensitivity",
         "/api/demo/inject",
         "/api/osnma/demo",
         "/ws/live",
@@ -173,4 +174,17 @@ fn openapi_yaml_is_valid_3_1_with_required_endpoints() {
             "missing OpenAPI path: {expected}"
         );
     }
+}
+
+#[test]
+fn sensitivity_request_is_bounded_and_strict() {
+    let ok: SensitivityRequest = serde_json::from_str(r#"{"k": 4.5}"#).unwrap();
+    assert!(ok.validate().is_ok());
+    for bad in [1.0f32, 8.5, f32::NAN] {
+        assert!(SensitivityRequest { k: bad }.validate().is_err(), "{bad}");
+    }
+    assert!(
+        serde_json::from_str::<SensitivityRequest>(r#"{"k": 3.0, "raw_audio": [1]}"#).is_err(),
+        "unknown fields must be rejected"
+    );
 }
