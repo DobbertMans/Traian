@@ -2,7 +2,7 @@
 
 ## Current State
 
-- **Date / Time (EET):** 2026-11-28 ~19:15 EET
+- **Date / Time (EET):** 2026-11-28 ~19:40 EET
 - **Current Milestone:** Gate 0 — Day-0 Bootstrap (`P1`) completed
 - **Next Gate:** Gate 1 — Vertical Slice (Deadline: **Sat 28 Nov 2026 23:00 EET**)
 - **Hard Submission Freeze:** Sun 29 Nov 2026 **14:30 EET** (TAIKAI hard deadline 15:00; pitches start 15:05)
@@ -12,7 +12,7 @@
   - `P3` (Adelina — Firmware & Audio Lab): `[ ]` Gate 1 200/440 Hz bench test + streaming Arduino sketch (`contracts/serial_protocol.md`)
   - `P4` (Tzu — EO / GIS Pipeline): `[ ]` Gate 1 Copernicus DEM hillshade + OSM `objectives.geojson`
   - `P5` (Denisa — Security & Legal/GDPR): `[ ]` Gate 1 `content/security/security.json` + threat model + legal outline
-  - `P6` (Ionuț — Pitch, Story & TAIKAI): `[ ]` Gate 1 `content/story/story.json` + pitch deck outline
+  - `P6` (Ionuț — Pitch, Story & TAIKAI): `[x]` Gate 1 `content/story/story.json` + `pitch/deck_outline.md` + `docs/taikai/submission_draft.md` complete; `[ ]` Gate 2 final copy, business case polish & 3-min script
 - **Active Blockers:** None (research folder `docs/research/` verified present on `main`).
 
 ---
@@ -41,7 +41,7 @@
 - [ ] `[P3]` Complete 20-min 200 Hz / 440 Hz bench test (decide primary live source: `grove` vs `mic`) and implement Arduino sketch (`firmware/orbweaver_node/orbweaver_node.ino`) with timer-driven 8 kHz A2 ISR ring buffer, 10 Hz `STATUS` (D6 button, A0 pot, A6 light, LIS3DHTR accel, temp/RH/pressure), and `0x10 ALERT` handler (OLED ≤ 2 Hz, LED D4, buzzer D5)
 - [ ] `[P4]` Build Copernicus DEM GLO-30 hillshade (`tulcea_hillshade.png` + `.bounds.json`) and OSM `objectives.geojson` (schools, hospitals, town halls, ports, siren masts) in `data/processed/geo/` (each ≤ 2 MB)
 - [ ] `[P5]` Populate `content/security/security.json` skeleton (Romanian copy, schema-valid) and draft threat model (`docs/security/threat_model.md`) + GDPR/legal outline (`docs/legal/gdpr_dpia_outline.md` covering Saint-Étienne 2019, Antwerp 2025, Law 481/2004 art. 40)
-- [ ] `[P6]` Populate `content/story/story.json` skeleton (Romanian scrollytelling steps, schema-valid, zero forbidden claims) and pitch deck outline (`pitch/deck_outline.md`)
+- [x] `[P6]` Populate `content/story/story.json` skeleton (Romanian scrollytelling steps, schema-valid, zero forbidden claims) and pitch deck outline (`pitch/deck_outline.md`)
 
 ---
 
