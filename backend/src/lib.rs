@@ -15,6 +15,7 @@ pub mod live;
 pub mod mic;
 pub mod security;
 pub mod serial;
+pub mod tiers;
 pub mod time;
 
 use std::path::{Path, PathBuf};
