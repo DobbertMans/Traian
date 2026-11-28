@@ -7,18 +7,19 @@
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use orbweaver_contracts::{
-    AudioSource, Provenance, SpectrumFrame, WsEnvelope, WsMessageType, FFT_SIZE, F_MAX_HZ,
-    SAMPLE_RATE_HZ,
+    AudioSource, LinkStatus, NodeStatus, Provenance, SecurityEvent, SecurityEventKind,
+    SpectrumFrame, WsEnvelope, WsMessageType, FFT_SIZE, F_MAX_HZ, SAMPLE_RATE_HZ,
 };
 use serde::Serialize;
 use tokio::sync::broadcast;
 
 use crate::dsp::{self, CalibrationEvent, ClipRule, DspEngine};
 use crate::env;
+use crate::integrity::{LinkTransition, LinkWatchdog, TamperDetector};
 use crate::serial::{self, BoardFrame, HelloFrame, SeqTracker, StatusFrame};
 use crate::time::now_rfc3339;
 
@@ -38,11 +39,22 @@ pub struct LiveShared {
     calibrating: AtomicBool,
     link_up: AtomicBool,
     started: Instant,
+    /// Node registry shared with `AppState::nodes` (illustrative positions; N07 = live kit).
+    pub nodes: Arc<RwLock<Vec<NodeStatus>>>,
+    watchdog: Mutex<LinkWatchdog>,
+    security_seq: AtomicU64,
 }
 
 impl LiveShared {
     pub fn new(source: AudioSource) -> Self {
+        Self::with_nodes(source, Arc::new(RwLock::new(Vec::new())))
+    }
+
+    pub fn with_nodes(source: AudioSource, nodes: Arc<RwLock<Vec<NodeStatus>>>) -> Self {
         Self {
+            nodes,
+            watchdog: Mutex::new(LinkWatchdog::default()),
+            security_seq: AtomicU64::new(1),
             source,
             // Mock replay fixtures use small seq numbers; keep live/injected seqs clear of them.
             seq: AtomicU64::new(if source == AudioSource::Mock {
@@ -86,6 +98,95 @@ impl LiveShared {
 
     pub fn uptime_s(&self) -> u64 {
         self.started.elapsed().as_secs()
+    }
+
+    /// Mutate one node in the registry and return the updated copy (for a `node_status` push).
+    pub fn update_node(
+        &self,
+        node_id: &str,
+        f: impl FnOnce(&mut NodeStatus),
+    ) -> Option<NodeStatus> {
+        let mut nodes = self.nodes.write().expect("nodes lock poisoned");
+        let node = nodes.iter_mut().find(|n| n.node_id == node_id)?;
+        f(node);
+        Some(node.clone())
+    }
+
+    pub fn node_status_line(&self, node: &NodeStatus) -> Option<String> {
+        envelope_line(
+            self,
+            WsMessageType::NodeStatus,
+            node.provenance,
+            node,
+            node.ui_label.clone(),
+        )
+    }
+
+    /// Build a `security_event` envelope line with a fresh id.
+    pub fn security_event_line(
+        &self,
+        kind: SecurityEventKind,
+        node_id: Option<&str>,
+        detail: String,
+        provenance: Provenance,
+        ui_label: Option<String>,
+    ) -> (SecurityEvent, Option<String>) {
+        let n = self.security_seq.fetch_add(1, Ordering::Relaxed);
+        let event = SecurityEvent {
+            event_id: format!("SEC-LIVE-{n:06}"),
+            kind,
+            node_id: node_id.map(ToOwned::to_owned),
+            ts: now_rfc3339(),
+            detail,
+            provenance,
+            ui_label,
+        };
+        let line = envelope_line(
+            self,
+            WsMessageType::SecurityEvent,
+            provenance,
+            &event,
+            event.ui_label.clone(),
+        );
+        (event, line)
+    }
+
+    /// Note a valid board frame for the zonă-mută watchdog. Returns `true` if the link was
+    /// muted and is now restored.
+    pub fn note_frame(&self, now: Instant) -> bool {
+        self.watchdog
+            .lock()
+            .expect("watchdog lock poisoned")
+            .on_frame(now)
+            == Some(LinkTransition::Restored)
+    }
+
+    /// Periodic watchdog check. Returns envelope lines to publish (event + node_status).
+    pub fn check_link(&self, now: Instant) -> Vec<String> {
+        let transition = self
+            .watchdog
+            .lock()
+            .expect("watchdog lock poisoned")
+            .check(now);
+        let mut out = Vec::new();
+        if transition == Some(LinkTransition::Muted) {
+            tracing::warn!(node = LIVE_NODE_ID, "zonă mută: live kit silent");
+            let (_, line) = self.security_event_line(
+                SecurityEventKind::ZoneMute,
+                Some(LIVE_NODE_ID),
+                format!(
+                    "Live kit: no serial frames for ≥ {} s (USB unplugged or node down) — zonă mută.",
+                    crate::integrity::MUTE_AFTER.as_secs()
+                ),
+                Provenance::Observed,
+                None,
+            );
+            out.extend(line);
+            if let Some(node) = self.update_node(LIVE_NODE_ID, |n| n.link = LinkStatus::Mute) {
+                out.extend(self.node_status_line(&node));
+            }
+        }
+        out
     }
 }
 
@@ -155,6 +256,8 @@ pub struct LivePipeline {
     last_env_emit: Option<Instant>,
     seq_tracker: SeqTracker,
     samples: Vec<f32>,
+    tamper: TamperDetector,
+    last_node_push: Option<Instant>,
 }
 
 impl LivePipeline {
@@ -176,6 +279,8 @@ impl LivePipeline {
             last_env_emit: None,
             seq_tracker: SeqTracker::default(),
             samples: Vec::with_capacity(serial::AUDIO_SAMPLES_PER_FRAME),
+            tamper: TamperDetector::default(),
+            last_node_push: None,
         }
     }
 
@@ -193,6 +298,16 @@ impl LivePipeline {
 
     /// Dispatch one decoded board → host frame (`contracts/serial_protocol.md` §3).
     pub fn on_board_frame(&mut self, frame: BoardFrame) {
+        let now = Instant::now();
+        if self.shared.note_frame(now) {
+            tracing::info!(node = LIVE_NODE_ID, "live kit link restored");
+            let node = self
+                .shared
+                .update_node(LIVE_NODE_ID, |n| n.link = LinkStatus::Ok);
+            if let Some(node) = node {
+                self.publish(self.shared.node_status_line(&node));
+            }
+        }
         match frame {
             BoardFrame::Audio(audio) => {
                 let gap = self.seq_tracker.observe(audio.seq);
@@ -310,6 +425,39 @@ impl LivePipeline {
 
     /// Kit `0x02 STATUS` (10 Hz): button → calibrate, pot → k, env sensors → `env_reading`.
     pub fn on_status(&mut self, status: &StatusFrame) {
+        let now = Instant::now();
+        let was_tampered = self.tamper.is_active();
+        if let Some(cause) = self.tamper.on_status(status, now) {
+            tracing::warn!(?cause, "live kit tamper");
+            let (_, line) = self.shared.security_event_line(
+                SecurityEventKind::Tamper,
+                Some(LIVE_NODE_ID),
+                cause.detail(self.tamper.last_deviation_mg),
+                Provenance::Observed,
+                None,
+            );
+            self.publish(line);
+        }
+        let tampered = self.tamper.is_active();
+        let heartbeat_due = self
+            .last_node_push
+            .is_none_or(|t| now.duration_since(t) >= ENV_EMIT_INTERVAL);
+        if tampered != was_tampered || heartbeat_due {
+            self.last_node_push = Some(now);
+            let floor = self.dsp.band_floor_mean_db();
+            let node = self.shared.update_node(LIVE_NODE_ID, |n| {
+                n.tamper = tampered;
+                n.link = LinkStatus::Ok;
+                n.last_heartbeat = now_rfc3339();
+                if let Some(f) = floor {
+                    n.noise_floor_db = (f64::from(f) * 10.0).round() / 10.0;
+                }
+            });
+            if let Some(node) = node {
+                self.publish(self.shared.node_status_line(&node));
+            }
+        }
+
         if status.button && !self.last_button {
             self.shared.request_calibration(DEFAULT_CALIBRATION_S);
         }
@@ -349,15 +497,22 @@ impl LivePipeline {
     }
 }
 
-/// 1 Hz `system` heartbeat for live sources.
+/// 1 Hz `system` heartbeat + 4 Hz zonă-mută watchdog for live sources.
 pub fn spawn_system_ticker(shared: Arc<LiveShared>, tx: broadcast::Sender<String>) {
     tokio::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_secs(1));
+        let mut interval = tokio::time::interval(Duration::from_millis(250));
+        let mut ticks = 0u64;
         loop {
             interval.tick().await;
-            if let Some(line) = system_line(&shared) {
+            for line in shared.check_link(Instant::now()) {
                 let _ = tx.send(line);
             }
+            if ticks % 4 == 0 {
+                if let Some(line) = system_line(&shared) {
+                    let _ = tx.send(line);
+                }
+            }
+            ticks += 1;
         }
     });
 }
