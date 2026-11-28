@@ -1,0 +1,2016 @@
+{
+  "type": "FeatureCollection",
+  "name": "orbweaver_tulcea_objectives",
+  "bbox": [
+    28.1,
+    44.85,
+    29.1,
+    45.45
+  ],
+  "properties": {
+    "provenance": "OBSERVED",
+    "native_resolution": "Vector OSM (schools, hospitals, town halls, ports, siren masts)",
+    "country_filter": "ISO3166-1=RO",
+    "bbox": [
+      28.1,
+      44.85,
+      29.1,
+      45.45
+    ],
+    "osm_snapshot_ts": "2026-11-28T17:48:50Z",
+    "generated_ts": "2026-11-28T18:19:32Z",
+    "raw_element_count": 93,
+    "feature_count": 82,
+    "counts_by_kind": {
+      "SCHOOL": 34,
+      "HOSPITAL": 6,
+      "TOWN_HALL": 19,
+      "PORT": 22,
+      "SIREN_MAST": 1
+    },
+    "osm_coverage_note": "Acoperirea OSM pentru sirenele de protecție civilă (emergency=siren) în județul Tulcea este redusă (1 obiectiv cartografiat în AOI); lipsa din OSM reflectă cartografiere incompletă, nu absența fizică pe teren.",
+    "source": "OpenStreetMap (Overpass API)",
+    "license": "ODbL 1.0",
+    "attribution": "OSM © contributors"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/11079336598",
+        "name": "Centru Comunitar Sanitar Văcăreni",
+        "osm_name": "Centru Comunitar Sanitar Văcăreni",
+        "name_in_osm": true,
+        "kind": "HOSPITAL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "clinic"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.191215,
+          45.330269
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/2156076032",
+        "name": "Leprozeria Tichilești",
+        "osm_name": "Leprozeria Tichilești",
+        "name_in_osm": true,
+        "kind": "HOSPITAL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "hospital",
+          "emergency": "no"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.358756,
+          45.263133
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "relation/13836378",
+        "name": "Spitalul Judetean Tulcea",
+        "osm_name": "Spitalul Judetean Tulcea",
+        "name_in_osm": true,
+        "kind": "HOSPITAL",
+        "locality": "Tulcea",
+        "osm_tags": {
+          "amenity": "hospital"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.784663,
+          45.17382
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1313119729",
+        "name": "Unitate sanitară (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "HOSPITAL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "clinic"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.735719,
+          45.040195
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/297543386",
+        "name": "Spitalul Orășenesc Măcin",
+        "osm_name": "Spitalul Orășenesc Măcin",
+        "name_in_osm": true,
+        "kind": "HOSPITAL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "hospital"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.135203,
+          45.245346
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/630339642",
+        "name": "Medical On Group",
+        "osm_name": "Medical On Group",
+        "name_in_osm": true,
+        "kind": "HOSPITAL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "clinic"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.793068,
+          45.179347
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/10248812990",
+        "name": "Pardina",
+        "osm_name": "Pardina",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.952739,
+          45.305088
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/10248813055",
+        "name": "Ceatalchioi",
+        "osm_name": "Ceatalchioi",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.790227,
+          45.290026
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/14074407535",
+        "name": "PA3 Navrom Delta",
+        "osm_name": "PA3 Navrom Delta",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "seamark:type": "harbour"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.793909,
+          45.18112
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/2074667748",
+        "name": "Ponton îmbarcare pasageri",
+        "osm_name": "Ponton îmbarcare pasageri",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal",
+          "operator": "SC Transport public SA Tulcea"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.800672,
+          45.180368
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/2074667752",
+        "name": "Ponton îmbarcare pasageri",
+        "osm_name": "Ponton îmbarcare pasageri",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal",
+          "operator": "SC Transport public SA Tulcea"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.802258,
+          45.183547
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/2077334696",
+        "name": "Ponton acostare",
+        "osm_name": "Ponton acostare",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal",
+          "operator": "SC Navromdelta SA"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.952785,
+          45.305084
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/2311062362",
+        "name": "Partizani",
+        "osm_name": "Partizani",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.951332,
+          45.193445
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/304197697",
+        "name": "Tulcea1",
+        "osm_name": "Tulcea1",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.807469,
+          45.194086
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/3233365407",
+        "name": "PA 1 Navrom Delta",
+        "osm_name": "PA 1 Navrom Delta",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "seamark:type": "harbour"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.791981,
+          45.181773
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/3629207724",
+        "name": "Isaccea",
+        "osm_name": "Isaccea",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.454451,
+          45.284256
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/3874810937",
+        "name": "PA2 Navrom Delta",
+        "osm_name": "PA2 Navrom Delta",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "seamark:type": "harbour"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.793093,
+          45.181355
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/599025166",
+        "name": "Tulcea1",
+        "osm_name": "Tulcea1",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.812547,
+          45.192518
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/6365408956",
+        "name": "Punct portuar / bac (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.920088,
+          45.154645
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/6365408957",
+        "name": "Punct portuar / bac (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.920779,
+          45.152737
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/7875656950",
+        "name": "Punct portuar / bac (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.062071,
+          45.114932
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/9878939081",
+        "name": "Port Tulcea Aval",
+        "osm_name": "Port Tulcea Aval",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "harbour": "yes"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.808069,
+          45.187596
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "relation/16663552",
+        "name": "Portul Bazinul Nou",
+        "osm_name": "Portul Bazinul Nou",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "industrial": "port",
+          "landuse": "industrial"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.112733,
+          45.444465
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1158273657",
+        "name": "Punct portuar / bac (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.957033,
+          45.194717
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/222132910",
+        "name": "Tulcea",
+        "osm_name": "Tulcea",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal",
+          "man_made": "pier"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.791125,
+          45.18251
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/303063627",
+        "name": "Mahmudia",
+        "osm_name": "Mahmudia",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal",
+          "man_made": "pier"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.09497,
+          45.08807
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/303063638",
+        "name": "Tulcea",
+        "osm_name": "Tulcea",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "ferry_terminal",
+          "man_made": "pier"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.793183,
+          45.18142
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/357796522",
+        "name": "Portul Isaccea",
+        "osm_name": "Portul Isaccea",
+        "name_in_osm": true,
+        "kind": "PORT",
+        "locality": null,
+        "osm_tags": {
+          "industrial": "port"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.45291,
+          45.283674
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/10929075306",
+        "name": "Scoala nouă",
+        "osm_name": "Scoala nouă",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.190732,
+          45.100512
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/11038604406",
+        "name": "Şcoala Gimnazială Turcoaia",
+        "osm_name": "Şcoala Gimnazială Turcoaia",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": "Turcoaia",
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.190358,
+          45.111049
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/11373288507",
+        "name": "Școala Gimnazială Horia",
+        "osm_name": "Școala Gimnazială Horia",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": "Horia",
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.451111,
+          45.026162
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/12216144543",
+        "name": "Unitate de învățământ (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.936157,
+          45.040199
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/4346076854",
+        "name": "Liceul Pedagogic",
+        "osm_name": "Liceul Pedagogic",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7953,
+          45.166609
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/4346093810",
+        "name": "Școala generală nr.4",
+        "osm_name": "Școala generală nr.4",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.80084,
+          45.166767
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/5065065421",
+        "name": "L.I.A",
+        "osm_name": "L.I.A",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.794295,
+          45.167578
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/7840020339",
+        "name": "Școala Gimnazială Nichifor Ludovig",
+        "osm_name": "Școala Gimnazială Nichifor Ludovig",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.478445,
+          45.182866
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "relation/19197561",
+        "name": "Școala Gimnazială Greci - Corp B",
+        "osm_name": "Școala Gimnazială Greci - Corp B",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": "Greci",
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.233152,
+          45.186281
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "relation/19229206",
+        "name": "Școala Gimnazială Greci - Corp C",
+        "osm_name": "Școala Gimnazială Greci - Corp C",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.23441,
+          45.192524
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "relation/20150021",
+        "name": "Școala Gimnazială Greci - Corp D",
+        "osm_name": "Școala Gimnazială Greci - Corp D",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": "Greci",
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.225753,
+          45.195902
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "relation/21396770",
+        "name": "Liceul Teoretic Gheorghe Munteanu Murgoci",
+        "osm_name": "Liceul Teoretic Gheorghe Munteanu Murgoci",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.134562,
+          45.242598
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1136454333",
+        "name": "Colegiul Agricol „Nicolae Cornățeanu”",
+        "osm_name": "Colegiul Agricol „Nicolae Cornățeanu”",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.754796,
+          45.175105
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1349774377",
+        "name": "Unitate de învățământ (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SCHOOL",
+        "locality": "Ciucurova",
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.482271,
+          44.914401
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1350370284",
+        "name": "Școală Generală",
+        "osm_name": "Școală Generală",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.553837,
+          44.901258
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1416923032",
+        "name": "Școala Gimnazială Zebil",
+        "osm_name": "Școala Gimnazială Zebil",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.770136,
+          44.944493
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1471663068",
+        "name": "Unitate de învățământ (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.818417,
+          44.879994
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1472425372",
+        "name": "Şcoala Gimnazială Greci - Corp A",
+        "osm_name": "Şcoala Gimnazială Greci - Corp A",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.234028,
+          45.186485
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/150961031",
+        "name": "Școala primară din Atmagea",
+        "osm_name": "Școala primară din Atmagea",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.43578,
+          44.962597
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/151999204",
+        "name": "Unitate de învățământ (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.809839,
+          45.177672
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1545047078",
+        "name": "Școala Generală Nr.1",
+        "osm_name": "Școala Generală Nr.1",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.131129,
+          45.243927
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1551489801",
+        "name": "Unitate de învățământ (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.778681,
+          45.180962
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1551490790",
+        "name": "Unitate de învățământ (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.776644,
+          45.18581
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/228665882",
+        "name": "Școala Generală",
+        "osm_name": "Școala Generală",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.886993,
+          45.138098
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/283009889",
+        "name": "Școala Gimnazială \"Ioan Nenițescu\" Tulcea",
+        "osm_name": "Școala Gimnazială \"Ioan Nenițescu\" Tulcea",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": "Tulcea",
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.807025,
+          45.167231
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/317011950",
+        "name": "Școala Generală Nr. 8 Constantin Găvenea",
+        "osm_name": "Școala Generală Nr. 8 Constantin Găvenea",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": "Tulcea",
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.787191,
+          45.167837
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/330038696",
+        "name": "Grup Școlar Anghel Saligny",
+        "osm_name": "Grup Școlar Anghel Saligny",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.779099,
+          45.189112
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/604514582",
+        "name": "Arena Mircea (Spiru Haret)",
+        "osm_name": "Arena Mircea (Spiru Haret)",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.805728,
+          45.180536
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/604515356",
+        "name": "Colegiul Dobrogean Spiru Haret",
+        "osm_name": "Colegiul Dobrogean Spiru Haret",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.806458,
+          45.180754
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/604538815",
+        "name": "Unitate de învățământ (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.797258,
+          45.17057
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/604541516",
+        "name": "Școala 4",
+        "osm_name": "Școala 4",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.801086,
+          45.16684
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/831153356",
+        "name": "Școala Gimnazială Sarichioi",
+        "osm_name": "Școala Gimnazială Sarichioi",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.852453,
+          44.942644
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/842336961",
+        "name": "Școala gimnazială Mircea cel Bătrân",
+        "osm_name": "Școala gimnazială Mircea cel Bătrân",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.725993,
+          44.890068
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/842336995",
+        "name": "Școala generală Nr. 3 Constantin Brâncoveanu",
+        "osm_name": "Școala generală Nr. 3 Constantin Brâncoveanu",
+        "name_in_osm": true,
+        "kind": "SCHOOL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "school"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.727099,
+          44.891831
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/13784767875",
+        "name": "Sirenă protecție civilă (OSM fără nume)",
+        "osm_name": null,
+        "name_in_osm": false,
+        "kind": "SIREN_MAST",
+        "locality": null,
+        "osm_tags": {
+          "emergency": "siren",
+          "location": "rooftop",
+          "siren:type": "electronic"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.233862,
+          45.188098
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/11373288494",
+        "name": "Primăria Horia",
+        "osm_name": "Primăria Horia",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.450567,
+          45.026371
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/11373288495",
+        "name": "Consiliul Local Horia",
+        "osm_name": "Consiliul Local Horia",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.450677,
+          45.026461
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/1460890986",
+        "name": "Primăria Greci",
+        "osm_name": "Primăria Greci",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.233905,
+          45.187841
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/5443252430",
+        "name": "Primăria Isaccea",
+        "osm_name": "Primăria Isaccea",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.458597,
+          45.274375
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "node/8008953100",
+        "name": "Primaria Luncavița",
+        "osm_name": "Primaria Luncavița",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": "Luncavița",
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.282094,
+          45.287401
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1280686800",
+        "name": "Somova",
+        "osm_name": "Somova",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.664776,
+          45.184935
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1320104691",
+        "name": "Primăria Valea Nucarilor",
+        "osm_name": "Primăria Valea Nucarilor",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.936518,
+          45.039775
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1349774368",
+        "name": "Primăria Ciucurova",
+        "osm_name": "Primăria Ciucurova",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": "Ciucurova",
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.480723,
+          44.914997
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1350370286",
+        "name": "Primăria Slava Cercheză",
+        "osm_name": "Primăria Slava Cercheză",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": "Slava Cercheză",
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.55311,
+          44.901269
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/1426792929",
+        "name": "Primăria Turcoaia",
+        "osm_name": "Primăria Turcoaia",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.188267,
+          45.111041
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/151052047",
+        "name": "Primăria Municipiului Tulcea",
+        "osm_name": "Primăria Municipiului Tulcea",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": "Tulcea",
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.804872,
+          45.176696
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/297511441",
+        "name": "Primăria Măcin",
+        "osm_name": "Primăria Măcin",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.130491,
+          45.245932
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/304386184",
+        "name": "Primăria Nufărul",
+        "osm_name": "Primăria Nufărul",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": "Nufăru",
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.921506,
+          45.151141
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/344893097",
+        "name": "Primăria",
+        "osm_name": "Primăria",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.853297,
+          44.944374
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/495668538",
+        "name": "Primăria",
+        "osm_name": "Primăria",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.733763,
+          45.035721
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/537994275",
+        "name": "Primăria Babadag",
+        "osm_name": "Primăria Babadag",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": "Babadag",
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.723023,
+          44.893112
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/697157449",
+        "name": "Primăria Văcăreni",
+        "osm_name": "Primăria Văcăreni",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.191434,
+          45.330221
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/842184953",
+        "name": "Primăria Veche",
+        "osm_name": "Primăria Veche",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.456493,
+          45.2758
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "osm_id": "way/842482518",
+        "name": "Primaria Mahmudia",
+        "osm_name": "Primaria Mahmudia",
+        "name_in_osm": true,
+        "kind": "TOWN_HALL",
+        "locality": null,
+        "osm_tags": {
+          "amenity": "townhall"
+        },
+        "provenance": "OBSERVED",
+        "license": "ODbL 1.0",
+        "attribution": "OSM © contributors"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.091161,
+          45.087359
+        ]
+      }
+    }
+  ]
+}
