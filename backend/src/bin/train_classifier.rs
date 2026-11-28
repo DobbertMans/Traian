@@ -111,7 +111,7 @@ fn fit(rows: &[&Row], version: &str) -> Option<CentroidModel> {
             mean[i] += r.x[i] / n;
         }
     }
-    let mut std = vec![0.0; 6];
+    let mut std = [0.0; 6];
     for r in rows {
         for i in 0..6 {
             std[i] += (r.x[i] - mean[i]).powi(2) / n;
