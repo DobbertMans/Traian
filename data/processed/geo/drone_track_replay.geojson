@@ -1,0 +1,178 @@
+{
+  "type": "FeatureCollection",
+  "name": "orbweaver_drone_track_replay",
+  "bbox": [
+    28.455,
+    45.207,
+    28.654,
+    45.274
+  ],
+  "properties": {
+    "provenance": "HYPOTHETICAL",
+    "native_resolution": "Synthetic 50 m/s night pass replay",
+    "generated_ts": "2026-11-28T20:54:16Z",
+    "source_fixture": "contracts/fixtures/track.json",
+    "track_id": "TRK-20261128-01",
+    "speed_mps": 51.4,
+    "heading_deg": 116.0,
+    "uncertainty_m": 240.0,
+    "waypoint_count": 5,
+    "feature_count": 6,
+    "ui_label": "MOD SIMULARE – fără hardware",
+    "license": "MIT",
+    "attribution": "OrbWeaver (MOD SIMULARE – fără hardware)"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "track_id": "TRK-20261128-01",
+        "kind": "DRONE_TRACK_REPLAY",
+        "name": "Trecere nocturnă simulată ~50 m/s (Isaccea → Mineri)",
+        "speed_mps": 51.4,
+        "heading_deg": 116.0,
+        "uncertainty_m": 240.0,
+        "length_km": 17.29,
+        "start_ts": "2026-11-28T21:15:10Z",
+        "end_ts": "2026-11-28T21:16:30Z",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "MOD SIMULARE – fără hardware"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.455,
+            45.274
+          ],
+          [
+            28.496,
+            45.2635
+          ],
+          [
+            28.545,
+            45.247
+          ],
+          [
+            28.604,
+            45.226
+          ],
+          [
+            28.654,
+            45.207
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "track_id": "TRK-20261128-01",
+        "kind": "DRONE_TRACK_WAYPOINT",
+        "seq": 1,
+        "ts": "2026-11-28T21:15:10Z",
+        "is_latest": false,
+        "speed_mps": 51.4,
+        "heading_deg": 116.0,
+        "uncertainty_m": 240.0,
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "MOD SIMULARE – fără hardware"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.455,
+          45.274
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "track_id": "TRK-20261128-01",
+        "kind": "DRONE_TRACK_WAYPOINT",
+        "seq": 2,
+        "ts": "2026-11-28T21:15:28Z",
+        "is_latest": false,
+        "speed_mps": 51.4,
+        "heading_deg": 116.0,
+        "uncertainty_m": 240.0,
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "MOD SIMULARE – fără hardware"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.496,
+          45.2635
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "track_id": "TRK-20261128-01",
+        "kind": "DRONE_TRACK_WAYPOINT",
+        "seq": 3,
+        "ts": "2026-11-28T21:15:48Z",
+        "is_latest": false,
+        "speed_mps": 51.4,
+        "heading_deg": 116.0,
+        "uncertainty_m": 240.0,
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "MOD SIMULARE – fără hardware"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.545,
+          45.247
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "track_id": "TRK-20261128-01",
+        "kind": "DRONE_TRACK_WAYPOINT",
+        "seq": 4,
+        "ts": "2026-11-28T21:16:10Z",
+        "is_latest": false,
+        "speed_mps": 51.4,
+        "heading_deg": 116.0,
+        "uncertainty_m": 240.0,
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "MOD SIMULARE – fără hardware"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.604,
+          45.226
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "track_id": "TRK-20261128-01",
+        "kind": "DRONE_TRACK_WAYPOINT",
+        "seq": 5,
+        "ts": "2026-11-28T21:16:30Z",
+        "is_latest": true,
+        "speed_mps": 51.4,
+        "heading_deg": 116.0,
+        "uncertainty_m": 240.0,
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "MOD SIMULARE – fără hardware"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.654,
+          45.207
+        ]
+      }
+    }
+  ]
+}

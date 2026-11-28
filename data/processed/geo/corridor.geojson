@@ -1,0 +1,182 @@
+{
+  "type": "FeatureCollection",
+  "name": "orbweaver_corridor_isaccea_tulcea",
+  "bbox": [
+    28.43846,
+    45.15559,
+    28.79386,
+    45.30106
+  ],
+  "properties": {
+    "provenance": "HYPOTHETICAL",
+    "native_resolution": "Vector illustrative corridor Isaccea -> Tulcea",
+    "generated_ts": "2026-11-28T20:54:16Z",
+    "corridor_length_km": 29.11,
+    "buffer_half_width_km": 3.0,
+    "estimated_transit_50mps_s": 582.2,
+    "feature_count": 2,
+    "ui_label": "Poziții ilustrative",
+    "license": "MIT",
+    "attribution": "OrbWeaver (poziții ilustrative)"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "corridor-isaccea-tulcea",
+        "kind": "CORRIDOR",
+        "name": "Coridor ilustrativ Isaccea → Tulcea (Dunăre)",
+        "length_km": 29.11,
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.442,
+            45.2742
+          ],
+          [
+            28.468,
+            45.2725
+          ],
+          [
+            28.496,
+            45.263
+          ],
+          [
+            28.528,
+            45.249
+          ],
+          [
+            28.562,
+            45.2385
+          ],
+          [
+            28.601,
+            45.224
+          ],
+          [
+            28.648,
+            45.2065
+          ],
+          [
+            28.698,
+            45.1975
+          ],
+          [
+            28.742,
+            45.1885
+          ],
+          [
+            28.786,
+            45.182
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "corridor-isaccea-tulcea-envelope-3km",
+        "kind": "CORRIDOR_ENVELOPE",
+        "name": "Anvelopă screening ±3 km coridor Isaccea → Tulcea (Ilustrativ)",
+        "half_width_km": 3.0,
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              28.43846,
+              45.24734
+            ],
+            [
+              28.45718,
+              45.24662
+            ],
+            [
+              28.47738,
+              45.23942
+            ],
+            [
+              28.51014,
+              45.22513
+            ],
+            [
+              28.54525,
+              45.21424
+            ],
+            [
+              28.5831,
+              45.20015
+            ],
+            [
+              28.63415,
+              45.18135
+            ],
+            [
+              28.68795,
+              45.17147
+            ],
+            [
+              28.73271,
+              45.16233
+            ],
+            [
+              28.77814,
+              45.15559
+            ],
+            [
+              28.79386,
+              45.20841
+            ],
+            [
+              28.75129,
+              45.21467
+            ],
+            [
+              28.70805,
+              45.22353
+            ],
+            [
+              28.66185,
+              45.23165
+            ],
+            [
+              28.6189,
+              45.24785
+            ],
+            [
+              28.57875,
+              45.26276
+            ],
+            [
+              28.54586,
+              45.27287
+            ],
+            [
+              28.51462,
+              45.28658
+            ],
+            [
+              28.47882,
+              45.29838
+            ],
+            [
+              28.44554,
+              45.30106
+            ],
+            [
+              28.43846,
+              45.24734
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
