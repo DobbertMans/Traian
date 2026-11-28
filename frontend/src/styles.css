@@ -542,17 +542,318 @@ body {
   font-size: 0.82rem;
 }
 
-/* Story tab */
-.story-step {
+/* Story & Scrollama Scrollytelling */
+.scrolly-root {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.scrolly-hero {
+  background: linear-gradient(135deg, #101a2d 0%, #0d1626 60%, #0c1f2e 100%);
+  border-color: #274060;
+  margin-bottom: 0;
+}
+
+.scrolly-progress-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #1e2d44;
+}
+
+.scrolly-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.scrolly-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid #334155;
+  background: #0b1220;
+  color: #94a3b8;
+  font-size: 0.74rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  transition: all 0.16s ease;
 }
 
-.story-step-active {
+.scrolly-dot:hover {
   border-color: #38bdf8;
+  color: #f8fafc;
 }
 
-.sticky-map-col {
+.scrolly-dot-active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+
+.scrolly-grid {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.92fr) minmax(420px, 1.38fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .scrolly-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scrolly-narrative {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 12vh;
+}
+
+.scrolly-step-card {
+  cursor: pointer;
+  margin-bottom: 0;
+  padding: 1.15rem 1.2rem;
+  border-left: 3px solid #223047;
+  opacity: 0.78;
+  transition:
+    border-color 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+@media (min-width: 981px) {
+  .scrolly-step-card {
+    min-height: 36vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+.scrolly-step-card:hover {
+  opacity: 0.96;
+  border-color: #3b557a;
+}
+
+.scrolly-step-card-active {
+  opacity: 1;
+  border-color: #38bdf8;
+  border-left-color: #38bdf8;
+  background: linear-gradient(180deg, #132036 0%, #101929 100%);
+  box-shadow: 0 10px 28px rgba(2, 132, 199, 0.16);
+}
+
+.scrolly-step-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.step-index-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 4px;
+  padding: 0.14rem 0.45rem;
+}
+
+.step-anim-tag {
+  font-size: 0.72rem;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+}
+
+.scrolly-step-title {
+  margin: 0 0 0.45rem;
+  font-size: 1.12rem;
+  line-height: 1.3;
+  color: #f8fafc;
+}
+
+.scrolly-step-body {
+  margin: 0;
+  line-height: 1.6;
+  font-size: 0.92rem;
+  color: #cbd5e1;
+}
+
+.scrolly-step-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  margin-top: 0.75rem;
+}
+
+.layer-tag-pill {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  background: #0b1220;
+  border: 1px solid #1f2e45;
+  border-radius: 999px;
+  padding: 0.14rem 0.5rem;
+}
+
+.layer-tag-highlight {
+  color: #fde68a;
+  border-color: rgba(250, 204, 21, 0.35);
+}
+
+.scrolly-stage {
   position: sticky;
-  top: 1rem;
+  top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.scrolly-stage-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(13, 22, 38, 0.92);
+  border: 1px solid #243957;
+  font-size: 0.8rem;
+}
+
+.hud-step-label {
+  color: #cbd5e1;
+}
+
+.maplibre-container-tall {
+  height: min(58vh, 520px);
+  min-height: 400px;
+}
+
+.map-svg-fallback-tall {
+  height: 400px;
+}
+
+/* Animated drone marker on MapLibre */
+.drone-live-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.drone-pulse-ring {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(249, 115, 22, 0.3);
+  border: 1px solid #fb923c;
+  animation: orbweaver-pulse 1.5s ease-out infinite;
+}
+
+.drone-dot {
+  position: relative;
+  background: #ea580c;
+  color: #ffffff;
+  border: 1.5px solid #ffedd5;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(234, 88, 12, 0.55);
+}
+
+@keyframes orbweaver-pulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* Galileo OSNMA panel */
+.osnma-card {
+  border-color: #25415e;
+  background: linear-gradient(180deg, #111d30 0%, #0e1624 100%);
+}
+
+.osnma-status-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.osnma-status-ok {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.14);
+}
+
+.osnma-status-sim {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.osnma-status-fail {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.18);
+}
+
+.osnma-boundary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+@media (max-width: 640px) {
+  .osnma-boundary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.osnma-check {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  border: 1px solid #1f2e45;
+  background: #0b1220;
+}
+
+.osnma-check-yes strong {
+  color: #4ade80;
+}
+
+.osnma-check-no strong {
+  color: #fbbf24;
+}
+
+.diagram-card {
+  border-left: 3px solid #38bdf8;
 }
