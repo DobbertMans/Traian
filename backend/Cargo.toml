@@ -9,6 +9,8 @@ description = "OrbWeaver Rust backend: REST + /ws/live + DSP/T0-T3/security skel
 axum = { version = "0.8", features = ["ws"] }
 clap = { version = "4.5", features = ["derive"] }
 orbweaver-contracts = { path = "../contracts/rust" }
+rustfft = "6.2"
+serialport = { version = "4.7", default-features = false }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1.43", features = ["full"] }
@@ -16,5 +18,12 @@ tower-http = { version = "0.6", features = ["cors"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
+# Laptop-mic fallback (`--source mic`). Built only where the OS audio API needs no extra
+# system packages (CoreAudio / WASAPI), so Linux CI stays free of ALSA dev headers.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+cpal = "0.15"
+
 [dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+tokio-tungstenite = "0.29"
 tower = { version = "0.5", features = ["util"] }
