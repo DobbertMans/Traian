@@ -284,6 +284,17 @@ def test_acceptance_p3_firmware_and_bench_harness() -> None:
     assert (REPO_ROOT / "audio_lab" / "bench_test.py").exists()
 
 
+def test_acceptance_p4_real_eo_geo_products() -> None:
+    manifest = json.loads(
+        (REPO_ROOT / "data" / "processed" / "manifest.json").read_text(encoding="utf-8")
+    )
+    by_id = {a["id"]: a for a in manifest["artifacts"]}
+    assert by_id["tulcea_hillshade"]["status"] == "REAL_PROCESSED"
+    assert by_id["tulcea_hillshade_bounds"]["status"] == "REAL_PROCESSED"
+    assert by_id["objectives"]["status"] == "REAL_PROCESSED"
+    assert by_id["objectives"]["record_count"] >= 50
+
+
 def test_acceptance_p5_security_and_legal_docs() -> None:
     assert (REPO_ROOT / "docs" / "security" / "threat_model.md").exists()
     dpia = (REPO_ROOT / "docs" / "legal" / "gdpr_dpia_outline.md").read_text(encoding="utf-8")
@@ -307,15 +318,6 @@ if pytest is not None:
             (REPO_ROOT / "audio_lab" / "clips_manifest.json").read_text(encoding="utf-8")
         )
         assert len(manifest.get("clips", [])) >= 3
-
-    @pytest.mark.xfail(strict=False, reason="Gate 1/2 [P4]: Real Copernicus DEM hillshade & OSM objectives")
-    def test_acceptance_p4_real_eo_geo_products() -> None:
-        manifest = json.loads(
-            (REPO_ROOT / "data" / "processed" / "manifest.json").read_text(encoding="utf-8")
-        )
-        by_id = {a["id"]: a for a in manifest["artifacts"]}
-        assert by_id["tulcea_hillshade"]["status"] == "REAL_PROCESSED"
-        assert by_id["objectives"]["status"] == "REAL_PROCESSED"
 
 
 if __name__ == "__main__":
