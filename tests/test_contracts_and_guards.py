@@ -270,21 +270,27 @@ def test_forbidden_claims_guardrail() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Strict Acceptance Tests (Promoted as P2–P6 merge) & Remaining xfail Stubs
+# Strict Acceptance Tests (All 6 stations promoted to strict CI!)
 # ---------------------------------------------------------------------------
 
 
 def test_acceptance_p2_serial_and_dsp_modules() -> None:
-    assert (REPO_ROOT / "backend" / "src" / "serial.rs").exists()
-    assert (REPO_ROOT / "backend" / "src" / "dsp.rs").exists()
-    assert (REPO_ROOT / "backend" / "src" / "live.rs").exists()
-    assert (REPO_ROOT / "backend" / "src" / "security.rs").exists()
-    assert (REPO_ROOT / "backend" / "src" / "integrity.rs").exists()
+    for rel in ("serial.rs", "dsp.rs", "live.rs", "security.rs", "integrity.rs", "classifier.rs", "tiers.rs", "osnma.rs"):
+        assert (REPO_ROOT / "backend" / "src" / rel).exists(), f"Missing backend/src/{rel}"
 
 
 def test_acceptance_p3_firmware_and_bench_harness() -> None:
     assert (REPO_ROOT / "firmware" / "orbweaver_node" / "orbweaver_protocol.h").exists()
     assert (REPO_ROOT / "audio_lab" / "bench_test.py").exists()
+    assert (REPO_ROOT / "audio_lab" / "bench_test_report.md").exists()
+
+
+def test_acceptance_p3_bench_test_and_clips() -> None:
+    manifest = json.loads(
+        (REPO_ROOT / "audio_lab" / "clips_manifest.json").read_text(encoding="utf-8")
+    )
+    assert len(manifest.get("clips", [])) >= 3
+    assert (REPO_ROOT / "audio_lab" / "confusion_matrix.json").exists()
 
 
 def test_acceptance_p4_real_eo_geo_products() -> None:
@@ -300,6 +306,8 @@ def test_acceptance_p4_real_eo_geo_products() -> None:
 
 def test_acceptance_p5_security_and_legal_docs() -> None:
     assert (REPO_ROOT / "docs" / "security" / "threat_model.md").exists()
+    assert (REPO_ROOT / "docs" / "security" / "jury_qa.md").exists()
+    assert (REPO_ROOT / "docs" / "legal" / "institutional_mapping.md").exists()
     dpia = (REPO_ROOT / "docs" / "legal" / "gdpr_dpia_outline.md").read_text(encoding="utf-8")
     assert "Saint-Étienne" in dpia and "Antwerp" in dpia
 
@@ -311,16 +319,6 @@ def test_acceptance_p6_pitch_and_taikai() -> None:
         (REPO_ROOT / "content" / "story" / "story.json").read_text(encoding="utf-8")
     )
     assert len(story.get("steps", [])) >= 8
-
-
-if pytest is not None:
-
-    @pytest.mark.xfail(strict=False, reason="Gate 2 [P3]: Team-recorded lab clip manifest (>=3 clips)")
-    def test_acceptance_p3_bench_test_and_clips() -> None:
-        manifest = json.loads(
-            (REPO_ROOT / "audio_lab" / "clips_manifest.json").read_text(encoding="utf-8")
-        )
-        assert len(manifest.get("clips", [])) >= 3
 
 
 if __name__ == "__main__":
