@@ -7,6 +7,9 @@ import storyContentJson from "../../content/story/story.json";
 import securityContentJson from "../../content/security/security.json";
 import { App } from "./App";
 import { LiveSpectrum } from "./components/LiveSpectrum";
+import { TulceaMap } from "./components/TulceaMap";
+import nodesFixture from "../../contracts/fixtures/nodes.json";
+import type { NodeStatus } from "../../contracts/ts";
 import {
   computeReplayStateAtIndex,
   REPLAY_ENVELOPES,
@@ -27,11 +30,24 @@ describe("OrbWeaver Gate 1 Console, Offline Map, Spectrum & Honesty Guardrails",
     expect(screen.queryByRole("button", { name: /RO-ALERT/i })).not.toBeInTheDocument();
   });
 
-  it("honestly shows pending EO coverage as missing/nodata without fabricating rasters", () => {
+  it("honestly shows missing/nodata EO coverage without fabricating rasters when any EO layer is absent", () => {
     const bundle = loadOfflineGeoBundle();
     expect(bundle.corridor.features.length).toBeGreaterThan(0);
     expect(bundle.objectives.features.length).toBeGreaterThan(0);
-    render(<App />);
+
+    // Explicitly verify Guardrail 1 nodata banner when EO layers are absent
+    render(
+      <TulceaMap
+        nodes={nodesFixture as NodeStatus[]}
+        track={null}
+        geoBundle={{
+          ...bundle,
+          hillshade: null,
+          landcover: null,
+          losScreen: null,
+        }}
+      />,
+    );
     expect(screen.getByText(/Acoperire EO nefabricată/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /DEM Hillshade 30 m/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Proxy linie de vedere/i })).toBeInTheDocument();
