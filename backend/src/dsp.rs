@@ -211,7 +211,8 @@ impl DspEngine {
         Some(current - reference)
     }
 
-    fn band_floor_mean_db(&self) -> Option<f32> {
+    /// Mean noise floor (dB) across the 80–1000 Hz analysis band.
+    pub fn band_floor_mean_db(&self) -> Option<f32> {
         let stats = self.stats.as_ref()?;
         let (lo, hi) = self.band;
         let slice = &stats.median[lo..=hi];

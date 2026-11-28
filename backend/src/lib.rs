@@ -9,13 +9,15 @@
 
 pub mod dsp;
 pub mod env;
+pub mod integrity;
 pub mod live;
 pub mod mic;
+pub mod security;
 pub mod serial;
 pub mod time;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -26,7 +28,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use orbweaver_contracts::{
     honesty_labels, AcceptedResponse, Alert, AlertStatus, AlertTier, AudioSource, CalibrateRequest,
-    ConfigResponse, DemoInjectKind, DemoInjectRequest, HealthResponse, NodeStatus,
+    ConfigResponse, DemoInjectKind, DemoInjectRequest, HealthResponse, LinkStatus, NodeStatus,
     OperatorDecision, OperatorDecisionChoice, OperatorDecisionRequest, ProblemDetails, Provenance,
     SecurityEvent, SecurityEventKind, WsEnvelope, WsMessageType, FFT_SIZE, SAMPLE_RATE_HZ,
     SERIAL_BAUD,
@@ -34,7 +36,8 @@ use orbweaver_contracts::{
 use tokio::sync::broadcast;
 use tower_http::cors::{Any, CorsLayer};
 
-use crate::live::LiveShared;
+use crate::live::{LiveShared, LIVE_NODE_ID};
+use crate::security::{Keyring, UplinkGateway};
 use crate::time::now_rfc3339;
 
 #[derive(Clone)]
@@ -45,6 +48,8 @@ pub struct AppState {
     pub alerts: Arc<RwLock<Vec<Alert>>>,
     pub tx: broadcast::Sender<String>,
     pub live: Arc<LiveShared>,
+    /// Simulated LoRa uplink gateway with real HMAC-SHA256 + anti-replay verification.
+    pub uplink: Arc<Mutex<UplinkGateway>>,
 }
 
 impl AppState {
@@ -60,13 +65,17 @@ impl AppState {
             serde_json::from_str(&alerts_raw).map_err(|e| format!("invalid alerts.json: {e}"))?;
 
         let (tx, _rx) = broadcast::channel(256);
+        let nodes = Arc::new(RwLock::new(nodes));
         Ok(Self {
             source,
             fixtures_dir,
-            nodes: Arc::new(RwLock::new(nodes)),
+            live: Arc::new(LiveShared::with_nodes(source, nodes.clone())),
+            nodes,
             alerts: Arc::new(RwLock::new(alerts)),
             tx,
-            live: Arc::new(LiveShared::new(source)),
+            uplink: Arc::new(Mutex::new(
+                UplinkGateway::new(Keyring::from_env_or_random()),
+            )),
         })
     }
 }
@@ -248,46 +257,67 @@ async fn inject_demo_event(
     State(state): State<AppState>,
     Json(req): Json<DemoInjectRequest>,
 ) -> Response {
-    let (kind, detail) = match req.kind {
-        DemoInjectKind::ForgedMessage => (
-            SecurityEventKind::SignatureInvalid,
-            "Demo injection: forged LoRa uplink rejected (invalid 8-byte HMAC-SHA256).",
-        ),
-        DemoInjectKind::Replay => (
-            SecurityEventKind::ReplayRejected,
-            "Demo injection: replayed LoRa uplink rejected (stale frame_counter).",
-        ),
-        DemoInjectKind::Tamper => (
-            SecurityEventKind::Tamper,
-            "Demo injection: board shock / enclosure tamper event.",
-        ),
-        DemoInjectKind::ZoneMute => (
-            SecurityEventKind::ZoneMute,
-            "Demo injection: node heartbeat timeout (zonă mută).",
-        ),
-    };
     let ts = now_rfc3339();
-    let event = SecurityEvent {
-        event_id: format!("SEC-DEMO-{}", ts.replace(':', "")),
-        kind,
-        node_id: Some(req.node_id.unwrap_or_else(|| "N07".to_string())),
-        ts: ts.clone(),
-        detail: detail.to_string(),
-        provenance: Provenance::Hypothetical,
-        ui_label: Some("MOD SIMULARE – fără hardware".to_string()),
+    let mock_label = || Some("MOD SIMULARE – fără hardware".to_string());
+    let event = match req.kind {
+        // Forged / replayed uplinks run through the real HMAC-SHA256 + frame-counter verifier.
+        DemoInjectKind::ForgedMessage => {
+            let node_id = req.node_id.unwrap_or_else(|| "N03".to_string());
+            state
+                .uplink
+                .lock()
+                .expect("uplink lock poisoned")
+                .inject_forged(&node_id, &ts)
+        }
+        DemoInjectKind::Replay => {
+            let node_id = req.node_id.unwrap_or_else(|| "N03".to_string());
+            state
+                .uplink
+                .lock()
+                .expect("uplink lock poisoned")
+                .inject_replay(&node_id, &ts)
+        }
+        // Physical events are simulated here; on the live kit they are detected for real
+        // (board tap → TAMPER, USB unplug → ZONE_MUTE).
+        DemoInjectKind::Tamper => SecurityEvent {
+            event_id: format!("SEC-DEMO-{}", state.live.next_seq()),
+            kind: SecurityEventKind::Tamper,
+            node_id: Some(req.node_id.unwrap_or_else(|| LIVE_NODE_ID.to_string())),
+            ts: ts.clone(),
+            detail: "Demo injection: board shock / enclosure tamper event.".to_string(),
+            provenance: Provenance::Hypothetical,
+            ui_label: mock_label(),
+        },
+        DemoInjectKind::ZoneMute => SecurityEvent {
+            event_id: format!("SEC-DEMO-{}", state.live.next_seq()),
+            kind: SecurityEventKind::ZoneMute,
+            node_id: Some(req.node_id.unwrap_or_else(|| LIVE_NODE_ID.to_string())),
+            ts: ts.clone(),
+            detail: "Demo injection: node heartbeat timeout (zonă mută).".to_string(),
+            provenance: Provenance::Hypothetical,
+            ui_label: mock_label(),
+        },
     };
 
-    if let Ok(payload) = serde_json::to_value(&event) {
-        let env = WsEnvelope {
-            v: 1,
-            msg_type: WsMessageType::SecurityEvent,
-            seq: state.live.next_seq(),
-            ts,
-            provenance: Provenance::Hypothetical,
-            payload,
-            ui_label: event.ui_label.clone(),
+    if let Some(line) = live::envelope_line(
+        &state.live,
+        WsMessageType::SecurityEvent,
+        event.provenance,
+        &event,
+        event.ui_label.clone(),
+    ) {
+        let _ = state.tx.send(line);
+    }
+    // Reflect simulated physical events on the node card.
+    if let Some(node_id) = event.node_id.as_deref() {
+        let update = match event.kind {
+            SecurityEventKind::Tamper => state.live.update_node(node_id, |n| n.tamper = true),
+            SecurityEventKind::ZoneMute => state
+                .live
+                .update_node(node_id, |n| n.link = LinkStatus::Mute),
+            _ => None,
         };
-        if let Ok(line) = serde_json::to_string(&env) {
+        if let Some(line) = update.and_then(|n| state.live.node_status_line(&n)) {
             let _ = state.tx.send(line);
         }
     }
@@ -296,7 +326,7 @@ async fn inject_demo_event(
         StatusCode::ACCEPTED,
         Json(AcceptedResponse {
             accepted: true,
-            detail: format!("Injected HYPOTHETICAL security event: {:?}", event.kind),
+            detail: format!("{:?}: {}", event.kind, event.detail),
             provenance: Provenance::Hypothetical,
         }),
     )
