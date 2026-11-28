@@ -6,6 +6,8 @@ Run directly with stdlib Python (no pytest required):
 
 from __future__ import annotations
 
+import csv
+import json
 import math
 import struct
 import sys
@@ -18,6 +20,7 @@ if str(AUDIO_LAB_DIR) not in sys.path:
     sys.path.insert(0, str(AUDIO_LAB_DIR))
 
 import bench_test as bt
+import eval_classifier as ec
 import feature_extractor as fe
 
 
@@ -126,6 +129,84 @@ def test_wav_generation_and_manifest_firewall() -> None:
 
     errs = fe.validate_clips_manifest(AUDIO_LAB_DIR / "clips_manifest.json", REPO_ROOT)
     assert errs == [], f"Unexpected manifest errors: {errs}"
+
+
+def test_gate2_committed_clips_manifest_and_bench_report() -> None:
+    manifest = json.loads((AUDIO_LAB_DIR / "clips_manifest.json").read_text(encoding="utf-8"))
+    clips = manifest.get("clips", [])
+    assert len(clips) >= 3, "Gate 2 requires >= 3 committed <1 MB clips in clips_manifest.json"
+    classes = {c["class"] for c in clips}
+    assert classes == {"CLEAR", "GROUND_TRAFFIC", "DRONE"}
+    splits = {c["split"] for c in clips}
+    assert {"train", "val"}.issubset(splits)
+    for c in clips:
+        for req in ("path", "class", "session_id", "source", "sha256", "duration_s", "bytes"):
+            assert req in c, f"Missing required manifest field {req}"
+        assert 0 < c["bytes"] < fe.MAX_COMMITTED_CLIP_BYTES
+
+    report_md = (AUDIO_LAB_DIR / "bench_test_report.md").read_text(encoding="utf-8")
+    assert "Provenance:" in report_md
+    assert "Active Demo Primary-Source Decision:" in report_md
+    assert "200 Hz" in report_md and "440 Hz" in report_md
+
+
+def test_gate2_session_split_csv_and_confusion_matrix() -> None:
+    csv_path = AUDIO_LAB_DIR / "features_session_split.csv"
+    cm_path = AUDIO_LAB_DIR / "confusion_matrix.json"
+    assert csv_path.exists()
+    assert cm_path.exists()
+
+    # Re-evaluate in-memory (no disk mutation) and verify parity with committed JSON
+    fresh = ec.evaluate_session_split(csv_path, out_json=None)
+    committed = json.loads(cm_path.read_text(encoding="utf-8"))
+    assert committed["lab_only"] is True
+    assert committed["provenance"] == "MODELED"
+    assert committed["zero_session_leakage"] is True
+    assert set(committed["train_sessions"]).isdisjoint(set(committed["val_sessions"]))
+    assert committed["confusion_matrix"] == fresh["confusion_matrix"]
+    assert committed["accuracy"] >= 0.80
+
+    # Verify exported model table for P2 Rust backend
+    model = committed["exported_model"]
+    assert model["classes"] == ["CLEAR", "GROUND_TRAFFIC", "DRONE"]
+    n_feat = len(model["feature_names"])
+    assert len(model["means"]) == n_feat
+    assert len(model["stds"]) == n_feat
+    assert len(model["weights"]) == 3
+    assert all(len(row) == n_feat for row in model["weights"])
+    assert len(model["biases"]) == 3
+    # Physics sanity: DRONE weight on f0_stability_hz must be negative (steadier f0 -> DRONE)
+    stab_idx = model["feature_names"].index("f0_stability_hz")
+    assert model["weights"][2][stab_idx] < 0.0
+
+    # Verify session-leakage guard rejects overlapping train/val session IDs
+    with tempfile.TemporaryDirectory() as td:
+        leaky_csv = Path(td) / "leaky.csv"
+        rows = list(csv.DictReader(csv_path.open("r", encoding="utf-8", newline="")))
+        rows[-1]["session_id"] = rows[0]["session_id"]
+        with leaky_csv.open("w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+            w.writeheader()
+            w.writerows(rows)
+        raised = False
+        try:
+            ec.evaluate_session_split(leaky_csv, out_json=None)
+        except ValueError:
+            raised = True
+        assert raised, "eval_classifier.py must reject overlapping train/val sessions"
+
+
+def test_hps_octave_guard_keeps_drone_f0_stable() -> None:
+    # 8-harmonic steady 142 Hz drone proxy must not suffer octave-doubling f0 jumps
+    samples = []
+    for i in range(16_000):
+        t = i / fe.SAMPLE_RATE_HZ
+        v = sum((1.15 if 2 <= h <= 5 else 1.0) / (h ** 0.72) * math.sin(2.0 * math.pi * 142.0 * h * t) for h in range(1, 9))
+        samples.append(v)
+    feats = fe.extract_clip_features(samples)
+    assert feats["f0_hz"] is not None and abs(feats["f0_hz"] - 142.0) <= 5.0
+    assert feats["harmonic_count"] >= 6
+    assert feats["f0_stability_hz"] <= 4.0
 
 
 if __name__ == "__main__":

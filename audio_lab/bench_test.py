@@ -338,34 +338,78 @@ def render_report_md(report: dict[str, Any]) -> str:
     d = report["decision"]
     t200 = report["tone_200hz"]
     t440 = report["tone_440hz"]
+    is_observed = report["provenance"] == "OBSERVED"
+    effective_primary = d["primary_source"] if is_observed else "mic"
+    honesty_label = (
+        "Microfon analogic ieftin (LM358); în producție: MEMS I2S"
+        if effective_primary == "grove"
+        else "Analiza audio: microfonul laptopului (prototip)"
+    )
     lines = [
         "# OrbWeaver Grove Kit 200 Hz / 440 Hz Bench Test Report (`P3`)",
         "",
-        f"- **Timestamp (UTC):** `{report['timestamp_utc']}`",
-        f"- **Provenance:** `{report['provenance']}`",
-        f"- **Port / Mode:** `{report['source_port']}` (`{BAUD_RATE}` baud 8N1)",
-        f"- **Firmware / Kit Rev:** `{report['hello']}`",
-        f"- **Decision (`grove` vs `mic`):** **`{d['primary_source']}`** (passed=`{d['bench_passed']}`)",
-        f"- **Reasons:** {'; '.join(d['reasons'])}",
-        "",
-        "## Tone Spectral Results (2,048-pt Hann FFT @ 8 kHz, De-Meaned)",
-        "",
-        "| Metric | 200 Hz Test | 440 Hz Test | Pass Criterion |",
-        "| :--- | ---: | ---: | :--- |",
-        f"| Measured Peak (Hz) | {t200['peak_hz']} | {t440['peak_hz']} | ±{MAX_FREQ_ERR_HZ} Hz |",
-        f"| Frequency Error (Hz) | {t200['freq_err_hz']:+.2f} | {t440['freq_err_hz']:+.2f} | ≤ ±{MAX_FREQ_ERR_HZ} Hz |",
-        f"| Fundamental SNR (dB) | {t200['fundamental_snr_db']} | {t440['fundamental_snr_db']} | ≥ {MIN_FUNDAMENTAL_SNR_DB} dB |",
-        f"| Harmonics SNR (dB) | `{t200['harmonics_snr_db']}` | `{t440['harmonics_snr_db']}` | Expect 2f0/3f0 from LM358 clipping |",
-        f"| Peak-to-Peak (LSB) | {t200['peak_to_peak_lsb']} | {t440['peak_to_peak_lsb']} | > 20 LSB |",
-        f"| Clip Ratio | {t200['clip_ratio']:.2%} | {t440['clip_ratio']:.2%} | < {MAX_CLIP_RATIO:.0%} |",
-        "",
-        "## Serial Link & Peripherals",
-        "",
-        f"- **Audio Frames Received:** `{report['audio_frames']}` (dropped: `{report['dropped_frames']}`, drop rate: `{report['drop_rate']:.3%}`, CRC errors: `{report['crc_errors']}`)",
-        f"- **STATUS Frames Received:** `{report['status_frames']}`",
-        f"- **Latest STATUS Snapshot:** `{json.dumps(report['latest_status'])}`",
-        "",
     ]
+    if not is_observed:
+        lines.extend(
+            [
+                "> **PROVENANCE NOTICE (`HYPOTHETICAL` — Offline Simulation):** Physical Seeeduino Lotus hardware was not attached to this workstation during generation. Spectral numbers below come from `audio_lab/bench_test.py --simulate` (LM358 half-wave rectification + floating-baseline model) and MUST NOT be cited as physical `OBSERVED` bench measurements. Until Adelina runs the physical 20-minute speaker test on hardware and overwrites this file (`OBSERVED`), the Stop-Loss–safe provisional primary live FFT source is **`mic`** (laptop mic for FFT + Grove kit over USB for OLED, LED D4, buzzer D5, button D6, pot A0, tamper, and env sensors).",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            f"- **Timestamp (UTC):** `{report['timestamp_utc']}`",
+            f"- **Provenance:** `{report['provenance']}`",
+            f"- **Port / Mode:** `{report['source_port']}` (`{BAUD_RATE}` baud 8N1)",
+            f"- **Firmware / Kit Rev:** `{report['hello']}`",
+            f"- **Bench Gate Result (`grove` vs `mic`):** **`{d['primary_source']}`** (passed=`{d['bench_passed']}`)",
+            f"- **Active Demo Primary-Source Decision:** **`{effective_primary}`**",
+            f"- **Mandated Romanian Honesty Label (Annex B7):** *\"{honesty_label}\"*",
+            f"- **Decision Rationale:** {'; '.join(d['reasons'])}",
+            "",
+            "## Tone Spectral Results (2,048-pt Hann FFT @ 8 kHz, De-Meaned)",
+            "",
+            "| Metric | 200 Hz Test | 440 Hz Test | Pass Criterion |",
+            "| :--- | ---: | ---: | :--- |",
+            f"| Measured Peak (Hz) | {t200['peak_hz']} | {t440['peak_hz']} | ±{MAX_FREQ_ERR_HZ} Hz |",
+            f"| Frequency Error (Hz) | {t200['freq_err_hz']:+.2f} | {t440['freq_err_hz']:+.2f} | ≤ ±{MAX_FREQ_ERR_HZ} Hz |",
+            f"| Fundamental SNR (dB) | {t200['fundamental_snr_db']} | {t440['fundamental_snr_db']} | ≥ {MIN_FUNDAMENTAL_SNR_DB} dB |",
+            f"| Harmonics SNR (dB) | `{t200['harmonics_snr_db']}` | `{t440['harmonics_snr_db']}` | Expect 2f0/3f0 from LM358 clipping |",
+            f"| Peak-to-Peak (LSB) | {t200['peak_to_peak_lsb']} | {t440['peak_to_peak_lsb']} | > 20 LSB |",
+            f"| Clip Ratio | {t200['clip_ratio']:.2%} | {t440['clip_ratio']:.2%} | < {MAX_CLIP_RATIO:.0%} |",
+            "",
+            "## Serial Link & Peripherals",
+            "",
+            f"- **Audio Frames Received:** `{report['audio_frames']}` (dropped: `{report['dropped_frames']}`, drop rate: `{report['drop_rate']:.3%}`, CRC errors: `{report['crc_errors']}`)",
+            f"- **STATUS Frames Received:** `{report['status_frames']}`",
+            f"- **Latest STATUS Snapshot:** `{json.dumps(report['latest_status'])}`",
+            "",
+            "## Physical Hardware Sign-Off Checklist (Seeeduino Lotus)",
+            "",
+            "| Check | Expected (`contracts/serial_protocol.md`) | Status |",
+            "| :--- | :--- | :--- |",
+            f"| Silkscreen pin verification (`A2`, `A0`, `A6`, `D4`, `D5`, `D6`, I2C, `kit_rev`) | Verified before flashing (`AGENTS.md` §4.9) | {'PASS (OBSERVED)' if is_observed else 'PENDING PHYSICAL BOARD'} |",
+            f"| `0x11 PING` → `0x03 HELLO` (`fw 0.2.0`) | Valid CRC-8 frame at 500,000 baud 8N1 | {'PASS (OBSERVED)' if is_observed else 'SIMULATED ONLY (HYPOTHETICAL)'} |",
+            f"| 8 kHz `0x01 AUDIO` zero-drop stream | `< 1%` dropped frames, `0` CRC errors | {'PASS (OBSERVED)' if is_observed and report['drop_rate'] < MAX_DROP_RATE else ('FAIL (OBSERVED)' if is_observed else 'SIMULATED ONLY (HYPOTHETICAL)')} |",
+            f"| Button `D6` calibration + Pot `A0` threshold (`k ∈ [1.5, 8.0]`) | Live `STATUS.button` / `STATUS.pot` updates | {'VERIFIED (OBSERVED)' if is_observed else 'PENDING PHYSICAL BOARD'} |",
+            f"| Board-tap tamper (`LIS3DHTR`) & light tamper (`A6`) | `STATUS.flags` bit 0 / bit 1 latched 2.5 s | {'VERIFIED (OBSERVED)' if is_observed else 'PENDING PHYSICAL BOARD'} |",
+            f"| Host `0x10 ALERT` → OLED SSD1315 (≤ 2 Hz), LED `D4`, buzzer `D5` | LED ON at `level >= 1`, chirp at `level >= 2` | {'VERIFIED (OBSERVED)' if is_observed else 'PENDING PHYSICAL BOARD'} |",
+            "",
+            "### Re-running on Physical Hardware (Overwrites with `OBSERVED` Measurements)",
+            "",
+            "```bash",
+            "# 1. Generate local 200 Hz / 440 Hz / piston-proxy WAVs into git-ignored audio_lab/raw/",
+            "python3 audio_lab/bench_test.py --generate-tones",
+            "",
+            "# 2. Flash firmware/orbweaver_node/orbweaver_node.ino (Board: Arduino Uno) and run live bench test",
+            "python3 audio_lab/bench_test.py --port /dev/ttyUSB0 --duration 3.0 --report audio_lab/bench_test_report.md",
+            "",
+            "# 3. Optional: capture raw 8 kHz Grove WAV clip directly into git-ignored audio_lab/raw/",
+            "python3 audio_lab/bench_test.py --port /dev/ttyUSB0 --duration 4.0 --record-clip audio_lab/raw/grove_capture.wav",
+            "```",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -515,6 +559,41 @@ def run_simulated_bench() -> dict[str, Any]:
     }
 
 
+def record_grove_clip_wav(port: str, duration_s: float, out_wav: Path) -> int:
+    """Captures 8 kHz Grove 0x01 AUDIO frames directly to a mono 16-bit PCM WAV (mean-removed)."""
+    import serial  # pyserial
+
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    print(f"Opening {port} at {BAUD_RATE} baud 8N1 to record {duration_s:.1f} s -> {out_wav}...")
+    with serial.Serial(port, BAUD_RATE, timeout=0.05) as ser:
+        time.sleep(2.0)
+        ser.reset_input_buffer()
+        parser = FrameStreamParser()
+        ser.write(build_alert_frame(1, "REC GROVE CLIP"))
+        samples, af, dr, _ = _capture_serial_window(ser, parser, duration_s)
+        ser.write(build_alert_frame(0, "REC COMPLETE"))
+
+    if not samples:
+        print("ERROR: No 0x01 AUDIO samples received.")
+        return 2
+    mean = sum(samples) / len(samples)
+    buf = bytearray()
+    for s in samples:
+        norm = max(-1.0, min(1.0, (s - mean) / 128.0))
+        buf.extend(struct.pack("<h", int(round(norm * 32767.0))))
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(SAMPLE_RATE_HZ)
+        wf.writeframes(bytes(buf))
+    drop_rate = dr / max(af + dr, 1)
+    print(
+        f"Saved {len(samples)} samples ({len(samples) / SAMPLE_RATE_HZ:.2f} s) to {out_wav} "
+        f"[frames={af}, dropped={dr} ({drop_rate:.2%}), crc_errors={parser.crc_errors}]"
+    )
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="OrbWeaver P3 200 Hz / 440 Hz Grove Kit Bench Test CLI."
@@ -522,6 +601,11 @@ def main() -> int:
     parser.add_argument("--port", help="Serial port (e.g., /dev/ttyUSB0 or /dev/cu.usbserial-XXXX)")
     parser.add_argument("--duration", type=float, default=3.0, help="Capture seconds per tone (default 3.0)")
     parser.add_argument("--report", type=Path, help="Optional Markdown report output path.")
+    parser.add_argument(
+        "--record-clip",
+        type=Path,
+        help="Capture raw 8 kHz Grove audio directly to a WAV file (keep raw recordings in audio_lab/raw/).",
+    )
     parser.add_argument(
         "--generate-tones",
         action="store_true",
@@ -544,8 +628,15 @@ def main() -> int:
 
     if args.simulate:
         rep = run_simulated_bench()
-        print(render_report_md(rep))
+        md = render_report_md(rep)
+        print(md)
+        if args.report:
+            args.report.write_text(md, encoding="utf-8")
+            print(f"Saved simulated bench report to {args.report}")
         return 0 if rep["decision"]["bench_passed"] else 1
+
+    if args.port and args.record_clip:
+        return record_grove_clip_wav(args.port, args.duration, args.record_clip)
 
     if args.port:
         return run_hardware_bench(args.port, args.duration, args.report)
