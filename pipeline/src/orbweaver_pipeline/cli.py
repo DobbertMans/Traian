@@ -17,6 +17,7 @@ from orbweaver_pipeline.illustrative_layers import (
 from orbweaver_pipeline.los_screening import build_los_screen
 from orbweaver_pipeline.manifest_helper import summarize_geo_artifacts, verify_geo_size_budget
 from orbweaver_pipeline.osm_objectives import build_osm_objectives
+from orbweaver_pipeline.regional_basemap import build_regional_basemap
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 RAW_DIR = REPO_ROOT / "data" / "raw"
@@ -95,6 +96,16 @@ def _cmd_illustrative(_: argparse.Namespace) -> None:
     )
 
 
+def _cmd_basemap(args: argparse.Namespace) -> None:
+    out = build_regional_basemap(
+        Path(args.ne_dir), GEO_DIR / "objectives.geojson", GEO_DIR / "regional_basemap.geojson"
+    )
+    print(
+        f"Generated regional_basemap.geojson ({len(out['features'])} features; "
+        f"rivers: {', '.join(out['properties']['river_names_ro'])})"
+    )
+
+
 def _cmd_report(_: argparse.Namespace) -> None:
     total_bytes, oversized = verify_geo_size_budget(GEO_DIR)
     report = {
@@ -131,6 +142,18 @@ def main(argv: list[str] | None = None) -> int:
         "illustrative", help="Build HYPOTHETICAL corridor, nodes, and drone track replay GeoJSONs"
     )
     p_ill.set_defaults(func=_cmd_illustrative)
+
+    p_bm = sub.add_parser(
+        "basemap",
+        help="Build the offline regional zoom-out basemap from downloaded Natural Earth 1:10M",
+    )
+    p_bm.add_argument(
+        "--ne-dir",
+        required=True,
+        help="Folder with ne_10m_{admin_0_countries,lakes,lakes_europe,"
+        "rivers_lake_centerlines,populated_places_simple}.geojson (never committed)",
+    )
+    p_bm.set_defaults(func=_cmd_basemap)
 
     p_g1 = sub.add_parser("gate1", help="Run all Gate 1 P4 generators (hillshade + objectives)")
     p_g1.add_argument("--width", type=int, default=1400, help="Output PNG width in pixels")

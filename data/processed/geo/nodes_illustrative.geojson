@@ -2,22 +2,34 @@
   "type": "FeatureCollection",
   "name": "orbweaver_nodes_illustrative",
   "bbox": [
-    28.442,
-    45.1645,
-    28.804,
-    45.2742
+    28.045,
+    44.895,
+    29.655,
+    45.438
   ],
   "properties": {
     "provenance": "HYPOTHETICAL",
     "position_provenance": "HYPOTHETICAL",
     "native_resolution": "Illustrative sensor placements (OPSEC)",
-    "generated_ts": "2026-11-28T20:54:16Z",
+    "generated_ts": "2026-11-28T23:22:09Z",
     "source_fixture": "contracts/fixtures/nodes.json",
-    "feature_count": 12,
+    "feature_count": 30,
     "live_kit_node_ids": [
       "N07"
     ],
-    "opsec_notice": "Nicio coordonată reală de senzor nu este publicată; toate cele 12 poziții (N01–N12) sunt strict ilustrative pentru consola internă ISU/CJSU.",
+    "opsec_notice": "Nicio coordonată reală de senzor nu este publicată; toate cele 30 poziții (N01–N30) sunt strict ilustrative pentru consola internă ISU/CJSU.",
+    "osnma_anchor_node_ids": [
+      "N01",
+      "N04",
+      "N07",
+      "N10",
+      "N13",
+      "N15",
+      "N22",
+      "N26",
+      "N29",
+      "N30"
+    ],
     "ui_label": "Poziții ilustrative",
     "license": "MIT",
     "attribution": "OrbWeaver (poziții ilustrative)"
@@ -296,6 +308,420 @@
         "coordinates": [
           28.804,
           45.193
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N13",
+        "label": "Galați – Port Docuri (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -73.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.045,
+          45.438
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N14",
+        "label": "Grindu – Mal Dunăre (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.205,
+          45.392
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N15",
+        "label": "Măcin – Brațul Măcin (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -70.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.135,
+          45.247
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N16",
+        "label": "Garvăn – Dinogetia (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.19,
+          45.34
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N17",
+        "label": "Luncavița – Mal Dunăre (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.27,
+          45.29
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N18",
+        "label": "Sfântu Gheorghe – Gura Brațului (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.59,
+          44.9
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N19",
+        "label": "Niculițel – Dealul Mănăstirii (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.485,
+          45.18
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N20",
+        "label": "Ceatal Chilia – Pătlăgeanca (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8,
+          45.305
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N21",
+        "label": "Pardina – Brațul Chilia (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.96,
+          45.32
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N22",
+        "label": "Chilia Veche – Port (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -67.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.285,
+          45.418
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N23",
+        "label": "Periprava – Brațul Chilia (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.54,
+          45.4
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N24",
+        "label": "Maliuc – Brațul Sulina (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.11,
+          45.178
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N25",
+        "label": "Crișan – Brațul Sulina (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.39,
+          45.175
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N26",
+        "label": "Sulina – Far Port (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -68.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.655,
+          45.156
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N27",
+        "label": "Nufăru – Brațul Sf. Gheorghe (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.925,
+          45.144
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N28",
+        "label": "Mahmudia – Brațul Sf. Gheorghe (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.08,
+          45.085
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N29",
+        "label": "Murighiol – Lacul Uzlina (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -70.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.16,
+          45.04
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N30",
+        "label": "Babadag – Dealul Denistepe (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "SIMULATED",
+        "noise_floor_db": -69.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.73,
+          44.895
         ]
       }
     }

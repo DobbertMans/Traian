@@ -9,7 +9,7 @@
   "timestamps_authenticated": true,
   "protects_against_jamming": false,
   "protects_against_meaconing": false,
-  "anchor_gateway_ids": ["N01", "N04", "N07", "N10"],
+  "anchor_gateway_ids": ["N01", "N04", "N07", "N10", "N13", "N15", "N22", "N26", "N29", "N30"],
   "verified_ts": "2026-11-28T21:15:00Z",
   "detail": "TESLA key chain and I/NAV MAC verified against committed Galileo OSNMA test vector. Authenticates navigation data and timestamps on anchor gateways; does not stop RF jamming or meaconing/replay.",
   "provenance": "OBSERVED",

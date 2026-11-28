@@ -313,7 +313,13 @@ def test_acceptance_p4_real_eo_geo_products() -> None:
         assert by_id[aid]["sha256"], f"{aid} missing sha256"
     assert by_id["objectives"]["record_count"] >= 50
     assert by_id["landcover_masks"]["record_count"] >= 50
-    assert by_id["nodes_illustrative"]["record_count"] == 12
+    fixture_nodes = json.loads((FIXTURES_DIR / "nodes.json").read_text(encoding="utf-8"))
+    assert 24 <= len(fixture_nodes) <= 30
+    assert by_id["nodes_illustrative"]["record_count"] == len(fixture_nodes)
+    assert all(n["position_provenance"] == "HYPOTHETICAL" for n in fixture_nodes)
+    assert [n["node_id"] for n in fixture_nodes if n["is_live_kit"]] == ["N07"]
+    assert by_id["regional_basemap"]["status"] == "REAL_PROCESSED"
+    assert by_id["regional_basemap"]["bytes"] <= 250 * 1024
 
 
 def test_acceptance_p5_security_and_legal_docs() -> None:

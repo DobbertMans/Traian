@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_ts": "2026-11-28T22:33:00Z",
+  "updated_ts": "2026-11-28T23:30:00Z",
   "max_single_file_bytes": 2097152,
   "max_total_geo_bytes": 10485760,
   "artifacts": [
@@ -100,9 +100,9 @@
       "path": "data/processed/geo/nodes_illustrative.geojson",
       "status": "REAL_PROCESSED",
       "owner": "P4",
-      "record_count": 12,
-      "bytes": 7908,
-      "sha256": "f950ceef33a09b5e4f00113da68b858d3a913f8b2f04db3ad6dc0b889ebef918",
+      "record_count": 30,
+      "bytes": 18823,
+      "sha256": "1630d392a2352b5846b62a2666388eb9b0a6075bac7cdd96ce94314cfd206de1",
       "provenance": "HYPOTHETICAL",
       "native_resolution": "Illustrative sensor placements (OPSEC)",
       "license": "MIT",
@@ -120,6 +120,19 @@
       "native_resolution": "Synthetic 50 m/s night pass replay",
       "license": "MIT",
       "attribution": "OrbWeaver (MOD SIMULARE – fără hardware)"
+    },
+    {
+      "id": "regional_basemap",
+      "path": "data/processed/geo/regional_basemap.geojson",
+      "status": "REAL_PROCESSED",
+      "owner": "P4",
+      "record_count": 72,
+      "bytes": 72306,
+      "sha256": "0bf78379fe7b4924f6a09dc81b83b9380907331cd9ba71366bf2dcb1a9f66809",
+      "provenance": "OBSERVED",
+      "native_resolution": "Generalized 1:10M (~1 km) regional context: land, Danube + Delta arms, lakes, reference towns, 1° graticule",
+      "license": "Public Domain (Natural Earth); ODbL 1.0 (OSM town-hall label positions)",
+      "attribution": "Natural Earth; OSM © contributors"
     }
   ]
 }

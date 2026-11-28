@@ -209,7 +209,7 @@ async fn osnma_demo_endpoint_is_offline_verified_and_honest() {
     assert!(!r.protects_against_meaconing);
     assert_eq!(
         r.anchor_gateway_ids,
-        ["N01", "N04", "N07", "N10"],
+        ["N01", "N04", "N07", "N10", "N13", "N15", "N22", "N26", "N29", "N30"],
         "nodes with OSNMA in fixtures"
     );
     assert!(r.ui_label.unwrap().contains("OSNMA"));

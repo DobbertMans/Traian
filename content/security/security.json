@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "locale": "ro",
   "provenance": "HYPOTHETICAL",
   "ui_label": "Transport simulat prin USB; în producție: LoRa / IoT satelitar",
@@ -40,11 +40,11 @@
     {
       "id": "sec-gnss-osnma",
       "title": "Reziliență la bruiajul GNSS și rolul onest al Galileo OSNMA",
-      "body": "Interferențele GNSS sunt documentate recurent în zona Tulcea – Galați. Localizarea acustică are nevoie de sincronizare de cel mult 1 ms între noduri (țintă 100 µs), nu de nanosecunde. Când GNSS-ul este bruiat, nodurile trec pe oscilatorul local (holdover TCXO) și pe balizele de timp LoRa ale gateway-ului. Galileo OSNMA rulează doar pe gateway-urile ancoră (N01, N04, N07, N10), pentru că un receptor cu OSNMA costă mai mult decât toată electronica unui nod. Acolo autentifică datele de navigație și marcajele de timp și semnalează falsificarea grosieră; nu oprește bruiajul și nici reluarea semnalului (meaconing). În demo, verificarea OSNMA rulează pe vectori de test publici (Galmon / ICD), nu pe receptorul nodului, iar rezultatul afișează explicit aceste două limite.",
+      "body": "Interferențele GNSS sunt documentate recurent în zona Tulcea – Galați. Localizarea acustică are nevoie de sincronizare de cel mult 1 ms între noduri (țintă 100 µs), nu de nanosecunde. Când GNSS-ul este bruiat, nodurile trec pe oscilatorul local (holdover TCXO) și pe balizele de timp LoRa ale gateway-ului. Galileo OSNMA rulează doar pe gateway-urile ancoră (N01, N04, N07, N10 pe coridorul Isaccea – Tulcea; N13, N15, N22, N26, N29, N30 în rețeaua ilustrativă extinsă Galați – Sulina – Babadag), pentru că un receptor cu OSNMA costă mai mult decât toată electronica unui nod. Acolo autentifică datele de navigație și marcajele de timp și semnalează falsificarea grosieră; nu oprește bruiajul și nici reluarea semnalului (meaconing). În demo, verificarea OSNMA rulează offline pe un vector de test sintetic structurat după ICD-ul OSNMA (lanț de chei TESLA + etichetă MAC I/NAV), nu pe o captură oficială Galmon/GSC și nu pe receptorul nodului, iar rezultatul afișează explicit aceste două limite.",
       "map_state": {
-        "camera": { "center": [28.61, 45.23], "zoom": 10.6 },
+        "camera": { "center": [28.85, 45.17], "zoom": 8.3 },
         "layers": ["nodes", "security_events"],
-        "highlight": ["N01", "N04", "N07", "N10"]
+        "highlight": ["N01", "N04", "N07", "N10", "N13", "N15", "N22", "N26", "N29", "N30"]
       },
       "animation": "highlight_gateways"
     },
@@ -112,8 +112,8 @@
       "title": "Reziliență GNSS & Galileo OSNMA",
       "summary": "OSNMA autentifică datele de navigație și marcajele de timp pe gateway-urile ancoră; la anomalii GNSS, nodurile trec în holdover TCXO și pe balize LoRa. Falsificarea comună tuturor nodurilor afectează foarte puțin diferențele de timp (TDoA). OSNMA nu oprește bruiajul și nici meaconing-ul.",
       "mitigations": [
-        "OSNMA doar pe gateway-uri ancoră (N01, N04, N07, N10), din motive de cost",
-        "Demo OSNMA pe vectori de test publici (Galmon / ICD), nu pe nod",
+        "OSNMA doar pe gateway-uri ancoră (10 din 30 de noduri ilustrative), din motive de cost",
+        "Demo OSNMA pe vector de test sintetic structurat după ICD (nu captură Galmon/GSC), nu pe nod",
         "Detectare GNSS_ANOMALY cu izolare NODE_EXCLUDED",
         "Kinéis exclusiv pentru telemetrie de sănătate, sabotaj și dovezi"
       ]

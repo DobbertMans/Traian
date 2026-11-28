@@ -202,7 +202,9 @@ def test_committed_nodes_illustrative_matches_fixture_and_opsec() -> None:
     assert data["type"] == "FeatureCollection"
     assert data["properties"]["position_provenance"] == "HYPOTHETICAL"
     assert data["properties"]["provenance"] == "HYPOTHETICAL"
-    assert len(data["features"]) == len(fixture_nodes) == 12
+    assert len(data["features"]) == len(fixture_nodes)
+    assert 24 <= len(fixture_nodes) <= 30
+    assert [n["node_id"] for n in fixture_nodes[:12]] == [f"N{i:02d}" for i in range(1, 13)]
 
     by_id = {f["properties"]["node_id"]: f for f in data["features"]}
     for node in fixture_nodes:

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use orbweaver_contracts::{
-    Alert, Classification, DetectionEvent, EnvReading, NodeStatus, OsnmaDemoResult,
+    Alert, Classification, DetectionEvent, EnvReading, NodeStatus, OsnmaDemoResult, Provenance,
     SecurityContent, SecurityEvent, SensitivityRequest, SignedNodeMessage, SpectrumFrame,
     StoryContent, Track, WsEnvelope,
 };
@@ -19,7 +19,18 @@ fn valid_fixtures_deserialize_and_validate() {
 
     let nodes: Vec<NodeStatus> =
         serde_json::from_str(&fs::read_to_string(dir.join("nodes.json")).unwrap()).unwrap();
-    assert_eq!(nodes.len(), 12);
+    assert_eq!(nodes.len(), 30);
+    assert!(nodes
+        .iter()
+        .all(|n| n.position_provenance == Provenance::Hypothetical));
+    assert_eq!(
+        nodes
+            .iter()
+            .filter(|n| n.is_live_kit)
+            .map(|n| n.node_id.as_str())
+            .collect::<Vec<_>>(),
+        ["N07"]
+    );
     assert!(nodes.iter().any(|n| n.node_id == "N07" && n.is_live_kit));
     for n in &nodes {
         n.validate().unwrap();
