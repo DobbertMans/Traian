@@ -3,7 +3,8 @@
 //! Pipeline per hop (`docs/research/notes/demo_kit_fezabilitate.md` §3):
 //! 8 kHz samples → 2,048-pt window, **de-mean** → Hann → `rustfft` → dBFS magnitude
 //! (1,024 bins, 3.9 Hz) → **512-bin peak-hold decimation** (7.8 Hz/bin, 0–4 kHz) →
-//! EMA smoothing → per-bin **noise floor = median**, **threshold = median + k·MAD**.
+//! EMA smoothing → per-bin **noise floor = median**, **threshold = median + k·MAD** with MAD
+//! clamped to [`MIN_MAD_DB`, `MAX_MAD_DB`] (D-44: crowd noise must not inflate the threshold).
 //!
 //! The noise floor is *rolling*: a ring of recent raw (unsmoothed) frames, updated only with
 //! frames that do not exceed the floor gate (`median + 3·MAD`, independent of k) in the analysis
@@ -55,6 +56,11 @@ pub const ROLLING_SECONDS: f32 = 10.0;
 pub const EMA_TAU_S: f32 = 0.5;
 /// MAD floor so digital silence does not collapse the threshold onto the floor.
 pub const MIN_MAD_DB: f32 = 0.5;
+/// D-44: MAD ceiling. In a hall with dozens of people talking the per-bin MAD of the raw
+/// spectrum reaches 4–5 dB (measured on the hall recording at 1.8–3 kHz), so `median + 3·MAD`
+/// sat 12–15 dB above the floor and a speaker-played drone at +7..10 dB never made the frame
+/// `active`. Capping MAD keeps `k` a real dB scale: k = 3 ⇒ ≤ 9 dB, k ∈ [1.5, 8] ⇒ ≤ 4.5–24 dB.
+pub const MAX_MAD_DB: f32 = 3.0;
 /// Fraction of rail samples in a window that raises the `clipped` badge.
 pub const CLIP_FRACTION: f32 = 0.005;
 pub const DB_FLOOR: f32 = -140.0;
@@ -397,7 +403,7 @@ impl DspEngine {
             for v in column.iter_mut() {
                 *v = (*v - m).abs();
             }
-            let d = median_in_place(&mut column).max(MIN_MAD_DB);
+            let d = median_in_place(&mut column).clamp(MIN_MAD_DB, MAX_MAD_DB);
             median.push(m);
             mad.push(d);
         }
@@ -670,6 +676,47 @@ mod tests {
         let b = hz_to_bin(2_500.0);
         assert!(last.noise_floor_db[b] < last.magnitudes_db[b] - 10.0);
         assert!(dsp.band_floor_delta_db().unwrap().abs() < 1.0);
+    }
+
+    #[test]
+    fn hall_noise_cannot_inflate_mad_and_a_moderate_line_still_goes_active() {
+        // D-44: crowd noise whose level swings ±8 dB during calibration inflates the per-bin MAD
+        // to 4–5 dB; the ceiling keeps k = 3 at ≤ 9 dB over the floor so a line ~+12 dB above
+        // the hall still makes the frame active.
+        let mut seed = 31u64;
+        let n = (6.0 * FS) as usize;
+        let swing = |i: usize| {
+            10f32.powf(8.0 * (2.0 * std::f32::consts::PI * 0.6 * i as f32 / FS).sin() / 20.0)
+        };
+        let calib: Vec<f32> = noise(n, 0.02, &mut seed)
+            .iter()
+            .enumerate()
+            .map(|(i, x)| x * swing(i))
+            .collect();
+        let mut dsp = DspEngine::new(ClipRule::Symmetric);
+        dsp.set_k(3.0);
+        dsp.start_calibration(5.5);
+        let out = dsp.push_samples(&calib).pop().unwrap();
+        let (lo, hi) = (hz_to_bin(BAND_LO_HZ), hz_to_bin(BAND_HI_HZ));
+        let spread: Vec<f32> = (lo..=hi)
+            .map(|b| out.threshold_db[b] - out.noise_floor_db[b])
+            .collect();
+        assert!(
+            spread.iter().all(|&d| d <= 3.0 * MAX_MAD_DB + 0.02),
+            "{spread:?}"
+        );
+        assert!(
+            spread.iter().any(|&d| d >= 3.0 * MAX_MAD_DB - 0.02),
+            "swinging noise should hit the cap"
+        );
+
+        let n = (3.0 * FS) as usize;
+        let mut sig: Vec<f32> = noise(n, 0.02, &mut seed);
+        for (s, t) in sig.iter_mut().zip(tone(2_400.0, 0.02, n, 0)) {
+            *s += t;
+        }
+        let last = dsp.push_samples(&sig).pop().unwrap();
+        assert!(last.active_bins >= ACTIVE_MIN_BINS, "{}", last.active_bins);
     }
 
     #[test]

@@ -375,6 +375,15 @@ pub const F0_LO_HZ: f64 = 70.0;
 pub const F0_HI_HZ: f64 = 1_200.0;
 /// Harmonics scored per f0 candidate (a fixed cap lets low and high f0 compete fairly).
 pub const COMB_HARMONICS: usize = 10;
+/// D-44: harmonics scored per f0 candidate are the best run of `COMB_WINDOW` consecutive
+/// harmonics anywhere up to 3.6 kHz (at most `COMB_SPAN` harmonics). In a crowded hall the low
+/// harmonics of a speaker-played drone are buried under speech; only e.g. h9–h15 (1.8–3 kHz)
+/// stand out. A fixed `1..=COMB_HARMONICS` window then scored the true f0 ≈ 0.1 and its
+/// multiples (3×, 4×, 5×, 6× f0) won — exactly what the hall recording showed.
+pub const COMB_WINDOW: usize = COMB_HARMONICS;
+pub const COMB_SPAN: usize = 24;
+/// Selection-only tie-break: prefer the candidate whose comb explains more salient lines.
+const COMB_EXPLAIN_BONUS: f64 = 0.03;
 /// Harmonics counted for the published `harmonic_count`.
 pub const MAX_COUNTED_HARMONICS: usize = 16;
 /// Frames in the temporal-persistence spectrum (7.8 frames/s → ≈ 2.0 s, D-40).
@@ -500,17 +509,34 @@ impl SalienceMap {
         best
     }
 
-    fn comb_score(&self, f0: f64) -> f64 {
-        let h_n = ((PEAK_HI_HZ / f0).floor() as usize).clamp(1, COMB_HARMONICS);
-        let mut on = 0.0;
-        let mut between = 0.0;
-        for h in 1..=h_n {
-            on += self.near(h as f64 * f0).0;
-            if h < h_n {
-                between += self.near((h as f64 + 0.5) * f0).0;
-            }
+    /// Best windowed comb contrast for `f0` → `(score, lines on the whole comb)`: the mean of
+    /// (salience on harmonics − salience half-way between them) over the best run of
+    /// [`COMB_WINDOW`] consecutive harmonics (D-44). Sub-octaves still lose half their lines and
+    /// super-octaves are still penalised by the lines they skip, inside every window.
+    fn comb_score_lines(&self, f0: f64) -> (f64, usize) {
+        let h_all = ((PEAK_HI_HZ / f0).floor() as usize).clamp(1, COMB_SPAN);
+        let w = h_all.min(COMB_WINDOW);
+        let on: Vec<f64> = (1..=h_all).map(|h| self.near(h as f64 * f0).0).collect();
+        let between: Vec<f64> = (1..=h_all)
+            .map(|h| {
+                if h < h_all {
+                    self.near((h as f64 + 0.5) * f0).0
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let mut best = f64::NEG_INFINITY;
+        for s in 0..=(h_all - w) {
+            let on_sum: f64 = on[s..s + w].iter().sum();
+            let between_sum: f64 = between[s..s + w - 1].iter().sum();
+            best = best.max((on_sum - between_sum) / w as f64);
         }
-        (on - between) / h_n as f64
+        (best, on.iter().filter(|&&v| v > 0.0).count())
+    }
+
+    fn comb_score(&self, f0: f64) -> f64 {
+        self.comb_score_lines(f0).0
     }
 
     /// Parabolic sub-bin refinement: salience·h weighted mean of `f_h / h` over matched harmonics.
@@ -614,16 +640,18 @@ pub fn analyze_comb(full_power: &[f32], calibrated_floor_db: Option<&[f32]>) -> 
 
     // Exhaustive comb search on a quarter-bin f0 grid.
     let step = F0_GRID_STEP_BINS * BIN_HZ;
-    let mut best: Option<(f64, f64)> = None;
+    let mut best: Option<(f64, f64, f64)> = None; // (selection key, score, f0)
     let mut f0 = F0_LO_HZ;
     while f0 <= F0_HI_HZ {
-        let score = map.comb_score(f0);
-        if best.is_none_or(|(b, _)| score > b + 1e-9) {
-            best = Some((score, f0));
+        let (score, lines) = map.comb_score_lines(f0);
+        let key = score + COMB_EXPLAIN_BONUS * (lines.min(10) as f64 / 10.0);
+        if best.is_none_or(|(k, _, _)| key > k + 1e-9) {
+            best = Some((key, score, f0));
         }
         f0 += step;
     }
-    let Some((mut score, mut f0)) = best.filter(|(s, _)| *s > 0.0) else {
+    let Some((mut score, mut f0)) = best.filter(|&(_, s, _)| s > 0.0).map(|(_, s, f)| (s, f))
+    else {
         return CombAnalysis::empty(spectral_flatness, band_ratio);
     };
 
@@ -842,7 +870,7 @@ pub mod hysteresis {
 
 /// DRONE **track lock** (D-40). Acquisition (entering DRONE) needs the full tonal + stability
 /// evidence; *maintaining* DRONE only asks whether the locked comb is still there: ≥
-/// `LOCK_MIN_HARMONICS` of `1×..12×` `locked_f0` (80–3600 Hz, f0 re-searched within ±8 % and
+/// `LOCK_MIN_HARMONICS` of `1×..24×` `locked_f0` (80–3600 Hz, f0 re-searched within ±8 % and
 /// followed by a slow EMA for Doppler, never more than ±8 % from the acquisition f0) stand as
 /// lines ≥ `LOCK_LINE_DB` above both of their spectral flanks and the calibrated room floor in a
 /// strict persistence spectrum (per-bin 10th percentile of the last ≈ 2 s). Peaks anywhere else —
@@ -858,7 +886,8 @@ pub mod track_lock {
     /// the frames. A drone under loud speech passes (speech only *adds* energy on its lines);
     /// speech syllables — even with short pauses — and a stopped clip do not.
     pub const LOCK_QUANTILE: f64 = 0.10;
-    pub const LOCK_MAX_HARMONIC: usize = 12;
+    /// D-44: all harmonics up to 3.6 kHz count (a hall-played drone may only show h9–h15).
+    pub const LOCK_MAX_HARMONIC: usize = super::COMB_SPAN;
     pub const LOCK_MIN_HARMONICS: u32 = 3;
     pub const LOCK_LINE_DB: f64 = 4.0;
     /// Flank offset for the line-contrast test: ±4 % of the harmonic frequency, at least 4 FFT
@@ -1893,6 +1922,212 @@ mod tests {
                 more.last().unwrap().active_bins >= crate::dsp::ACTIVE_MIN_BINS,
                 "k {k}: drone invisible after 60 s"
             );
+        }
+    }
+
+    // ── D-44 noisy hackathon hall ─────────────────────────────────────────────────────────────
+
+    /// Deterministic LCG in [0, 1).
+    fn lcg(seed: &mut u64) -> f32 {
+        *seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (*seed >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    /// Hall babble: `talkers` overlapping voices (syllables 80–300 ms, gliding f0 90–260 Hz,
+    /// moving formants) + speech-shaped noise, with a slow ±8 dB level swing like a crowd.
+    fn hall_babble(secs: f32, talkers: usize, gain: f32, seed: u64) -> Vec<f32> {
+        let n = (secs * FS) as usize;
+        let mut out = vec![0.0f32; n];
+        let mut rng = seed;
+        let two_pi = 2.0 * std::f32::consts::PI;
+        for _ in 0..talkers {
+            let level = 0.4 + 0.6 * lcg(&mut rng);
+            let mut start = (lcg(&mut rng) * 0.4 * FS) as usize;
+            while start < n {
+                let len = ((0.08 + 0.22 * lcg(&mut rng)) * FS) as usize;
+                let f_start = 90.0 + 170.0 * lcg(&mut rng);
+                let glide = 0.85 + 0.3 * lcg(&mut rng);
+                let formants = [
+                    (300.0 + 600.0 * lcg(&mut rng), 110.0f32),
+                    (900.0 + 1600.0 * lcg(&mut rng), 180.0),
+                    (2300.0 + 1000.0 * lcg(&mut rng), 260.0),
+                ];
+                let mut phase = 0.0f32;
+                for i in 0..len.min(n - start) {
+                    let u = i as f32 / len as f32;
+                    let f0 = f_start * (1.0 + (glide - 1.0) * u);
+                    phase = (phase + two_pi * f0 / FS) % two_pi;
+                    let env = (std::f32::consts::PI * u).sin();
+                    let mut x = 0.0;
+                    let mut h = 1;
+                    while (h as f32) * f0 < 3_800.0 {
+                        let fh = h as f32 * f0;
+                        let g: f32 = formants
+                            .iter()
+                            .map(|&(c, bw)| (-((fh - c) / bw).powi(2)).exp())
+                            .sum::<f32>()
+                            + 0.04;
+                        x += g / (1.0 + fh / 800.0) * (h as f32 * phase).sin();
+                        h += 1;
+                    }
+                    out[start + i] += level * env * x;
+                }
+                start += len + ((0.03 + 0.17 * lcg(&mut rng)) * FS) as usize;
+            }
+        }
+        // Speech-shaped noise floor (one-pole low-passed white noise) + crowd level swing.
+        let mut lp = 0.0f32;
+        for (i, x) in out.iter_mut().enumerate() {
+            lp += 0.25 * ((lcg(&mut rng) - 0.5) - lp);
+            let t = i as f32 / FS;
+            let swing_db =
+                8.0 * (two_pi * 0.17 * t).sin() * (0.6 + 0.4 * (two_pi * 0.031 * t).sin());
+            *x = (*x * 0.12 + lp * 0.9) * gain * 10f32.powf(swing_db / 20.0);
+        }
+        out
+    }
+
+    /// The speaker-played drone seen in the hall recording: f0 ≈ 199 Hz with its energy in
+    /// harmonics 9–15 (1.8–3 kHz) and the low harmonics buried under the crowd.
+    fn hall_drone(secs: f32, amp: f32, seed: u64) -> Vec<f32> {
+        let h: Vec<(usize, f32)> = (1..=17)
+            .map(|k| {
+                let emph = (-((k as f32 - 12.0) / 3.0).powi(2)).exp();
+                (k, amp * (0.08 + emph))
+            })
+            .collect();
+        comb(
+            |t| 199.0 * (1.0 + 0.004 * (0.7 * t).sin()),
+            &h,
+            secs,
+            0.0,
+            seed,
+        )
+    }
+
+    /// Visible line excess (dB): how far the drone's harmonics 10–14 stand above the hall on the
+    /// live (EMA) spectrum — median over frames of mag(babble + drone) − mag(babble) at the lines.
+    fn hall_line_snr_db(babble: &[f32], drone: &[f32]) -> f32 {
+        let n = babble.len().min(drone.len());
+        let mut mixed = babble[..n].to_vec();
+        add(&mut mixed, &drone[..n]);
+        let a = DspEngine::new(ClipRule::Symmetric).push_samples(&babble[..n]);
+        let b = DspEngine::new(ClipRule::Symmetric).push_samples(&mixed);
+        let mut ex: Vec<f32> = Vec::new();
+        for (x, y) in a.iter().zip(&b).skip(8) {
+            for h in 10..=14 {
+                let bin = crate::dsp::hz_to_bin(199.0 * h as f32);
+                ex.push(y.magnitudes_db[bin] - x.magnitudes_db[bin]);
+            }
+        }
+        ex.sort_by(f32::total_cmp);
+        ex[ex.len() / 2]
+    }
+
+    /// D-44 hackathon-hall scenario (shape taken from the hall recording): strong babble with a
+    /// ±8 dB crowd swing during calibration and 15 s of ambient → no DRONE; a speaker-played drone
+    /// whose lines stand ≈ +8 dB above the hall → DRONE within 2 s and latched without a single
+    /// drop; drone stops while the crowd keeps talking → CLEAR within ~3 s and stays CLEAR.
+    #[test]
+    fn noisy_hall_babble_never_alarms_drone_locks_fast_and_releases_cleanly() {
+        let amp = 0.035;
+        let excess = hall_line_snr_db(&hall_babble(12.0, 10, 1.0, 7), &hall_drone(12.0, amp, 1));
+        assert!((7.0..=10.0).contains(&excess), "line excess {excess:.1} dB");
+
+        let calib = hall_babble(6.0, 10, 1.0, 101);
+        let mut sig = hall_babble(35.0, 10, 1.0, 202);
+        let drone = hall_drone(12.0, amp, 303);
+        let on = (15.0 * FS) as usize;
+        add(&mut sig[on..on + drone.len()], &drone);
+        let ls = labels(&pipeline(&calib, &sig));
+
+        let (f_on, f_off) = (frames_for(15.0), frames_for(27.0));
+        assert!(
+            !ls[..f_on].contains(&ClassificationLabel::Drone),
+            "false DRONE on hall ambient: {:?}",
+            &ls[..f_on]
+        );
+        let first = ls[f_on..]
+            .iter()
+            .position(|&l| l == ClassificationLabel::Drone)
+            .expect("drone in the hall must be detected");
+        assert!(first <= frames_for(2.0), "slow lock-on: {first} frames");
+        let held = &ls[f_on + first..f_off];
+        assert!(
+            held.iter().all(|&l| l == ClassificationLabel::Drone),
+            "DRONE dropped in the hall: {held:?}"
+        );
+        let release = ls[f_off..]
+            .iter()
+            .position(|&l| l == ClassificationLabel::Clear)
+            .expect("must release when the drone stops");
+        assert!(
+            release <= frames_for(3.0),
+            "released after {release} frames"
+        );
+        assert!(
+            ls[f_off + release..]
+                .iter()
+                .all(|&l| l == ClassificationLabel::Clear),
+            "{:?}",
+            &ls[f_off + release..]
+        );
+    }
+
+    #[test]
+    fn hall_babble_alone_never_enters_drone() {
+        for seed in [11u64, 23, 37] {
+            let calib = hall_babble(6.0, 10, 1.0, seed);
+            let sig = hall_babble(20.0, 12, 1.4, seed + 1);
+            let ls = labels(&pipeline(&calib, &sig));
+            assert!(
+                !ls.contains(&ClassificationLabel::Drone),
+                "seed {seed}: {ls:?}"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "diagnostic printout for tuning (cargo test -- --ignored --nocapture)"]
+    fn diag_noisy_hall() {
+        let calib = hall_babble(6.0, 10, 1.0, 101);
+        let mut sig = hall_babble(35.0, 10, 1.0, 202);
+        let drone = hall_drone(12.0, 0.035, 303);
+        let on = (15.0 * FS) as usize;
+        add(&mut sig[on..on + drone.len()], &drone);
+        let mut dsp = DspEngine::new(ClipRule::Symmetric);
+        dsp.start_calibration(5.5);
+        dsp.push_samples(&calib);
+        let mut c = LiveClassifier::new("N07", Model::Baseline);
+        for (i, o) in dsp.push_samples(&sig).iter().enumerate() {
+            let active = o.active_bins >= crate::dsp::ACTIVE_MIN_BINS;
+            let cl = c.observe(&o.full_power, Some(&o.noise_floor_db), active);
+            let a = analyze_comb(&o.full_power, Some(&o.noise_floor_db));
+            let (lo, hi) = (crate::dsp::hz_to_bin(1800.0), crate::dsp::hz_to_bin(3000.0));
+            let mad: Vec<f32> = (lo..=hi)
+                .map(|b| (o.threshold_db[b] - o.noise_floor_db[b]) / o.k)
+                .collect();
+            let mut m = mad.clone();
+            m.sort_by(f32::total_cmp);
+            if i % 4 == 0 {
+                println!(
+                    "t={:5.1}s act={:3} madHi={:4.1} | inst f0={:?} sc={:.2} h={} hy={:.2} fl={:.2} | out {:?} f0={:?} h={} st={:.1}",
+                    i as f32 / DspEngine::frames_per_second(),
+                    o.active_bins,
+                    m[m.len() / 2],
+                    a.f0_hz.map(|f| f.round()),
+                    a.comb_score,
+                    a.harmonic_count,
+                    a.harmonicity,
+                    a.spectral_flatness,
+                    cl.label,
+                    cl.features.f0_hz.map(|f| f.round()),
+                    cl.features.harmonic_count,
+                    cl.features.f0_stability_hz
+                );
+            }
         }
     }
 
