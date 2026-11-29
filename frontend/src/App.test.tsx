@@ -81,6 +81,7 @@ describe("OrbWeaver English stage site", () => {
     const web = region(/The OrbWeaver web/i);
     expect(web.getAllByRole("article")).toHaveLength(4);
     expect(screen.getByTestId("revealed-count")).toHaveTextContent("0 poles lit");
+    expect(screen.getByTestId("story-illustrative")).toHaveTextContent(/Illustrative layout · not real sensor sites/);
     expect(web.queryByTestId("svg-web")).not.toBeInTheDocument();
     fireEvent.click(web.getByRole("button", { name: /Beat 2:/ }));
     expect(screen.getByTestId("revealed-count")).toHaveTextContent("200 poles lit");
@@ -105,6 +106,9 @@ describe("OrbWeaver English stage site", () => {
       expect(hw.getByText(title)).toBeInTheDocument();
     }
     expect(hw.getAllByText(/≤ 1 ms/).length).toBeGreaterThan(0);
+    // Production design vs. the kit on stage, stated on every card.
+    expect(hw.getAllByText("Production design")).toHaveLength(3);
+    expect(hw.getByText(/Grove analog mic \(LM358\)/)).toBeInTheDocument();
     expect(hw.queryByText(/€|\$|price|budget/i)).not.toBeInTheDocument();
   });
 
@@ -135,8 +139,14 @@ describe("OrbWeaver English stage site", () => {
     const toast = within(screen.getByTestId("sim-toast"));
     expect(toast.getByText("MApN Liaison & ISU Dispatch Alerted")).toBeInTheDocument();
     expect(toast.getByText(/Awaiting human confirmation \(T3\)/)).toBeInTheDocument();
-    fireEvent.click(toast.getByRole("button", { name: "Confirm T3" }));
-    expect(screen.getByText("T3 Confirmed by Operator")).toBeInTheDocument();
+    fireEvent.click(toast.getByRole("button", { name: "Escalate to T3…" }));
+    // Nothing is pre-written: the confirm stays disabled until the operator gives a reason.
+    expect(toast.getByRole("textbox", { name: "Escalation reason" })).toHaveValue("");
+    expect(toast.getByRole("button", { name: "I confirm T3" })).toBeDisabled();
+    expect(toast.getByText(/no public alert, no sirens/)).toBeInTheDocument();
+    fireEvent.click(toast.getByRole("button", { name: "Second sensor corroborates" }));
+    fireEvent.click(toast.getByRole("button", { name: "I confirm T3" }));
+    expect(screen.getByText("Escalated to T3 by the operator")).toBeInTheDocument();
   });
 
   it("live detection: calm English status driven by the offline replay, operator-only T3", () => {
@@ -144,6 +154,10 @@ describe("OrbWeaver English stage site", () => {
     expect(computeReplayStateAtIndex(9).classification.features.f0_hz).toBe(124);
     render(<App />);
     const status = () => within(screen.getByTestId("status-hero"));
+    // The console starts calm: frame 0, clear sky, no alerts — the escalation is performed live.
+    expect(status().getByText("Clear sky")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /T0–T3 alert feed/ })).getByText(/No alerts/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Simulated replay." })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Clear \(t=2s\)/ }));
     expect(status().getByText("Clear sky")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ground traffic" }));
@@ -151,8 +165,14 @@ describe("OrbWeaver English stage site", () => {
     expect(status().getByText("124 Hz")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "T2 alert" }));
     expect(status().getByText("Drone detected")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Confirm T3 \(Operator\)/ }));
-    expect(screen.getByText(/T3 · ALT-20261128-0003 \(CONFIRMED\)/)).toBeInTheDocument();
+    const feed = within(screen.getByRole("region", { name: /T0–T3 alert feed/ }));
+    expect(feed.getAllByText(/superseded by T2/)).toHaveLength(2);
+    fireEvent.click(feed.getByRole("button", { name: "Escalate to T3…" }));
+    expect(feed.getByRole("button", { name: "I confirm T3" })).toBeDisabled();
+    fireEvent.change(feed.getByRole("textbox", { name: "Escalation reason" }), { target: { value: "Visual sighting from the dyke" } });
+    fireEvent.click(feed.getByRole("button", { name: "I confirm T3" }));
+    expect(feed.getByText("Escalated to T3")).toBeInTheDocument();
+    expect(feed.getByText(/simulated locally, not sent to a backend/)).toBeInTheDocument();
   });
 
   it("throttles the physical readout to ~1 Hz but shows a new label immediately", () => {

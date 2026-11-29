@@ -1,6 +1,7 @@
 import type { Classification, ClassificationLabel } from "../../../contracts/ts";
 import { useThrottledValue } from "../hooks";
 import { EN_LABELS } from "../labels";
+import { formatLocalTime } from "./AlertFeed";
 
 /** Physical readouts refresh at most once per this interval (label changes show immediately). */
 export const STATUS_REFRESH_MS = 900;
@@ -26,13 +27,15 @@ const STATUS: Record<ClassificationLabel, { title: string; sub: string; tone: st
 interface StatusHeroProps {
   classification: Classification;
   isMockMode: boolean;
+  /** Timestamp of the last frame when the live connection is down (shows a stale state). */
+  staleSince?: string | null;
 }
 
 /**
  * Large, calm status for the jury (readable from 5 m). The three physical features stay
  * separate (Guardrail 3 — no fused score) and are throttled to ~1 Hz so nothing flickers.
  */
-export function StatusHero({ classification, isMockMode }: StatusHeroProps) {
+export function StatusHero({ classification, isMockMode, staleSince = null }: StatusHeroProps) {
   const label = classification.label;
   const f = classification.features;
   const readout = useThrottledValue(
@@ -44,7 +47,14 @@ export function StatusHero({ classification, isMockMode }: StatusHeroProps) {
     STATUS_REFRESH_MS,
     label,
   );
-  const s = STATUS[label];
+  const stale = staleSince !== null;
+  const s = stale
+    ? {
+        title: "No live data",
+        sub: `Backend not connected · last frame ${formatLocalTime(staleSince)} local — nothing on this console is current`,
+        tone: "stale",
+      }
+    : STATUS[label];
 
   return (
     <section
@@ -59,7 +69,7 @@ export function StatusHero({ classification, isMockMode }: StatusHeroProps) {
       </div>
       <div className="status-main">
         <span className="kicker">
-          Lab acoustic classification · <span className="status-enum">{label}</span>
+          Lab acoustic classification · <span className="status-enum">{stale ? "STALE" : label}</span>
         </span>
         <h3 className="status-title">{s.title}</h3>
         <p className="status-sub">{s.sub}</p>
@@ -67,15 +77,15 @@ export function StatusHero({ classification, isMockMode }: StatusHeroProps) {
       <dl className="status-readout" data-testid="status-readout">
         <div>
           <dt>f0 Frequency</dt>
-          <dd>{typeof readout.f0 === "number" ? `${Math.round(readout.f0)} Hz` : "—"}</dd>
+          <dd>{!stale && typeof readout.f0 === "number" ? `${Math.round(readout.f0)} Hz` : "—"}</dd>
         </div>
         <div>
           <dt>Harmonics</dt>
-          <dd>{readout.harmonics}</dd>
+          <dd>{stale ? "—" : readout.harmonics}</dd>
         </div>
         <div>
           <dt>f0 Stability</dt>
-          <dd>±{readout.stability.toFixed(1)} Hz</dd>
+          <dd>{stale ? "—" : `±${readout.stability.toFixed(1)} Hz`}</dd>
         </div>
       </dl>
       <p className="status-honesty">

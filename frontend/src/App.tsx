@@ -17,13 +17,12 @@ import { WebStory } from "./components/WebStory";
 import { HardwareStrip } from "./components/HardwareStrip";
 import { ThreatSimulation } from "./components/ThreatSimulation";
 import { loadOfflineGeoBundle } from "./data/geoLoader";
-import { isJsdom, useTheme } from "./hooks";
+import { isJsdom, scrollBehavior, useTheme } from "./hooks";
 import { EN_LABELS, FOOTER_CAPTION } from "./labels";
 import {
   applyWsEnvelope,
   buildMockSecurityEnvelope,
   computeReplayStateAtIndex,
-  createSnapshotState,
   REPLAY_ENVELOPES,
   type ConsoleState,
   type DemoInjectKind,
@@ -66,7 +65,7 @@ export function rescaleThreshold(frame: SpectrumFrame, k: number): SpectrumFrame
 
 function jumpTo(id: string, instant: boolean) {
   const el = typeof document !== "undefined" ? document.getElementById(id) : null;
-  el?.scrollIntoView?.({ behavior: instant ? "auto" : "smooth", block: "start" });
+  el?.scrollIntoView?.({ behavior: instant ? "auto" : scrollBehavior(), block: "start" });
 }
 
 export function App() {
@@ -75,8 +74,10 @@ export function App() {
   const [connectionState, setConnectionState] = useState<ConnectionState>(() =>
     resolveInitialMockMode() ? "MOCK" : "CONNECTING",
   );
-  const [consoleState, setConsoleState] = useState<ConsoleState>(() => createSnapshotState());
-  const [replayIndex, setReplayIndex] = useState<number>(REPLAY_ENVELOPES.length - 1);
+  // The console starts calm (frame 0, CLEAR, no alerts): the presenter performs the escalation live.
+  const [consoleState, setConsoleState] = useState<ConsoleState>(() => computeReplayStateAtIndex(0));
+  const [replayIndex, setReplayIndex] = useState<number>(0);
+  const [localDecisionIds, setLocalDecisionIds] = useState<ReadonlySet<string>>(() => new Set());
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [replaySpeed, setReplaySpeed] = useState<1 | 2 | 4>(1);
   const [osnmaResult, setOsnmaResult] = useState<OsnmaDemoResult>(initialOsnmaResult);
@@ -213,9 +214,10 @@ export function App() {
           }));
           return;
         } catch {
-          setStatusNotice("Could not send the decision to the backend; applied locally.");
+          setStatusNotice("Backend unreachable: the decision was recorded in this browser only and NOT sent.");
         }
       }
+      setLocalDecisionIds((prev) => new Set(prev).add(alertId));
       const ts = new Date().toISOString();
       setConsoleState((prev) => ({
         ...prev,
@@ -231,7 +233,7 @@ export function App() {
                   decision,
                   operator_id: operatorId,
                   ts,
-                  note: note || "Human operator decision in the internal ISU/CJSU console.",
+                  note: note || null,
                 },
               },
         ),
@@ -314,6 +316,9 @@ export function App() {
     setIsPlaying(false);
     setStatusNotice(null);
     setOfflineK(null);
+    setReplayIndex(0);
+    setConsoleState(computeReplayStateAtIndex(0));
+    setLocalDecisionIds(new Set());
     setIsMockMode((m) => !m);
   };
 
@@ -327,6 +332,9 @@ export function App() {
 
   const sourceIsMock = isMockMode || consoleState.source === "MOCK";
   const live = !isMockMode && connectionState === "CONNECTED";
+  /** Live mode without a connection: whatever is on screen is old — say so and block decisions. */
+  const stale = !isMockMode && connectionState !== "CONNECTED";
+  const liveTitle = sourceIsMock ? "Simulated replay." : stale ? "Waiting for the microphone." : "Live from the microphone.";
 
   return (
     <div className="page">
@@ -448,7 +456,7 @@ export function App() {
         <section id="live" className="section live" aria-label="Live detection">
           <header className="section-intro">
             <span className="kicker">Live detection · internal decision-support console</span>
-            <h2 className="section-title">Live from the microphone.</h2>
+            <h2 className="section-title">{liveTitle}</h2>
             <p className="fine">
               {sourceIsMock
                 ? EN_LABELS.mock_mode
@@ -474,7 +482,11 @@ export function App() {
             />
           ) : null}
 
-          <StatusHero classification={consoleState.classification} isMockMode={isMockMode} />
+          <StatusHero
+            classification={consoleState.classification}
+            isMockMode={isMockMode}
+            staleSince={stale ? consoleState.lastEventTs : null}
+          />
 
           <LiveSpectrum
             frame={spectrum}
@@ -502,7 +514,18 @@ export function App() {
               title="Where it is heard"
               theme={theme}
             />
-            <AlertFeed alerts={consoleState.alerts} track={consoleState.track} onDecision={handleOperatorDecision} />
+            <AlertFeed
+              alerts={consoleState.alerts}
+              track={consoleState.track}
+              onDecision={handleOperatorDecision}
+              localDecisionIds={localDecisionIds}
+              decisionsBlockedReason={stale ? "No live data: decisions are disabled until the backend reconnects." : null}
+              acoustic={{
+                f0Hz: consoleState.classification.features.f0_hz ?? null,
+                harmonics: consoleState.classification.features.harmonic_count,
+                stabilityHz: consoleState.classification.features.f0_stability_hz,
+              }}
+            />
           </div>
 
           <details className="audit">

@@ -29,7 +29,7 @@ export const WEB_BEATS: Beat[] = [
   {
     id: "spinning-the-web",
     kicker: "02 · Spinning the acoustic web",
-    title: "200 solar poles. One listening mesh.",
+    title: "200 illustrative poles. One listening mesh.",
     body: "Each pole listens for the steady harmonic hum of a piston engine. Neighbours link into one web, so every sound is heard by several ears at once.",
     camera: { center: [28.85, 45.17], zoom: 8.2 },
     layers: ["nodes", "corridor"],

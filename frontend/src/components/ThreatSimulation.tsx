@@ -4,6 +4,7 @@ import type { GeoFeature, OfflineGeoBundle } from "../data/geoLoader";
 import { planSimulation, simStateAt, SIM_DURATION_S, SIM_RADIUS_KM, SIM_SPEED_MPS, type SimState } from "../data/threatSim";
 import { buildWebEdges } from "../data/web";
 import { cssVar, isJsdom } from "../hooks";
+import { RECIPIENTS_LINE, T3Escalation } from "./T3Escalation";
 
 interface ThreatSimulationProps {
   nodes: NodeStatus[];
@@ -35,7 +36,7 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
   const [time, setTime] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<1 | 2>(1);
-  const [confirmed, setConfirmed] = useState<boolean>(false);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   const speedRef = useRef<1 | 2>(1);
   speedRef.current = speed;
 
@@ -268,7 +269,7 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
   const seek = (t: number) => {
     timeRef.current = t;
     setTime(t);
-    if (TIER_RANK[simStateAt(plan, t).tier] < TIER_RANK.T2) setConfirmed(false);
+    if (TIER_RANK[simStateAt(plan, t).tier] < TIER_RANK.T2) setConfirmed(null);
   };
   const play = () => {
     if (timeRef.current >= SIM_DURATION_S) seek(0);
@@ -276,7 +277,7 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
   };
   const replay = () => {
     seek(0);
-    setConfirmed(false);
+    setConfirmed(null);
     setPlaying(true);
   };
 
@@ -304,17 +305,22 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
 
         {rank >= TIER_RANK.T2 ? (
           <div className={`sim-toast ${confirmed ? "is-confirmed" : ""}`} role="alert" data-testid="sim-toast">
-            <span className="kicker">{confirmed ? "T3 · Human decision" : "T2 · Internal alert"}</span>
-            <strong>{confirmed ? "T3 Confirmed by Operator" : "MApN Liaison & ISU Dispatch Alerted"}</strong>
+            <span className="sim-toast-tier">{confirmed ? "T3 · Human decision" : "T2 · Internal alert"}</span>
+            <strong>{confirmed ? "Escalated to T3 by the operator" : "MApN Liaison & ISU Dispatch Alerted"}</strong>
             <p>
               {confirmed
-                ? "Operator decision logged with a pseudonymous ID. No public alert is sent by OrbWeaver."
+                ? `Reason: “${confirmed}” · logged with a pseudonymous ID · ${RECIPIENTS_LINE}.`
                 : "Signed trajectory evidence sent to internal command · Awaiting human confirmation (T3)"}
             </p>
             {!confirmed ? (
-              <button type="button" className="btn btn-primary btn-pill" onClick={() => setConfirmed(true)}>
-                Confirm T3
-              </button>
+              <T3Escalation
+                evidence={[
+                  { label: "Poles heard", value: String(state.heard.length) },
+                  { label: "Track (model)", value: `${kmh} km/h · hdg ${Math.round(state.headingDeg)}°` },
+                  { label: "Source", value: "Simulation · illustrative" },
+                ]}
+                onConfirm={(_op, reason) => setConfirmed(reason)}
+              />
             ) : null}
           </div>
         ) : null}
