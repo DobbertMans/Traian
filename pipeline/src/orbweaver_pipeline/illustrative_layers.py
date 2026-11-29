@@ -4,8 +4,9 @@ Produces three lightweight, OPSEC-compliant offline map layers grounded directly
 frozen fixtures (`contracts/fixtures/nodes.json`, `contracts/fixtures/track.json`):
   1. `data/processed/geo/corridor.geojson` — illustrative Isaccea -> Tulcea Danube
      corridor centerline + 3 km acoustic screening buffer (`provenance: "HYPOTHETICAL"`).
-  2. `data/processed/geo/nodes_illustrative.geojson` — 30 illustrative sensor nodes
-     `N01`–`N30` (`position_provenance: "HYPOTHETICAL"`, `N07` marked `is_live_kit: true`).
+  2. `data/processed/geo/nodes_illustrative.geojson` — 200 illustrative sensor poles
+     `N01`–`N200` (`position_provenance: "HYPOTHETICAL"`, `N07` marked `is_live_kit: true`);
+     `N31`–`N200` come from the deterministic `generate_extended_nodes` (D-41).
   3. `data/processed/geo/drone_track_replay.geojson` — synthetic ~50 m/s night pass
      replay track (`provenance: "HYPOTHETICAL"`).
 
@@ -232,6 +233,171 @@ def build_nodes_illustrative_geojson(
     }
     _write_geojson_checked(geojson, output_path)
     return geojson
+
+
+# ─── D-41: deterministic extension of the illustrative network to 200 poles ──────────────────
+# Corridor waypoints (lon, lat, reference place) on the Romanian side, Galați → Jurilovca.
+# Positions are illustrative only (OPSEC, D-10): never real or planned sensor sites.
+EXTENDED_NODE_TOTAL = 200
+EXTENDED_SEGMENTS: tuple[tuple[tuple[float, float, str], ...], ...] = (
+    ((27.965, 45.265, "Brăila"), (28.000, 45.350, "Brăila"), (28.040, 45.430, "Galați"),
+     (28.120, 45.440, "Galați")),
+    ((28.130, 45.245, "Măcin"), (28.175, 45.315, "Garvăn"), (28.205, 45.390, "Grindu"),
+     (28.275, 45.290, "Luncavița"), (28.360, 45.295, "Rachelu"), (28.420, 45.290, "Isaccea")),
+    ((28.230, 45.185, "Greci"), (28.330, 45.150, "Horia"), (28.420, 45.120, "Cerna"),
+     (28.480, 45.180, "Niculițel"), (28.560, 45.140, "Mihail Kogălniceanu"),
+     (28.640, 45.110, "Frecăței")),
+    ((28.800, 45.300, "Ceatal Chilia"), (28.960, 45.315, "Pardina"),
+     (29.120, 45.360, "Chilia Veche"), (29.285, 45.420, "Chilia Veche"),
+     (29.540, 45.400, "Periprava")),
+    ((28.960, 45.190, "Partizani"), (29.110, 45.180, "Maliuc"), (29.250, 45.175, "Gorgova"),
+     (29.390, 45.170, "Crișan"), (29.650, 45.160, "Sulina")),
+    ((28.920, 45.145, "Nufăru"), (29.080, 45.085, "Mahmudia"), (29.160, 45.040, "Murighiol"),
+     (29.350, 44.980, "Dunavățu"), (29.590, 44.900, "Sfântu Gheorghe")),
+    ((28.700, 45.020, "Cataloi"), (28.730, 44.890, "Babadag"), (28.820, 44.880, "Enisala"),
+     (28.850, 44.950, "Sarichioi"), (28.870, 44.775, "Jurilovca"), (29.000, 45.030, "Agighiol")),
+)
+EXTENDED_MIN_SPACING_M = 1_200.0
+EXTENDED_MIN_REPLAY_DISTANCE_M = 4_500.0
+COMPANION_EXTENSION_M = 15_000.0  # D-32: replay continues 15 km along the final heading
+
+
+def _point_in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
+    inside = False
+    for i in range(len(ring)):
+        x1, y1 = ring[i - 1][0], ring[i - 1][1]
+        x2, y2 = ring[i][0], ring[i][1]
+        if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
+def _in_polygons(lon: float, lat: float, geometry: dict[str, Any]) -> bool:
+    polys = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+    for poly in polys:
+        if _point_in_ring(lon, lat, poly[0]) and not any(
+            _point_in_ring(lon, lat, hole) for hole in poly[1:]
+        ):
+            return True
+    return False
+
+
+def replay_guard_path(track_fixture_path: Path) -> list[tuple[float, float]]:
+    """Fixture track + the D-32 companion extension (lat, lon), sampled every 500 m."""
+    pts = [
+        (float(p["lat"]), float(p["lon"]))
+        for p in json.loads(track_fixture_path.read_text(encoding="utf-8"))["points"]
+    ]
+    (lat_a, lon_a), (lat_b, lon_b) = pts[-2], pts[-1]
+    d = haversine_m(lat_a, lon_a, lat_b, lon_b)
+    steps = int(COMPANION_EXTENSION_M // 500)
+    ext = [
+        (lat_b + (lat_b - lat_a) * (k * 500.0) / d, lon_b + (lon_b - lon_a) * (k * 500.0) / d)
+        for k in range(1, steps + 1)
+    ]
+    return pts + ext
+
+
+def generate_extended_nodes(
+    base_nodes: list[dict[str, Any]],
+    landcover_path: Path,
+    basemap_path: Path,
+    track_fixture_path: Path,
+    total: int = EXTENDED_NODE_TOTAL,
+) -> list[dict[str, Any]]:
+    """Deterministically add illustrative poles until `total` (D-41).
+
+    Every new pole is on Romanian land (Natural Earth 1:10M), outside CORINE 2018 WATER and
+    lakes, ≥ 4.5 km from the replay path (so the tier-engine tests see the same companions),
+    and ≥ 1.2 km from every other pole. All are `HYPOTHETICAL`, none is an OSNMA anchor.
+    """
+    water = [
+        f["geometry"]
+        for f in json.loads(landcover_path.read_text(encoding="utf-8"))["features"]
+        if f["properties"].get("mask_class") == "WATER"
+    ]
+    basemap = json.loads(basemap_path.read_text(encoding="utf-8"))["features"]
+    romania = [
+        f["geometry"]
+        for f in basemap
+        if f["properties"].get("layer") == "land" and f["properties"].get("iso_a3") == "ROU"
+    ]
+    lakes = [f["geometry"] for f in basemap if f["properties"].get("layer") == "lake"]
+    guard = replay_guard_path(track_fixture_path)
+
+    nodes = [dict(n) for n in base_nodes]
+    placed = [(float(n["lat"]), float(n["lon"])) for n in nodes]
+    template = next(n for n in base_nodes if not n["is_live_kit"])
+    seed = 0x0B5E_2026
+
+    def rand() -> float:
+        nonlocal seed
+        seed = (seed * 6364136223846793005 + 1442695040888963407) % (1 << 64)
+        return (seed >> 11) / float(1 << 53)
+
+    def ok(lat: float, lon: float) -> bool:
+        if not any(_in_polygons(lon, lat, g) for g in romania):
+            return False
+        if any(_in_polygons(lon, lat, g) for g in water) or any(
+            _in_polygons(lon, lat, g) for g in lakes
+        ):
+            return False
+        if min(haversine_m(lat, lon, a, b) for a, b in guard) < EXTENDED_MIN_REPLAY_DISTANCE_M:
+            return False
+        return all(haversine_m(lat, lon, a, b) >= EXTENDED_MIN_SPACING_M for a, b in placed)
+
+    # Round-robin over segments so every part of the corridor fills evenly.
+    seg_lengths = [
+        sum(
+            haversine_m(s[i][1], s[i][0], s[i + 1][1], s[i + 1][0]) for i in range(len(s) - 1)
+        )
+        for s in EXTENDED_SEGMENTS
+    ]
+    attempts = 0
+    while len(nodes) < total:
+        attempts += 1
+        if attempts > 200_000:
+            raise RuntimeError("could not place illustrative poles; relax constraints")
+        k = attempts % len(EXTENDED_SEGMENTS)
+        seg = EXTENDED_SEGMENTS[k]
+        along = rand() * seg_lengths[k]
+        i = 0
+        while i < len(seg) - 2:
+            step = haversine_m(seg[i][1], seg[i][0], seg[i + 1][1], seg[i + 1][0])
+            if along <= step:
+                break
+            along -= step
+            i += 1
+        (lon1, lat1, name1), (lon2, lat2, name2) = seg[i], seg[i + 1]
+        step = max(1.0, haversine_m(lat1, lon1, lat2, lon2))
+        t = min(1.0, along / step)
+        lat = lat1 + (lat2 - lat1) * t + (rand() - 0.5) * 0.06
+        lon = lon1 + (lon2 - lon1) * t + (rand() - 0.5) * 0.08
+        lat, lon = round(lat, 4), round(lon, 4)
+        if not ok(lat, lon):
+            continue
+        idx = len(nodes) + 1
+        node = dict(template)
+        node.update(
+            node_id=f"N{idx:02d}" if idx < 100 else f"N{idx}",
+            label=f"{name1 if t < 0.5 else name2} – stâlp {idx} (Ilustrativ)",
+            lat=lat,
+            lon=lon,
+            position_provenance="HYPOTHETICAL",
+            is_live_kit=False,
+            link="OK",
+            last_heartbeat=f"2026-11-28T21:{16 + (idx // 60) % 4:02d}:{idx % 60:02d}Z",
+            battery_v=round(12.4 + (idx * 0.13) % 1.0, 1),
+            noise_floor_db=round(-74.0 + (idx * 0.7) % 7.0, 1),
+            gnss="SIMULATED",
+            osnma="NOT_AVAILABLE",
+            tamper=False,
+            provenance="HYPOTHETICAL",
+            ui_label=UI_LABEL_POSITIONS,
+        )
+        nodes.append(node)
+        placed.append((lat, lon))
+    return nodes
 
 
 def build_drone_track_replay_geojson(

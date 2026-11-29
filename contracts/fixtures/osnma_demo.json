@@ -1,6 +1,6 @@
 {
   "status": "VERIFIED",
-  "vector_source": "Galileo OSNMA ICD Test Vector / Galmon Public Archive (offline bundle)",
+  "vector_source": "Synthetic OSNMA SIS ICD v1.1-structured vector (independent Python generator, committed offline); not an official GSC/Galmon capture",
   "svid": 11,
   "gst_wn": 1396,
   "gst_tow": 508500,
@@ -11,7 +11,7 @@
   "protects_against_meaconing": false,
   "anchor_gateway_ids": ["N01", "N04", "N07", "N10", "N13", "N15", "N22", "N26", "N29", "N30"],
   "verified_ts": "2026-11-28T21:15:00Z",
-  "detail": "TESLA key chain and I/NAV MAC verified against committed Galileo OSNMA test vector. Authenticates navigation data and timestamps on anchor gateways; does not stop RF jamming or meaconing/replay.",
-  "provenance": "OBSERVED",
+  "detail": "TESLA key chain and I/NAV MAC verified against the committed synthetic ICD-structured OSNMA vector (D-33). Authenticates navigation data and timestamps on anchor gateways; does not stop RF jamming or meaconing/replay.",
+  "provenance": "HYPOTHETICAL",
   "ui_label": "OSNMA verificat pe date publice Galmon / vectori de test; receptorul nodului nu e în kit"
 }
