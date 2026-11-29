@@ -68,11 +68,11 @@ export function StatusHero({ classification, isMockMode, staleSince = null }: St
         <span className="status-ring" />
       </div>
       <div className="status-main">
-        <span className="kicker">
-          Lab acoustic classification · <span className="status-enum">{stale ? "STALE" : label}</span>
-        </span>
         <h3 className="status-title">{s.title}</h3>
         <p className="status-sub">{s.sub}</p>
+        <p className="status-meta">
+          Lab acoustic classification · <span className="status-enum">{stale ? "STALE" : label}</span>
+        </p>
       </div>
       <dl className="status-readout" data-testid="status-readout">
         <div>

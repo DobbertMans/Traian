@@ -23,8 +23,10 @@ export const ANALYSIS_BAND_HZ: [number, number] = [80, 3500];
 export const F0_SEARCH_HZ: [number, number] = [70, 1200];
 const MAX_MARKED_F0_HZ = 1500;
 const MAX_HARMONIC_MARKERS = 16;
-const PLOT_HEIGHT = 280;
-const WATERFALL_ROWS = 110;
+const PLOT_HEIGHT = 230;
+const WATERFALL_ROWS = 80;
+/** Rows painted before the waterfall stops showing its "fills as frames arrive" hint. */
+const WATERFALL_READY_ROWS = 6;
 const PAD = { left: 40, right: 12, top: 16, bottom: 26 };
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -76,6 +78,7 @@ export function LiveSpectrum({
   const [hoverBin, setHoverBin] = useState<number | null>(null);
   const [draftK, setDraftK] = useState<number | null>(null);
   const [showWaterfall, setShowWaterfall] = useState<boolean>(true);
+  const [waterfallRows, setWaterfallRows] = useState<number>(0);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const binHz = frame.f_max_hz / Math.max(1, frame.magnitudes_db.length);
@@ -250,6 +253,7 @@ export function LiveSpectrum({
       row.data[b * 4 + 3] = 255;
     }
     ctx.putImageData(row, 0, 0);
+    setWaterfallRows((n) => (n < WATERFALL_READY_ROWS ? n + 1 : n));
   }, [frame, showWaterfall, theme]);
 
   useEffect(() => () => {
@@ -282,8 +286,8 @@ export function LiveSpectrum({
     <section className="spectrum" aria-label="Live acoustic spectrum">
       <header className="spectrum-head">
         <div>
-          <span className="kicker">Live FFT spectrum · 0–{frame.f_max_hz.toLocaleString("en-US")} Hz</span>
           <h3 className="panel-title">What pole {frame.node_id} hears</h3>
+          <p className="panel-sub">Live FFT spectrum · 0–{frame.f_max_hz.toLocaleString("en-US")} Hz</p>
           <p className="fine">
             {frame.fft_size}-point FFT · {frame.magnitudes_db.length} bins · {frame.sample_rate_hz} Hz ·
             analysis band {ANALYSIS_BAND_HZ[0]}–{ANALYSIS_BAND_HZ[1]} Hz · f0 search{" "}
@@ -308,6 +312,10 @@ export function LiveSpectrum({
         width={800}
         height={PLOT_HEIGHT}
         className="spectrum-canvas"
+        role="img"
+        aria-label={`Spectrum of pole ${frame.node_id}, 0–${frame.f_max_hz} Hz${
+          typeof f0 === "number" ? `, f0 ≈ ${Math.round(f0)} Hz with ${harmonics.length} comb markers` : ", no stable f0"
+        }`}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           const rel = (e.clientX - rect.left - PAD.left) / Math.max(1, rect.width - PAD.left - PAD.right);
@@ -322,6 +330,9 @@ export function LiveSpectrum({
             className="waterfall-canvas"
             aria-label="Waterfall spectrogram: persistent vertical lines are stable harmonics"
           />
+          {waterfallRows < WATERFALL_READY_ROWS ? (
+            <span className="waterfall-hint">Waterfall fills one row per frame — press Play on the replay</span>
+          ) : null}
         </div>
       ) : null}
 

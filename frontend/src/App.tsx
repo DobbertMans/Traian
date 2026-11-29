@@ -383,9 +383,18 @@ export function App() {
               aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
               title="Light / Dark"
             >
-              {theme === "dark" ? "◑" : "◐"}
+              <svg className="ico" viewBox="0 0 16 16" aria-hidden="true">
+                {theme === "dark" ? (
+                  <path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z" />
+                ) : (
+                  <>
+                    <circle cx="8" cy="8" r="3" />
+                    <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" />
+                  </>
+                )}
+              </svg>
             </button>
-            <button type="button" className="btn btn-primary btn-pill" onClick={openLive}>
+            <button type="button" className="btn btn-primary btn-pill nav-cta" onClick={openLive}>
               Live Demo →
             </button>
           </div>
@@ -402,49 +411,54 @@ export function App() {
       ) : null}
 
       <main>
-        <section id="top" className="hero" aria-label="OrbWeaver">
+        <section id="top" className="hero" aria-labelledby="hero-title">
           <HeroCanvas theme={theme} />
           <div className="hero-copy">
-            <span className="kicker">Acoustic drone detection · Danube border corridor</span>
-            <h1 className="hero-title">
-              <span>Tulcea&apos;s sky.</span>
-              <span className="hero-title-soft">Heard in</span>
-              <span className="hero-title-accent">real time.</span>
+            <h1 id="hero-title" className="hero-title">
+              <span>OrbWeaver.</span>
+              <span className="hero-title-soft">Hear what radar</span>
+              <span className="hero-title-accent">misses.</span>
             </h1>
             <p className="hero-lead">
-              Solar-powered acoustic poles woven along the Danube Delta — detecting low-flying piston
-              drones and streaming signed evidence to internal ISU &amp; MApN command.
+              Solar-powered acoustic poles woven into a passive listening web — detecting low-flying
+              piston drones and streaming signed evidence to internal command.
             </p>
             <div className="hero-actions">
               <button type="button" className="btn btn-primary btn-pill btn-lg" onClick={openLive}>
                 Launch Live Demo →
               </button>
               <button type="button" className="link-btn" onClick={() => goToSection("web")}>
-                Watch How It Works
+                See how the web listens
               </button>
             </div>
           </div>
-          <p className="hero-meta mono">
-            No raw audio leaves the pole · Copernicus DEM 30 m · Internal ISU / MApN support only
+          <p className="hero-meta">
+            <span className="hero-meta-brand">Acoustic border resilience · Passive sensor web</span>
+            <span>No raw audio leaves the pole · Internal command only · Pilot sector: Danube Delta</span>
           </p>
         </section>
 
-        <section id="web" className="section" aria-label="The OrbWeaver web">
+        <section id="web" className="section section-web" aria-labelledby="web-title">
+          <h2 id="web-title" className="sr-only">
+            The OrbWeaver web
+          </h2>
           <WebStory nodes={consoleState.nodes} track={consoleState.track} geoBundle={geoBundle} theme={theme} />
         </section>
 
         <section id="hardware" className="section" aria-label="Hardware">
-          <header className="section-intro">
-            <span className="kicker">Hardware</span>
+          <header className="section-intro section-intro-split">
             <h2 className="section-title">Three parts. Every pole.</h2>
+            <p className="section-lead">
+              The production pole, part by part — and what stands in for each part in the demo kit on
+              stage.
+            </p>
           </header>
           <HardwareStrip />
         </section>
 
         <section id="flight" className="section" aria-label="Flight demo">
-          <header className="section-intro">
-            <span className="kicker">Flight demo</span>
-            <h2 className="section-title">Watch OrbWeaver track a drone.</h2>
+          <header className="section-intro section-intro-split">
+            <h2 className="section-title">Watch the web track a drone.</h2>
             <p className="section-lead">
               Press play: poles hear the pass one by one, the web triangulates, and internal command
               is alerted — a human confirms the last step.
@@ -454,16 +468,15 @@ export function App() {
         </section>
 
         <section id="live" className="section live" aria-label="Live detection">
-          <header className="section-intro">
-            <span className="kicker">Live detection · internal decision-support console</span>
-            <h2 className="section-title">{liveTitle}</h2>
+          <header className="live-head">
+            <h2 className="section-title section-title-console">{liveTitle}</h2>
             <p className="fine">
               {sourceIsMock
                 ? EN_LABELS.mock_mode
                 : consoleState.source === "GROVE"
                   ? EN_LABELS.grove_mic
                   : EN_LABELS.laptop_mic}{" "}
-              · microphone → Rust FFT → lab classifier → map → T0 / T1 / T2 · T3 only by a human operator
+              · internal decision-support console · T3 only by a human operator
             </p>
           </header>
 
@@ -488,32 +501,34 @@ export function App() {
             staleSince={stale ? consoleState.lastEventTs : null}
           />
 
-          <LiveSpectrum
-            frame={spectrum}
-            classification={consoleState.classification}
-            calibrating={consoleState.calibrating}
-            lastEventTs={consoleState.lastEventTs}
-            onCalibrate={handleCalibrate}
-            onChangeK={handleChangeK}
-            theme={theme}
-            sensitivityNote={
-              isLiveBackend
-                ? "Sent to the backend; the Grove A0 pot takes over when turned."
-                : "Offline: the threshold is re-computed locally."
-            }
-          />
-
-          <div className="live-grid">
-            <TulceaMap
-              nodes={consoleState.nodes}
-              track={consoleState.track}
-              highlightedIds={consoleState.highlightedNodeIds}
+          <div className="console-grid">
+            <LiveSpectrum
+              frame={spectrum}
+              classification={consoleState.classification}
+              calibrating={consoleState.calibrating}
               lastEventTs={consoleState.lastEventTs}
-              geoBundle={geoBundle}
-              variant="console"
-              title="Where it is heard"
+              onCalibrate={handleCalibrate}
+              onChangeK={handleChangeK}
               theme={theme}
+              sensitivityNote={
+                isLiveBackend
+                  ? "Sent to the backend; the Grove A0 pot takes over when turned."
+                  : "Offline: the threshold is re-computed locally."
+              }
             />
+            <div className="console-map">
+              <TulceaMap
+                nodes={consoleState.nodes}
+                track={consoleState.track}
+                highlightedIds={consoleState.highlightedNodeIds}
+                lastEventTs={consoleState.lastEventTs}
+                geoBundle={geoBundle}
+                variant="console"
+                title="Where it is heard"
+                theme={theme}
+              />
+              <SecurityFeed events={consoleState.securityEvents} onInject={handleInjectSecurity} variant="quick" />
+            </div>
             <AlertFeed
               alerts={consoleState.alerts}
               track={consoleState.track}
@@ -531,7 +546,6 @@ export function App() {
           <details className="audit">
             <summary>Technical Audit, Security &amp; OSNMA</summary>
             <div className="audit-body">
-              <SecurityFeed events={consoleState.securityEvents} onInject={handleInjectSecurity} variant="quick" />
               <OsnmaCard
                 result={osnmaResult}
                 verifying={osnmaVerifying}
@@ -579,7 +593,8 @@ export function App() {
           </details>
         </section>
 
-        <footer className="footer">
+      </main>
+      <footer className="footer">
           <span className="logo">
             <span className="logo-mark" aria-hidden="true" />
             OrbWeaver
@@ -587,8 +602,7 @@ export function App() {
           <p className="fine" data-testid="footer-caption">
             {FOOTER_CAPTION}
           </p>
-        </footer>
-      </main>
+      </footer>
     </div>
   );
 }

@@ -22,8 +22,8 @@ export function SecurityFeed({ events, onInject, variant }: SecurityFeedProps) {
 
   if (mode === "quick") {
     return (
-      <section className="audit-block" aria-label="Security demo">
-        <h4>Security injection demo</h4>
+      <section className="security-dock" aria-label="Security demo">
+        <h4>Attack the web <span className="fine">· simulated injections</span></h4>
         {onInject ? (
           <div className="quick-actions" role="group" aria-label="Security demo injections">
             {ACTIONS.map((a) => (

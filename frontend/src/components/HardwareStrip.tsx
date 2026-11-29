@@ -53,8 +53,10 @@ export function HardwareStrip() {
     <ul ref={ref} className={`hw-strip ${inView ? "is-in" : ""}`}>
       {CARDS.map((c, i) => (
         <li key={c.id} className="hw-card" style={{ transitionDelay: `${i * 120}ms` }}>
-          <span className="hw-icon">{c.icon}</span>
-          <h3 className="hw-title">{c.title}</h3>
+          <div className="hw-head">
+            <h3 className="hw-title">{c.title}</h3>
+            <span className="hw-icon">{c.icon}</span>
+          </div>
           <p className="hw-body">{c.body}</p>
           <span className="hw-spec mono">{c.spec}</span>
           <span className="hw-demo">
