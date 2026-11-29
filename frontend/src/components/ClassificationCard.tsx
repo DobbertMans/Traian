@@ -13,7 +13,7 @@ export function stabilityLimitHz(f0: number): number {
 }
 
 /**
- * Technical audit view of the classification (inside "Detalii tehnice & Audit"): all six
+ * Technical audit view of the classification (inside the Technical Audit drawer): all six
  * independent physical features at full precision, the model version and the meaning of score.
  */
 export function ClassificationCard({
@@ -28,21 +28,21 @@ export function ClassificationCard({
   );
   const limit = typeof f.f0_hz === "number" ? stabilityLimitHz(f.f0_hz) : null;
   const rows: Array<[string, string]> = [
-    ["Frecvență f0", f.f0_hz !== null && f.f0_hz !== undefined ? `${f.f0_hz.toFixed(1)} Hz` : "—"],
-    ["Armonice detectate", String(f.harmonic_count)],
+    ["f0 frequency", f.f0_hz !== null && f.f0_hz !== undefined ? `${f.f0_hz.toFixed(1)} Hz` : "—"],
+    ["Harmonics detected", String(f.harmonic_count)],
     [
-      "Stabilitate f0 (1,4826·MAD, ~2 s)",
-      `±${f.f0_stability_hz.toFixed(1)} Hz${limit ? ` · prag fizic ${limit.toFixed(1)} Hz` : ""}`,
+      "f0 stability (1.4826·MAD, ~2 s)",
+      `±${f.f0_stability_hz.toFixed(1)} Hz${limit ? ` · physical limit ${limit.toFixed(1)} Hz` : ""}`,
     ],
-    ["Armonicitate", f.harmonicity.toFixed(2)],
-    ["Planeitate spectrală", f.spectral_flatness.toFixed(2)],
-    ["Raport bandă (80–1000 / 1000–4000 Hz)", f.band_ratio.toFixed(2)],
+    ["Harmonicity", f.harmonicity.toFixed(2)],
+    ["Spectral flatness", f.spectral_flatness.toFixed(2)],
+    ["Band ratio (80–1000 / 1000–4000 Hz)", f.band_ratio.toFixed(2)],
   ];
 
   return (
-    <section className="audit-block" aria-label="Clasificare acustică — audit">
-      <h4>Trăsături fizice independente</h4>
-      <dl className="audit-grid" role="list" aria-label="Trăsături fizice independente">
+    <section className="audit-block" aria-label="Acoustic classification audit">
+      <h4>Six independent physical features</h4>
+      <dl className="audit-grid" role="list" aria-label="Independent physical features">
         {rows.map(([k, v]) => (
           <div key={k} role="listitem">
             <dt>{k}</dt>
@@ -51,11 +51,12 @@ export function ClassificationCard({
         ))}
       </dl>
       <p className="fine">
-        Nod <strong>{classification.node_id}</strong> · etichetă <code>{classification.label}</code>{" "}
-        · model <code>{classification.model_version}</code> (lab_only) · pondere netezită a
-        dovezilor pentru eticheta afișată: <strong>{(classification.score * 100).toFixed(0)}%</strong>{" "}
-        — nu este un scor de risc fuzionat · tranziții în ultimele {labelHistory.length}{" "}
-        clasificări: <strong>{transitions}</strong> · {lastEventTs ?? "—"}
+        Pole <strong>{classification.node_id}</strong> · label <code>{classification.label}</code> ·
+        model <code>{classification.model_version}</code> (lab_only: {String(classification.lab_only)}) ·
+        provenance <code>{classification.provenance}</code> · smoothed evidence share for the shown
+        label: <strong>{(classification.score * 100).toFixed(0)}%</strong> — not a fused risk score ·
+        label changes in the last {labelHistory.length} classifications: <strong>{transitions}</strong> ·{" "}
+        {lastEventTs ?? "—"}
       </p>
     </section>
   );

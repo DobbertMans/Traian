@@ -1,6 +1,5 @@
 import type { WsEnvelope } from "../../../contracts/ts";
-import { HONESTY_LABELS } from "../../../contracts/ts";
-import { HonestyBadge } from "./HonestyBadge";
+import { EN_LABELS } from "../labels";
 
 interface ReplayControlsProps {
   envelopes: WsEnvelope[];
@@ -16,12 +15,12 @@ interface ReplayControlsProps {
 }
 
 const BOOKMARKS: { label: string; targetSeq: number }[] = [
-  { label: "Clar (t=2s)", targetSeq: 8 },
-  { label: "Trafic sol", targetSeq: 10 },
-  { label: "Dronă + T1", targetSeq: 16 },
+  { label: "Clear (t=2s)", targetSeq: 8 },
+  { label: "Ground traffic", targetSeq: 10 },
+  { label: "Drone + T1", targetSeq: 16 },
   { label: "Tamper", targetSeq: 17 },
-  { label: "Alertă T2", targetSeq: 19 },
-  { label: "Replay respins", targetSeq: 20 },
+  { label: "T2 alert", targetSeq: 19 },
+  { label: "Replay rejected", targetSeq: 20 },
 ];
 
 export function ReplayControls({
@@ -47,14 +46,14 @@ export function ReplayControls({
   };
 
   return (
-    <section className="card replay-bar" aria-label="Player determinist de reluare offline">
+    <section className="card replay-bar" aria-label="Deterministic offline replay player">
       <div className="card-header" style={{ marginBottom: "0.55rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-          <strong>Reluare deterministă (Isaccea → Tulcea · 90 s)</strong>
-          <HonestyBadge provenance="HYPOTHETICAL" label={HONESTY_LABELS.mock_mode} />
+          <strong>Offline replay (Isaccea → Tulcea · 90 s)</strong>
+          <span className="tag">{EN_LABELS.mock_mode}</span>
         </div>
         <span className="honesty-note" style={{ margin: 0 }}>
-          Cadru {currentIndex + 1}/{total} · <code>{current?.type ?? "—"}</code> (seq{" "}
+          Frame {currentIndex + 1}/{total} · <code>{current?.type ?? "—"}</code> (seq{" "}
           {current?.seq ?? "—"}) · {current?.ts ?? "—"}
         </span>
       </div>
@@ -62,30 +61,30 @@ export function ReplayControls({
       <div className="replay-controls-row">
         <div className="replay-buttons">
           <button type="button" className="btn btn-sm" onClick={onTogglePlay}>
-            {isPlaying ? "Pauză" : "Redă"}
+            {isPlaying ? "Pause" : "Play"}
           </button>
           <button type="button" className="btn btn-sm" onClick={onRestart}>
-            De la t=0
+            Restart
           </button>
           <button
             type="button"
             className="btn btn-sm"
             onClick={onStepBack}
             disabled={currentIndex <= 0}
-            aria-label="Pas înapoi"
+            aria-label="Step back"
           >
-            ◀ Pas
+            ◀ Step
           </button>
           <button
             type="button"
             className="btn btn-sm"
             onClick={onStepForward}
             disabled={currentIndex >= total - 1}
-            aria-label="Pas înainte"
+            aria-label="Step forward"
           >
-            Pas ▶
+            Step ▶
           </button>
-          <div className="speed-group" role="group" aria-label="Viteză redare">
+          <div className="speed-group" role="group" aria-label="Replay speed">
             {([1, 2, 4] as const).map((s) => (
               <button
                 key={s}
@@ -105,12 +104,12 @@ export function ReplayControls({
           max={Math.max(0, total - 1)}
           value={currentIndex}
           onChange={(e) => onSeek(Number(e.target.value))}
-          aria-label="Poziție reluare"
+          aria-label="Replay position"
           className="replay-slider"
         />
       </div>
 
-      <div className="bookmark-row" role="group" aria-label="Repere rapide scenariu">
+      <div className="bookmark-row" role="group" aria-label="Scenario bookmarks">
         {BOOKMARKS.map((bm) => (
           <button
             key={bm.targetSeq}

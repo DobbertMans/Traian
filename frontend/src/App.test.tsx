@@ -1,117 +1,158 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Classification, NodeStatus, SpectrumFrame } from "../../contracts/ts";
+import type { Classification, NodeStatus, SpectrumFrame, Track } from "../../contracts/ts";
 import { HONESTY_LABELS } from "../../contracts/ts";
 import spectrumDroneFixture from "../../contracts/fixtures/spectrum_drone.json";
 import classificationDroneFixture from "../../contracts/fixtures/classification_drone.json";
-import storyContentJson from "../../content/story/story.json";
-import securityContentJson from "../../content/security/security.json";
 import nodesFixture from "../../contracts/fixtures/nodes.json";
-import { App, nodesByZone, rescaleThreshold } from "./App";
+import trackFixture from "../../contracts/fixtures/track.json";
+import { App, rescaleThreshold } from "./App";
 import { LiveSpectrum } from "./components/LiveSpectrum";
 import { StatusHero, STATUS_REFRESH_MS } from "./components/StatusHero";
 import { TulceaMap } from "./components/TulceaMap";
-import { computeReplayStateAtIndex, LABEL_HISTORY_LEN, REPLAY_ENVELOPES } from "./data/replayPlayer";
+import { computeReplayStateAtIndex, REPLAY_ENVELOPES } from "./data/replayPlayer";
 import { loadOfflineGeoBundle } from "./data/geoLoader";
+import { planSimulation, simStateAt, SIM_DURATION_S } from "./data/threatSim";
+import { buildWebEdges, haversineKm, revealOrder } from "./data/web";
+import { FOOTER_CAPTION } from "./labels";
 
+const nodes = nodesFixture as NodeStatus[];
 const region = (name: RegExp) => within(screen.getByRole("region", { name }));
+
+/** Visible stage text: everything except the collapsed Technical Audit drawer. */
+function stageText(): string {
+  const clone = document.body.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll("details").forEach((d) => d.remove());
+  return clone.textContent ?? "";
+}
+
+const FORBIDDEN = [
+  /nanosecond\s+sync\s+is\s+required/i,
+  /osnma\s+(protects|stops|prevents)\s+(against\s+)?(jamming|spoofing)/i,
+  /cars\s+have\s+no\s+harmonics/i,
+  /kin[eé]is\s+carries\s+alerts/i,
+  /sky\s+fortress\s+uses\s+phones/i,
+  /recogni[sz](es|ing)\s+shahed\s+drones/i,
+  /integrates\s+ro-?alert/i,
+];
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("OrbWeaver editorial single page — console, map, spectrum & honesty guardrails", () => {
-  it("keeps every Annex B7 honesty label and zero RO-ALERT triggers", () => {
+describe("OrbWeaver English stage site", () => {
+  it("is dark-first, English, honest and free of forbidden claims or RO-ALERT triggers", () => {
+    document.documentElement.dataset.theme = "";
+    window.localStorage?.removeItem?.("orbweaver-theme");
     render(<App />);
-    expect(screen.getByText(/Consolă internă suport decizional ISU/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/MOD SIMULARE – fără hardware/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Poziții ilustrative/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(new RegExp(HONESTY_LABELS.classifier, "i")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Rază estimată; nivel sursă presupus 110 dB @ 1 m/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/proxy de linie de vedere/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Copernicus DEM GLO-30 \(30 m nativ\)/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/CORINE Land Cover 2018 \(100 m, MMU 25 ha\)/i).length).toBeGreaterThan(0);
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(screen.getByText("Tulcea's sky.")).toBeInTheDocument();
+    expect(screen.getByTestId("footer-caption")).toHaveTextContent(FOOTER_CAPTION);
     expect(screen.queryByRole("button", { name: /RO-ALERT/i })).not.toBeInTheDocument();
+    const text = stageText();
+    expect(text).not.toMatch(/HYPOTHETICAL/);
+    for (const pattern of FORBIDDEN) expect(text).not.toMatch(pattern);
+    expect(text).not.toMatch(/€|TCO/);
+    expect(text).toMatch(/no raw audio/i);
   });
 
-  it("has a one-row nav (4 links, theme toggle, LIVE/OFFLINE, primary pill) and all sections", () => {
+  it("has a single-row header with four links, LIVE/OFFLINE pill, theme toggle and CTA", () => {
     render(<App />);
-    const nav = screen.getByRole("navigation", { name: /Secțiuni pagină/i });
-    const links = within(nav).getAllByRole("button");
-    expect(links.map((b) => b.textContent)).toEqual(["Poveste", "Hartă", "Securitate", "Demo Live"]);
-    for (const name of [/Poveste și date EO/i, /Harta rețelei/i, /Securitate și OSNMA/i, /Consolă live/i]) {
-      expect(screen.getByRole("region", { name })).toBeInTheDocument();
-    }
-    expect(screen.getByRole("button", { name: /Deschide Demo Live →/ })).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: /Page sections/i });
+    expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "The Web",
+      "Hardware",
+      "Flight Demo",
+      "Live Detection",
+    ]);
     expect(screen.getByTestId("mode-indicator")).toHaveTextContent("OFFLINE");
-
-    fireEvent.click(within(nav).getByRole("button", { name: "Demo Live" }));
-    expect(within(nav).getByRole("button", { name: "Demo Live" })).toHaveAttribute("aria-current", "true");
-
+    expect(screen.getByRole("button", { name: "Live Demo →" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Launch Live Demo →" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Watch How It Works" })).toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole("button", { name: "Live Detection" }));
+    expect(within(nav).getByRole("button", { name: "Live Detection" })).toHaveAttribute("aria-current", "true");
     const before = document.documentElement.dataset.theme;
-    fireEvent.click(screen.getByRole("button", { name: /Temă (întunecată|luminoasă)/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Switch to (light|dark) theme/ }));
     expect(document.documentElement.dataset.theme).not.toBe(before);
   });
 
-  it("shows the hero and the four big-number moments", () => {
+  it("reveals the spider-web progressively: dark border first, then 200 poles and mesh", () => {
     render(<App />);
-    expect(screen.getByText("Cerul Tulcei.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Deschide Consola Live →/ })).toBeInTheDocument();
-    expect(screen.getByText(/Fără audio brut · Copernicus DEM 30 m/i)).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /^200 — stâlpi acustici/ })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /^~€215 — estimat per nod/ })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /^≤ 1 ms — ajunge pentru localizare/ })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: /^0 — declanșări automate RO-ALERT/ })).toBeInTheDocument();
-    expect(screen.getAllByText(/~€493/).length).toBeGreaterThan(0);
+    const web = region(/The OrbWeaver web/i);
+    expect(web.getAllByRole("article")).toHaveLength(4);
+    expect(screen.getByTestId("revealed-count")).toHaveTextContent("0 poles lit");
+    expect(web.queryByTestId("svg-web")).not.toBeInTheDocument();
+    fireEvent.click(web.getByRole("button", { name: /Beat 2:/ }));
+    expect(screen.getByTestId("revealed-count")).toHaveTextContent("200 poles lit");
+    expect(web.getByTestId("svg-web").querySelectorAll("line").length).toBeGreaterThan(150);
+    fireEvent.click(web.getByRole("button", { name: /Beat 4:/ }));
+    expect(screen.getByTestId("web-beat-counter")).toHaveTextContent("4 / 4");
   });
 
-  it("honestly shows missing/nodata EO coverage without fabricating rasters", () => {
-    const bundle = loadOfflineGeoBundle();
-    render(
-      <TulceaMap
-        nodes={nodesFixture as NodeStatus[]}
-        track={null}
-        variant="full"
-        geoBundle={{ ...bundle, hillshade: null, landcover: null, losScreen: null }}
-      />,
-    );
-    expect(screen.getByText(/Acoperire EO nefabricată/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Straturi" }));
-    expect(screen.getByRole("button", { name: /DEM Hillshade 30 m/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Proxy linie de vedere/i })).toBeInTheDocument();
+  it("builds the OrbWeaver mesh in memory and lights poles outward from the live kit", () => {
+    const edges = buildWebEdges(nodes);
+    expect(edges.length).toBeGreaterThan(200);
+    for (const [i, j] of edges) {
+      expect(haversineKm(nodes[i].lat, nodes[i].lon, nodes[j].lat, nodes[j].lon)).toBeLessThanOrEqual(8);
+    }
+    expect(revealOrder(nodes)[0]).toBe("N07");
   });
 
-  it("requires explicit human operator confirmation to promote T2 to T3", () => {
+  it("shows a three-card hardware strip with no pricing", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Confirmă T3/i }));
-    expect(screen.getByText(/T3 · ALT-20261128-0003 \(CONFIRMED\)/i)).toBeInTheDocument();
+    const hw = region(/^Hardware$/);
+    for (const title of ["Acoustic MEMS Microphone", "Solar Panel & Autonomous Power", "Galileo GNSS & Edge Compute"]) {
+      expect(hw.getByText(title)).toBeInTheDocument();
+    }
+    expect(hw.getAllByText(/≤ 1 ms/).length).toBeGreaterThan(0);
+    expect(hw.queryByText(/€|\$|price|budget/i)).not.toBeInTheDocument();
   });
 
-  it("drives the VITE_MOCK=1 replay across CLEAR, GROUND_TRAFFIC, DRONE and T2 on the calm status", () => {
+  it("threat simulation escalates T0 → T1 → T2 deterministically", () => {
+    const plan = planSimulation(trackFixture as Track, nodes);
+    expect(plan.order.length).toBeGreaterThanOrEqual(3);
+    const rank = { NONE: 0, T0: 1, T1: 2, T2: 3 } as const;
+    const tiers = [0, 0.25, 0.5, 0.75, 1].map((f) => simStateAt(plan, f * SIM_DURATION_S).tier);
+    for (let i = 1; i < tiers.length; i += 1) expect(rank[tiers[i]]).toBeGreaterThanOrEqual(rank[tiers[i - 1]]);
+    expect(simStateAt(plan, SIM_DURATION_S).tier).toBe("T2");
+    expect(simStateAt(plan, 0).heard).toHaveLength(0);
+  });
+
+  it("flight demo: play controls, alert card and an interactive Confirm T3", () => {
+    render(<App />);
+    const flight = region(/Flight demo/i);
+    expect(flight.getByRole("button", { name: /Play Threat Simulation/ })).toBeInTheDocument();
+    expect(flight.getByRole("button", { name: /Replay/ })).toBeInTheDocument();
+    expect(flight.getByRole("button", { name: "2×" })).toBeInTheDocument();
+    expect(flight.queryByText("MApN Liaison & ISU Dispatch Alerted")).not.toBeInTheDocument();
+    fireEvent.change(flight.getByRole("slider", { name: /Simulation timeline/ }), {
+      target: { value: String(SIM_DURATION_S) },
+    });
+    const hud = within(screen.getByTestId("sim-hud"));
+    expect(hud.getByText("Acoustic Signature Detected")).toBeInTheDocument();
+    expect(hud.getByText("Multi-Node TDoA Correlated")).toBeInTheDocument();
+    expect(hud.getByText("Trajectory Locked")).toBeInTheDocument();
+    const toast = within(screen.getByTestId("sim-toast"));
+    expect(toast.getByText("MApN Liaison & ISU Dispatch Alerted")).toBeInTheDocument();
+    expect(toast.getByText(/Awaiting human confirmation \(T3\)/)).toBeInTheDocument();
+    fireEvent.click(toast.getByRole("button", { name: "Confirm T3" }));
+    expect(screen.getByText("T3 Confirmed by Operator")).toBeInTheDocument();
+  });
+
+  it("live detection: calm English status driven by the offline replay, operator-only T3", () => {
     expect(REPLAY_ENVELOPES.length).toBeGreaterThanOrEqual(15);
-    expect(computeReplayStateAtIndex(7).classification.label).toBe("CLEAR");
-    const traffic = computeReplayStateAtIndex(9);
-    expect(traffic.classification.label).toBe("GROUND_TRAFFIC");
-    expect(traffic.classification.features.f0_hz).toBe(124);
-    const t2 = computeReplayStateAtIndex(18);
-    expect(t2.classification.label).toBe("DRONE");
-    expect(t2.track?.track_id).toBe("TRK-20261128-01");
-    expect(t2.alerts.some((a) => a.tier === "T2")).toBe(true);
-    expect(t2.labelHistory.length).toBeLessThanOrEqual(LABEL_HISTORY_LEN);
-
+    expect(computeReplayStateAtIndex(9).classification.features.f0_hz).toBe(124);
     render(<App />);
     const status = () => within(screen.getByTestId("status-hero"));
-    fireEvent.click(screen.getByRole("button", { name: /Clar \(t=2s\)/i }));
-    expect(status().getByText("CLEAR")).toBeInTheDocument();
-    expect(status().getByText("Cer liniștit")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Trafic sol/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Clear \(t=2s\)/ }));
+    expect(status().getByText("Clear sky")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ground traffic" }));
     expect(status().getByText("GROUND_TRAFFIC")).toBeInTheDocument();
     expect(status().getByText("124 Hz")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Alertă T2/i }));
-    expect(status().getByText("Dronă detectată")).toBeInTheDocument();
-    expect(screen.getByText(/T2 · ALT-20261128-0003 \(OPEN\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "T2 alert" }));
+    expect(status().getByText("Drone detected")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Confirm T3 \(Operator\)/ }));
+    expect(screen.getByText(/T3 · ALT-20261128-0003 \(CONFIRMED\)/)).toBeInTheDocument();
   });
 
   it("throttles the physical readout to ~1 Hz but shows a new label immediately", () => {
@@ -133,101 +174,77 @@ describe("OrbWeaver editorial single page — console, map, spectrum & honesty g
     expect(readout()).toHaveTextContent("117 Hz");
     rerender(<StatusHero classification={withF0(140, "GROUND_TRAFFIC")} isMockMode={false} />);
     expect(readout()).toHaveTextContent("140 Hz");
-    expect(screen.getByText("Trafic sol")).toBeInTheDocument();
+    expect(screen.getByText("Ground traffic")).toBeInTheDocument();
   });
 
-  it("LiveSpectrum keeps the clip badge, source label, 0–4 kHz band and a waterfall toggle", () => {
+  it("LiveSpectrum is English with clip badge, 0–4,000 Hz, k slider, calibrate and waterfall", () => {
     const base = spectrumDroneFixture as SpectrumFrame;
-    const { rerender } = render(
-      <LiveSpectrum frame={{ ...base, source: "GROVE", provenance: "OBSERVED", clipped: true }} onCalibrate={() => {}} />,
-    );
-    expect(screen.getByTestId("adc-clip-badge")).toHaveTextContent(/ATENȚIE: saturație ADC \(clipping\)/i);
-    expect(screen.getByText(new RegExp(HONESTY_LABELS.grove_mic.replace(/[()]/g, "\\$&"), "i"))).toBeInTheDocument();
-    rerender(<LiveSpectrum frame={{ ...base, source: "MIC", provenance: "OBSERVED", clipped: false }} onCalibrate={() => {}} />);
-    expect(screen.getByTestId("adc-clip-badge")).toHaveTextContent(/Semnal nesaturat/i);
-    expect(screen.getByText(/microfonul laptopului \(prototip\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/0–4000 Hz/)).toBeInTheDocument();
-    expect(screen.getByText(/bandă analiză 80–3500 Hz/)).toBeInTheDocument();
-    const toggle = screen.getByRole("button", { name: "Waterfall ON" });
-    fireEvent.click(toggle);
-    expect(screen.getByRole("button", { name: "Waterfall OFF" })).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("sensitivity slider (k·MAD) and offline threshold preview", () => {
-    const frame = spectrumDroneFixture as SpectrumFrame;
     const seen: number[] = [];
-    render(<LiveSpectrum frame={frame} onChangeK={(k) => seen.push(k)} onCalibrate={() => {}} />);
-    const slider = screen.getByRole("slider", { name: /Sensibilitate detecție k/i });
+    const { rerender } = render(
+      <LiveSpectrum frame={{ ...base, source: "GROVE", clipped: true }} onCalibrate={() => {}} onChangeK={(k) => seen.push(k)} />,
+    );
+    expect(screen.getByTestId("adc-clip-badge")).toHaveTextContent("WARNING: ADC clipping");
+    expect(screen.getByText(/Low-cost analog mic \(LM358\)/)).toBeInTheDocument();
+    rerender(
+      <LiveSpectrum frame={{ ...base, source: "MIC", clipped: false }} onCalibrate={() => {}} onChangeK={(k) => seen.push(k)} />,
+    );
+    expect(screen.getByTestId("adc-clip-badge")).toHaveTextContent("Signal not clipped");
+    expect(screen.getByText(/laptop microphone \(prototype\)/)).toBeInTheDocument();
+    expect(screen.getByText(/0–4,000 Hz/)).toBeInTheDocument();
+    expect(screen.getByText(/analysis band 80–3500 Hz/)).toBeInTheDocument();
+    const slider = screen.getByRole("slider", { name: /Detection sensitivity k/ });
     expect(slider).toHaveAttribute("min", "1.5");
     expect(slider).toHaveAttribute("max", "8");
     fireEvent.change(slider, { target: { value: "5.5" } });
     expect(seen).toEqual([5.5]);
-    expect(screen.getByRole("button", { name: /Calibrează podea/i })).toBeInTheDocument();
-
-    const scaled = rescaleThreshold(frame, 6.0);
-    const b = 40;
-    const mad = (frame.threshold_db[b] - frame.noise_floor_db[b]) / frame.k;
-    expect(scaled.threshold_db[b]).toBeCloseTo(frame.noise_floor_db[b] + 6 * mad, 6);
+    expect(screen.getByRole("button", { name: "Calibrate Floor" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Waterfall ON" }));
+    expect(screen.getByRole("button", { name: "Waterfall OFF" })).toHaveAttribute("aria-pressed", "false");
+    const scaled = rescaleThreshold(base, 6);
+    const mad = (base.threshold_db[40] - base.noise_floor_db[40]) / base.k;
+    expect(scaled.threshold_db[40]).toBeCloseTo(base.noise_floor_db[40] + 6 * mad, 6);
   });
 
-  it("security demo: four compact actions in the console, audit log behind 'Detalii tehnice & Audit'", () => {
+  it("keeps security, OSNMA, audit and the Romanian Annex B7 labels in one collapsed drawer", () => {
     render(<App />);
-    const demo = region(/Consolă live/i);
-    for (const label of ["Sabotaj", "Zonă mută", "Mesaj fals", "Replay"]) {
-      expect(demo.getByRole("button", { name: label })).toBeInTheDocument();
+    const drawer = screen.getByText("Technical Audit, Security & OSNMA").closest("details") as HTMLElement;
+    expect(drawer).not.toHaveAttribute("open");
+    const d = within(drawer);
+    for (const label of ["Tamper", "Mute Zone", "Forged Msg", "Replay"]) {
+      expect(d.getByRole("button", { name: label })).toBeInTheDocument();
     }
-    fireEvent.click(demo.getByRole("button", { name: "Mesaj fals" }));
-    expect(demo.getAllByText(/HMAC-SHA256 \(8 octeți\) invalid/i).length).toBeGreaterThan(0);
-    fireEvent.click(demo.getByRole("button", { name: "Zonă mută" }));
-    expect(demo.getAllByText(/«zonă mută»/i).length).toBeGreaterThan(0);
-    expect(demo.getByText("Detalii tehnice & Audit")).toBeInTheDocument();
-    expect(demo.getByRole("list", { name: /Trăsături fizice independente/i })).toBeInTheDocument();
-    expect(region(/Securitate și OSNMA/i).queryByRole("button", { name: "Mesaj fals" })).not.toBeInTheDocument();
-  });
-
-  it("scrollytelling chapters and the security/OSNMA section keep their honesty", () => {
-    render(<App />);
-    const story = region(/Poveste și date EO/i);
-    expect(screen.getByTestId("scrolly-counter-story")).toHaveTextContent(`Capitol 1 / ${storyContentJson.steps.length}`);
-    fireEvent.click(story.getByRole("button", { name: /Următorul →/i }));
-    expect(screen.getByTestId("scrolly-counter-story")).toHaveTextContent(`Capitol 2 / ${storyContentJson.steps.length}`);
-    expect(story.getByRole("progressbar", { name: /Progres capitole/i })).toHaveAttribute("aria-valuenow", "2");
-    const droneIdx = storyContentJson.steps.findIndex((s) => s.animation === "replay_drone_pass");
-    if (droneIdx >= 0) {
-      fireEvent.click(story.getByRole("button", { name: new RegExp(`Capitol ${droneIdx + 1}:`) }));
-      expect(screen.getByTestId("animated-drone-marker")).toBeInTheDocument();
-    }
-
-    const security = region(/Securitate și OSNMA/i);
-    expect(security.getAllByText(/OSNMA verificat offline pe vector sintetic structurat ICD/i).length).toBeGreaterThan(0);
-    expect(security.getAllByText(new RegExp(securityContentJson.steps[0].title.slice(0, 24))).length).toBeGreaterThan(0);
+    fireEvent.click(d.getByRole("button", { name: "Forged Msg" }));
+    expect(d.getAllByText(/invalid HMAC-SHA256/).length).toBeGreaterThan(0);
+    expect(d.getByRole("button", { name: /Verify OSNMA/ })).toBeInTheDocument();
     expect(screen.getByTestId("osnma-status")).toHaveTextContent("VERIFIED");
-    expect(screen.getByTestId("osnma-no-jamming")).toHaveTextContent("NU");
-    expect(screen.getByTestId("osnma-no-meaconing")).toHaveTextContent("NU");
+    expect(screen.getByTestId("osnma-no-jamming")).toHaveTextContent("NO");
+    expect(screen.getByTestId("osnma-no-meaconing")).toHaveTextContent("NO");
+    expect(d.getByRole("list", { name: /Independent physical features/ })).toBeInTheDocument();
+    expect(d.getByText(new RegExp(HONESTY_LABELS.classifier))).toBeInTheDocument();
+    expect(d.getAllByText(/Estimated range/).length).toBeGreaterThan(0);
+    // Nothing comes after the live section except the footer.
+    expect(document.querySelector("#live")?.nextElementSibling?.tagName).toBe("FOOTER");
   });
 
-  it("loads the offline EO bundle and the regional basemap", () => {
+  it("map: honest nodata banner, 200 illustrative poles, layers panel in English", () => {
     const bundle = loadOfflineGeoBundle();
-    expect(bundle.hillshade?.coordinates).toHaveLength(4);
-    expect(bundle.objectives.features.length).toBeGreaterThanOrEqual(50);
-    const rivers = bundle.basemap?.features.filter((f) => f.properties.layer === "river").map((f) => f.properties.name_ro);
-    expect(rivers).toEqual(expect.arrayContaining(["Dunărea", "Brațul Sulina", "Brațul Chilia"]));
-  });
-
-  it("renders 200 HYPOTHETICAL poles with N07 as the only live kit", () => {
-    const nodes = nodesFixture as NodeStatus[];
+    const { unmount } = render(
+      <TulceaMap nodes={nodes} track={null} variant="full" geoBundle={{ ...bundle, hillshade: null, landcover: null, losScreen: null }} />,
+    );
+    expect(screen.getByText(/Unfabricated EO coverage/)).toBeInTheDocument();
+    unmount();
     expect(nodes).toHaveLength(200);
     expect(nodes.every((n) => n.position_provenance === "HYPOTHETICAL")).toBe(true);
     expect(nodes.filter((n) => n.is_live_kit).map((n) => n.node_id)).toEqual(["N07"]);
-    expect(nodesByZone(nodes).reduce((a, b) => a + b.value, 0)).toBe(200);
-
-    render(<TulceaMap nodes={nodes} track={null} variant="full" geoBundle={loadOfflineGeoBundle()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Straturi" }));
-    expect(screen.getByRole("button", { name: "Noduri (200)" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Rază ~2.5 km/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Regiune/ }));
-    expect(screen.getByText(/Gateway ancoră OSNMA \(10\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Fără acoperire EEA la nord de Dunăre/)).toBeInTheDocument();
+    render(<TulceaMap nodes={nodes} track={null} variant="full" geoBundle={bundle} />);
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    expect(screen.getByRole("button", { name: "Poles (200)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /DEM Hillshade 30 m/ })).toBeInTheDocument();
+    expect(screen.getByText(/OSNMA anchor gateway \(10\)/)).toBeInTheDocument();
     expect(screen.getByText("N07 · LIVE")).toBeInTheDocument();
+    const rivers = bundle.basemap?.features
+      .filter((f) => f.properties.layer === "river")
+      .map((f) => f.properties.name_ro);
+    expect(rivers).toEqual(expect.arrayContaining(["Dunărea", "Brațul Sulina", "Brațul Chilia"]));
   });
 });

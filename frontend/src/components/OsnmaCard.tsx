@@ -1,6 +1,5 @@
 import type { OsnmaDemoResult } from "../../../contracts/ts";
-import { HONESTY_LABELS } from "../../../contracts/ts";
-import { HonestyBadge } from "./HonestyBadge";
+import { EN_LABELS } from "../labels";
 
 interface OsnmaCardProps {
   result: OsnmaDemoResult;
@@ -18,17 +17,17 @@ export function OsnmaCard({ result, verifying, isLiveBackend, onVerify }: OsnmaC
         : "osnma-status-sim";
 
   return (
-    <section className="card osnma-card" aria-label="Verificare Galileo OSNMA">
+    <section className="card osnma-card" aria-label="Galileo OSNMA verification">
       <div className="card-header">
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-            <h3 style={{ margin: 0 }}>Galileo OSNMA — Gateway-uri Ancoră</h3>
+            <h3 style={{ margin: 0 }}>Galileo OSNMA — anchor gateways</h3>
             <span className={`osnma-status-pill ${statusClass}`} data-testid="osnma-status">
               {result.status}
             </span>
           </div>
           <p className="honesty-note" style={{ margin: "0.25rem 0 0" }}>
-            Sursă vector: <strong>{result.vector_source}</strong>
+            Vector source: <strong>{result.vector_source}</strong>
           </p>
         </div>
         <button
@@ -38,59 +37,56 @@ export function OsnmaCard({ result, verifying, isLiveBackend, onVerify }: OsnmaC
           onClick={onVerify}
         >
           {verifying
-            ? "Verificare..."
+            ? "Verifying…"
             : isLiveBackend
-              ? "Reverifică OSNMA (Backend)"
-              : "Verifică Vector Offline"}
+              ? "Verify OSNMA (backend)"
+              : "Verify OSNMA (offline vector)"}
         </button>
       </div>
 
-      <div style={{ marginTop: "0.55rem" }}>
-        <HonestyBadge
-          provenance={result.provenance}
-          label={result.ui_label ?? HONESTY_LABELS.osnma}
-        />
-      </div>
+      <p className="fine">
+        {EN_LABELS.osnma} · <span className="mono">[{result.provenance}]</span>
+      </p>
 
       <div className="metrics-grid" style={{ marginTop: "0.65rem" }}>
         <div className="metric-box">
-          <span className="metric-label">Satelit Galileo (SVID)</span>
+          <span className="metric-label">Galileo satellite (SVID)</span>
           <strong className="metric-value">E{String(result.svid).padStart(2, "0")}</strong>
         </div>
         <div className="metric-box">
-          <span className="metric-label">Timp Galileo (GST WN / TOW)</span>
+          <span className="metric-label">Galileo time (GST WN / TOW)</span>
           <strong className="metric-value">
             {result.gst_wn} / {result.gst_tow} s
           </strong>
         </div>
         <div className="metric-box">
-          <span className="metric-label">Cheie publică verificată</span>
+          <span className="metric-label">Verified public key</span>
           <strong className="metric-value" style={{ fontSize: "0.82rem" }}>
             {result.verified_key_id}
           </strong>
         </div>
         <div className="metric-box">
-          <span className="metric-label">Gateway-uri ancoră ({result.anchor_gateway_ids.length})</span>
+          <span className="metric-label">Anchor gateways ({result.anchor_gateway_ids.length})</span>
           <strong className="metric-value">{result.anchor_gateway_ids.join(" · ")}</strong>
         </div>
       </div>
 
-      <div className="osnma-boundary-grid" aria-label="Limitele oneste Galileo OSNMA">
+      <div className="osnma-boundary-grid" aria-label="Honest Galileo OSNMA limits">
         <div className="osnma-check osnma-check-yes">
-          <span>Date navigație autentificate</span>
-          <strong>{result.nav_data_authenticated ? "DA" : "NU"}</strong>
+          <span>Navigation data authenticated</span>
+          <strong>{result.nav_data_authenticated ? "YES" : "NO"}</strong>
         </div>
         <div className="osnma-check osnma-check-yes">
-          <span>Marcaje de timp autentificate</span>
-          <strong>{result.timestamps_authenticated ? "DA" : "NU"}</strong>
+          <span>Timestamps authenticated</span>
+          <strong>{result.timestamps_authenticated ? "YES" : "NO"}</strong>
         </div>
         <div className="osnma-check osnma-check-no" data-testid="osnma-no-jamming">
-          <span>Oprește bruiajul RF (jamming)</span>
-          <strong>{result.protects_against_jamming ? "DA" : "NU"}</strong>
+          <span>Stops RF jamming</span>
+          <strong>{result.protects_against_jamming ? "YES" : "NO"}</strong>
         </div>
         <div className="osnma-check osnma-check-no" data-testid="osnma-no-meaconing">
-          <span>Oprește reluarea (meaconing)</span>
-          <strong>{result.protects_against_meaconing ? "DA" : "NU"}</strong>
+          <span>Stops meaconing / replay</span>
+          <strong>{result.protects_against_meaconing ? "YES" : "NO"}</strong>
         </div>
       </div>
 

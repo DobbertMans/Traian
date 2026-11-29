@@ -222,25 +222,25 @@ export function buildMockSecurityEnvelope(
     TAMPER: {
       eventKind: "TAMPER",
       detail:
-        "Injecție demo: șoc accelerometru LIS3DHTR (|Δa| > 350 mg față de bază) sau flag de carcasă din firmware.",
+        "Demo injection: LIS3DHTR accelerometer jolt (|Δa| > 350 mg from baseline) or firmware enclosure flag.",
       uiLabel: HONESTY_LABELS.mock_mode,
     },
     ZONE_MUTE: {
       eventKind: "ZONE_MUTE",
       detail:
-        "Injecție demo: niciun cadru valid ≥ 2 s — «zonă mută» (USB deconectat / bruiaj RF).",
+        "Demo injection: no valid frame for ≥ 2 s — mute zone (USB unplugged / RF jamming).",
       uiLabel: HONESTY_LABELS.transport,
     },
     FORGED_MESSAGE: {
       eventKind: "SIGNATURE_INVALID",
       detail:
-        "Injecție demo: mesaj falsificat respins — HMAC-SHA256 (8 octeți) invalid.",
+        "Demo injection: forged message rejected — invalid HMAC-SHA256 (8-byte tag).",
       uiLabel: HONESTY_LABELS.transport,
     },
     REPLAY: {
       eventKind: "REPLAY_REJECTED",
       detail:
-        "Injecție demo: pachet reluat respins — frame_counter inferior ultimului contor acceptat.",
+        "Demo injection: replayed packet rejected — frame_counter not above the last accepted value.",
       uiLabel: HONESTY_LABELS.transport,
     },
   };
