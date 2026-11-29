@@ -203,7 +203,7 @@ def test_committed_nodes_illustrative_matches_fixture_and_opsec() -> None:
     assert data["properties"]["position_provenance"] == "HYPOTHETICAL"
     assert data["properties"]["provenance"] == "HYPOTHETICAL"
     assert len(data["features"]) == len(fixture_nodes)
-    assert len(fixture_nodes) == 200
+    assert len(fixture_nodes) == 392
     assert [n["node_id"] for n in fixture_nodes[:12]] == [f"N{i:02d}" for i in range(1, 13)]
 
     by_id = {f["properties"]["node_id"]: f for f in data["features"]}
@@ -307,10 +307,12 @@ def test_polygonize_mask_preserves_exterior_and_hole() -> None:
     assert len(polys[0]["geometry"]["coordinates"]) == 2  # exterior + 1 hole
 
 
-def test_extended_200_poles_are_deterministic_opsec_and_clear_of_the_replay_path() -> None:
-    """D-41: N31–N200 regenerate byte-identically and keep the tier-engine tests unchanged."""
+def test_extended_392_poles_are_deterministic_opsec_and_gap_free_on_border() -> None:
+    """D-41 / D-47: N31–N392 regenerate byte-identically, keep replay clear, and seal border gaps."""
     from orbweaver_pipeline.illustrative_layers import (
+        BARRIER_CHAINS,
         EXTENDED_MIN_REPLAY_DISTANCE_M,
+        EXTENDED_NODE_TOTAL,
         generate_extended_nodes,
         replay_guard_path,
     )
@@ -325,8 +327,8 @@ def test_extended_200_poles_are_deterministic_opsec_and_clear_of_the_replay_path
     )
     assert regenerated == fixture_nodes
     assert [n["node_id"] for n in fixture_nodes[:3]] == ["N01", "N02", "N03"]
-    assert fixture_nodes[-1]["node_id"] == "N200"
-    assert len({n["node_id"] for n in fixture_nodes}) == 200
+    assert fixture_nodes[-1]["node_id"] == f"N{EXTENDED_NODE_TOTAL}"
+    assert len({n["node_id"] for n in fixture_nodes}) == EXTENDED_NODE_TOTAL
     guard = replay_guard_path(FIXTURES_DIR / "track.json")
     for n in fixture_nodes[30:]:
         assert n["position_provenance"] == "HYPOTHETICAL"
@@ -335,3 +337,18 @@ def test_extended_200_poles_are_deterministic_opsec_and_clear_of_the_replay_path
         assert n["osnma"] == "NOT_AVAILABLE" and not n["is_live_kit"]
         d = min(haversine_m(n["lat"], n["lon"], a, b) for a, b in guard)
         assert d >= EXTENDED_MIN_REPLAY_DISTANCE_M, n["node_id"]
+
+    # Every 500 m sample along the Danube northern border, Black Sea coast, and Delta arms
+    # must lie within the 2.5 km modeled acoustic detection radius of at least one pole.
+    pts = [(n["lat"], n["lon"]) for n in fixture_nodes]
+    for chain in BARRIER_CHAINS[:6]:
+        for i in range(len(chain) - 1):
+            lon1, lat1 = chain[i]
+            lon2, lat2 = chain[i + 1]
+            steps = max(1, int(haversine_m(lat1, lon1, lat2, lon2) / 500.0))
+            for s in range(steps):
+                t = s / steps
+                la = lat1 + (lat2 - lat1) * t
+                lo = lon1 + (lon2 - lon1) * t
+                nearest_m = min(haversine_m(la, lo, a, b) for a, b in pts)
+                assert nearest_m <= 2_500.0, f"Border gap {nearest_m:.0f} m at ({la:.4f}, {lo:.4f})"

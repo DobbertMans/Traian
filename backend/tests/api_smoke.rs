@@ -67,7 +67,7 @@ async fn health_config_nodes_and_alerts_work() {
         .await
         .unwrap();
     let nodes: Vec<NodeStatus> = serde_json::from_slice(&body).unwrap();
-    assert_eq!(nodes.len(), 200);
+    assert_eq!(nodes.len(), 392);
 }
 
 #[tokio::test]

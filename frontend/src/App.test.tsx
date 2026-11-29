@@ -82,7 +82,7 @@ describe("OrbWeaver English stage site", () => {
     expect(document.documentElement.dataset.theme).not.toBe(before);
   });
 
-  it("reveals the spider-web progressively: dark border first, then 200 poles and mesh", () => {
+  it("reveals the spider-web progressively: dark border first, then 392 poles and mesh", () => {
     render(<App />);
     const web = region(/The OrbWeaver web/i);
     expect(web.getAllByRole("article")).toHaveLength(4);
@@ -90,8 +90,8 @@ describe("OrbWeaver English stage site", () => {
     expect(screen.getByTestId("story-illustrative")).toHaveTextContent(/Illustrative layout · not real sensor sites/);
     expect(web.queryByTestId("svg-web")).not.toBeInTheDocument();
     fireEvent.click(web.getByRole("button", { name: /Beat 2:/ }));
-    expect(screen.getByTestId("revealed-count")).toHaveTextContent("200 poles lit");
-    expect(web.getByTestId("svg-web").querySelectorAll("line").length).toBeGreaterThan(150);
+    expect(screen.getByTestId("revealed-count")).toHaveTextContent("392 poles lit");
+    expect(web.getByTestId("svg-web").querySelectorAll("line").length).toBeGreaterThan(500);
     fireEvent.click(web.getByRole("button", { name: /Beat 4:/ }));
     expect(screen.getByTestId("web-beat-counter")).toHaveTextContent("4 / 4");
   });
@@ -278,19 +278,19 @@ describe("OrbWeaver English stage site", () => {
     expect(document.querySelector("main")?.nextElementSibling?.tagName).toBe("FOOTER");
   });
 
-  it("map: honest nodata banner, 200 illustrative poles, layers panel in English", () => {
+  it("map: honest nodata banner, 392 illustrative poles, layers panel in English", () => {
     const bundle = loadOfflineGeoBundle();
     const { unmount } = render(
       <TulceaMap nodes={nodes} track={null} variant="full" geoBundle={{ ...bundle, hillshade: null, landcover: null, losScreen: null }} />,
     );
     expect(screen.getByText(/Unfabricated EO coverage/)).toBeInTheDocument();
     unmount();
-    expect(nodes).toHaveLength(200);
+    expect(nodes).toHaveLength(392);
     expect(nodes.every((n) => n.position_provenance === "HYPOTHETICAL")).toBe(true);
     expect(nodes.filter((n) => n.is_live_kit).map((n) => n.node_id)).toEqual(["N07"]);
     render(<TulceaMap nodes={nodes} track={null} variant="full" geoBundle={bundle} />);
     fireEvent.click(screen.getByRole("button", { name: "Layers" }));
-    expect(screen.getByRole("button", { name: "Poles (200)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Poles (392)" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /DEM Hillshade 30 m/ })).toBeInTheDocument();
     expect(screen.getByText(/OSNMA anchor gateway \(10\)/)).toBeInTheDocument();
     expect(screen.getByText("N07 · LIVE")).toBeInTheDocument();
