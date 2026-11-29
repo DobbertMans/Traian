@@ -6,8 +6,9 @@
 //! EMA smoothing → per-bin **noise floor = median**, **threshold = median + k·MAD**.
 //!
 //! The noise floor is *rolling*: a ring of recent raw (unsmoothed) frames, updated only with
-//! frames that do not exceed the threshold in the analysis band, so a persistent drone tone is not
-//! absorbed into the floor. A calibration run (button D6 / `POST /api/calibrate`) clears the ring
+//! frames that do not exceed the floor gate (`median + 3·MAD`, independent of k) in the analysis
+//! band — frozen as soon as ≥ 2 smoothed band bins exceed it (D-40) — so a persistent drone tone
+//! is not absorbed into the floor. A calibration run (button D6 / `POST /api/calibrate`) clears the ring
 //! and forcibly records 5–10 s of room sound. Only the noise floor and the class boundaries are
 //! learned; the analysis band and frame length are design priors.
 //!
@@ -39,9 +40,15 @@ pub const ACTIVE_MIN_BINS: usize = 3;
 /// exceed the gate threshold (at k = 3 pure noise already exceeds ~0.5 % of raw bins, so a fixed
 /// 3-bin gate over the 438-bin band would freeze the floor).
 pub const FLOOR_GATE_FRACTION: f32 = 0.03;
-/// The floor-update gate uses `max(k, K_FLOOR_GATE)` so a very sensitive pot / slider setting
-/// (k = 1.5) never stops the floor from tracking slow room-noise changes.
+/// The floor-update gate is `median + K_FLOOR_GATE·MAD`, **independent of the pot / slider k**
+/// (D-40; D-36 used `max(k, 3)`): a very sensitive k = 1.5 never stops the floor from tracking slow
+/// room-noise changes, and a desensitised k = 6–8 can no longer let a moderate drone line (which
+/// is then below the detection threshold) be learned as "room noise" — turning the pot back down
+/// would otherwise leave the drone invisible.
 pub const K_FLOOR_GATE: f32 = 3.0;
+/// D-40: the rolling floor is frozen while at least this many smoothed band bins (80–3500 Hz)
+/// exceed the floor gate — a long drone clip at moderate volume is never absorbed gradually.
+pub const FLOOR_FREEZE_MIN_BINS: usize = 2;
 /// Rolling noise-floor memory.
 pub const ROLLING_SECONDS: f32 = 10.0;
 /// EMA time constant for the displayed / compared spectrum.
@@ -338,13 +345,12 @@ impl DspEngine {
         // Rolling update gated on both the *raw* and the smoothed frame so detections never leak
         // into the floor (the raw gate catches onsets before the EMA has risen).
         if !calibrating {
-            let k_gate = self.k.max(K_FLOOR_GATE);
-            let gate = |b: usize| stats.median[b] + k_gate * stats.mad[b];
+            let gate = |b: usize| stats.median[b] + K_FLOOR_GATE * stats.mad[b];
             let raw_active = (lo..=hi).filter(|&b| raw_db[b] > gate(b)).count();
             let smooth_active = (lo..=hi).filter(|&b| smooth_db[b] > gate(b)).count();
             let raw_limit =
                 ACTIVE_MIN_BINS.max((FLOOR_GATE_FRACTION * (hi - lo + 1) as f32).round() as usize);
-            if raw_active < raw_limit && smooth_active < ACTIVE_MIN_BINS {
+            if raw_active < raw_limit && smooth_active < FLOOR_FREEZE_MIN_BINS {
                 self.push_history(raw_db);
                 self.recompute_stats();
             }

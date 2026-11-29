@@ -3,7 +3,7 @@
 //! **Live features (baseline, D-36)** — [`analyze_comb`]: a wideband harmonic-comb search
 //! (f0 70–1200 Hz on a quarter-bin grid, peaks 80–3600 Hz, harmonics minus inter-harmonics
 //! scoring, P3 octave-doubling guard, parabolic sub-bin refinement). It is run on both the live
-//! frame and a **temporal-persistence spectrum** (per-bin 35th percentile of the last ≈ 1.5 s):
+//! frame and a **temporal-persistence spectrum** (per-bin 25th percentile of the last ≈ 2 s, D-40):
 //! speech and other short bursts vanish from the latter while an engine / propeller comb stays.
 //! A clip replayed through a small speaker (fundamental attenuated, harmonics 2×–8× strong) is
 //! still found because the comb, not the fundamental bin, carries the evidence.
@@ -14,7 +14,10 @@
 //! **Temporal logic** — f0 tracking tolerant to short dropouts and octave jumps (robust
 //! 1.4826·MAD spread), then a hysteresis state machine (EMA evidence share, entry confirmation,
 //! lower exit threshold, minimum dwell) so a continuous source holds its label instead of
-//! flickering every 128 ms.
+//! flickering every 128 ms. **D-40** separates DRONE *acquisition* (full tonal + stability
+//! evidence) from DRONE *maintenance*: a [`track_lock`] on the locked comb's own harmonics, which
+//! ignores every other peak (the presenter's voice) and releases [`hysteresis::DRONE_HOLD_S`]
+//! after the comb leaves the persistence spectrum.
 //!
 //! **Models** — never an opaque fused risk score; every feature is published next to the label:
 //! - [`Model::Baseline`]: transparent physics priors (stable harmonic series ⇒ DRONE; harmonic but
@@ -374,12 +377,13 @@ pub const F0_HI_HZ: f64 = 1_200.0;
 pub const COMB_HARMONICS: usize = 10;
 /// Harmonics counted for the published `harmonic_count`.
 pub const MAX_COUNTED_HARMONICS: usize = 16;
-/// Frames in the temporal-persistence spectrum (7.8 frames/s → ≈ 1.5 s).
-pub const PERSISTENCE_FRAMES: usize = 12;
-/// Per-bin quantile of the persistence spectrum: lines present in < 65 % of the last ≈ 1.5 s —
-/// speech syllables (100–350 ms, moving formants), door slams, clicks — drop out of it, while
-/// the continuous harmonic comb of a piston engine / propeller survives.
-pub const PERSISTENCE_QUANTILE: f64 = 0.35;
+/// Frames in the temporal-persistence spectrum (7.8 frames/s → ≈ 2.0 s, D-40).
+pub const PERSISTENCE_FRAMES: usize = 16;
+/// Per-bin quantile of the persistence spectrum (D-40: 0.35 → 0.25): a line must be present in
+/// ≥ 75 % of the last ≈ 2 s. Speech — syllable/consonant pauses, formants and pitch that move
+/// every syllable — drops out of it even when the presenter talks continuously, while the
+/// never-pausing harmonic comb of a piston engine / propeller survives.
+pub const PERSISTENCE_QUANTILE: f64 = 0.25;
 /// Frames needed before the persistence spectrum replaces the live frame.
 pub const PERSISTENCE_MIN_FRAMES: usize = 4;
 /// f0 history for `f0_stability_hz` (7.8 frames/s → ≈ 2 s).
@@ -392,10 +396,12 @@ const PEAK_MIN_PROMINENCE_DB: f64 = 8.0;
 const SALIENCE_FULL_DB: f64 = 26.0;
 const DYNAMIC_RANGE_DB: f64 = 50.0;
 const CALIBRATED_FLOOR_MARGIN_DB: f64 = 0.0;
-/// Relative frequency pooling (max over ±0.8 % of f, ≥ ±1 bin) applied to each frame before the
-/// persistence quantile, so a line whose f0 wanders slowly (rpm wobble, Doppler — the team's
+/// Relative frequency pooling (max over ±1.5 % of f, ≥ ±1 bin, D-40) applied to each frame before
+/// the persistence quantile, so a line whose f0 wanders slowly (rpm wobble, Doppler — the team's
 /// 142 / 164 Hz piston proxies drift 2–3 % over 3 s) still counts as persistent.
-const PERSISTENCE_POOL_REL: f64 = 0.008;
+const PERSISTENCE_POOL_REL: f64 = 0.015;
+/// A harmonic line is "clear" when it stands this far above the calibrated room floor (D-40).
+const CLEAR_LINE_OVER_FLOOR_DB: f64 = 5.0;
 /// The persistent evidence is `min(live, gain · persistence)`: narrow live peaks (precise f0),
 /// but only where energy has been present for most of the last ≈ 1.5 s.
 const PERSISTENCE_GATE_GAIN: f32 = 2.0;
@@ -415,6 +421,10 @@ pub struct CombAnalysis {
     /// the energy they skip — so the comb rejects octave errors without HPS's low-f0 cut-off.
     pub comb_score: f64,
     pub harmonic_count: u32,
+    /// Matched harmonics ≥ [`CLEAR_LINE_OVER_FLOOR_DB`] above the calibrated room floor (all
+    /// matched harmonics when no calibration exists). Lets the tonal rule tolerate extra
+    /// (speech / clip-noise) peaks that dilute `harmonicity` while the comb itself is clear.
+    pub clear_harmonics: u32,
     /// Salience-weighted fraction of spectral peaks that sit on the comb.
     pub harmonicity: f64,
     pub spectral_flatness: f64,
@@ -427,6 +437,7 @@ impl CombAnalysis {
             f0_hz: None,
             comb_score: 0.0,
             harmonic_count: 0,
+            clear_harmonics: 0,
             harmonicity: 0.0,
             spectral_flatness,
             band_ratio,
@@ -445,13 +456,21 @@ impl CombAnalysis {
     }
 
     /// A clear harmonic series with its fundamental in the 70–1200 Hz search band.
+    ///
+    /// D-40: `harmonicity ≥ 0.5` is not required when ≥ 3 clear harmonic lines stand above the
+    /// calibrated room floor — then `harmonicity ≥ 0.25` suffices, because in a room with a
+    /// speaker and a presenter the extra peaks (voice, clip broadband noise) dilute the share of
+    /// peaks on the comb without removing the comb.
     pub fn is_tonal(&self) -> bool {
         use baseline::*;
+        let harmonic_enough = self.harmonicity >= MIN_HARMONICITY
+            || (self.clear_harmonics >= MIN_CLEAR_HARMONICS
+                && self.harmonicity >= MIN_HARMONICITY_WITH_CLEAR_COMB);
         self.f0_hz
             .is_some_and(|f0| (F0_MIN_HZ..=F0_MAX_HZ).contains(&f0))
             && self.comb_score >= MIN_COMB_SCORE
             && self.harmonic_count >= MIN_HARMONICS
-            && self.harmonicity >= MIN_HARMONICITY
+            && harmonic_enough
             && self.spectral_flatness <= MAX_FLATNESS
     }
 }
@@ -572,10 +591,15 @@ pub fn analyze_comb(full_power: &[f32], calibrated_floor_db: Option<&[f32]>) -> 
         .copied()
         .fold(f64::NEG_INFINITY, f64::max);
     let mut sal = vec![0.0; n];
+    let cal_at = |b: usize| {
+        calibrated_floor_db
+            .and_then(|cal| cal.get(b / 2))
+            .map(|&c| f64::from(c))
+    };
     for b in b_lo..=b_hi {
         let mut fl = floor[b - b_lo];
-        if let Some(&c) = calibrated_floor_db.and_then(|cal| cal.get(b / 2)) {
-            fl = fl.max(f64::from(c) + CALIBRATED_FLOOR_MARGIN_DB);
+        if let Some(c) = cal_at(b) {
+            fl = fl.max(c + CALIBRATED_FLOOR_MARGIN_DB);
         }
         let prominence = db[b] - fl;
         if db[b] >= db[b - 1]
@@ -619,8 +643,15 @@ pub fn analyze_comb(full_power: &[f32], calibrated_floor_db: Option<&[f32]>) -> 
 
     let f0 = map.refine_f0(f0);
     let h_n = ((PEAK_HI_HZ / f0).floor() as usize).clamp(1, MAX_COUNTED_HARMONICS);
-    let harmonic_count = (1..=h_n)
-        .filter(|&h| map.near(h as f64 * f0).0 > 0.0)
+    let matched: Vec<usize> = (1..=h_n)
+        .map(|h| map.near(h as f64 * f0))
+        .filter(|&(v, _)| v > 0.0)
+        .map(|(_, b)| b)
+        .collect();
+    let harmonic_count = matched.len() as u32;
+    let clear_harmonics = matched
+        .iter()
+        .filter(|&&b| cal_at(b).is_none_or(|c| map.db[b] >= c + CLEAR_LINE_OVER_FLOOR_DB))
         .count() as u32;
     let (mut on_comb, mut total) = (0.0, 0.0);
     for (b, &v) in map.sal.iter().enumerate() {
@@ -640,6 +671,7 @@ pub fn analyze_comb(full_power: &[f32], calibrated_floor_db: Option<&[f32]>) -> 
         f0_hz: Some(f0),
         comb_score: round_to(score.clamp(-1.0, 1.0), 4),
         harmonic_count,
+        clear_harmonics,
         harmonicity: round_to(if total > 0.0 { on_comb / total } else { 0.0 }, 4),
         spectral_flatness,
         band_ratio,
@@ -762,15 +794,19 @@ pub mod baseline {
     pub const F0_MAX_HZ: f64 = super::F0_HI_HZ;
     pub const MIN_HARMONICS: u32 = 3;
     pub const MIN_HARMONICITY: f64 = 0.5;
+    /// D-40: relaxed harmonicity when ≥ [`MIN_CLEAR_HARMONICS`] lines clear the room floor.
+    pub const MIN_CLEAR_HARMONICS: u32 = 3;
+    pub const MIN_HARMONICITY_WITH_CLEAR_COMB: f64 = 0.25;
     pub const MIN_COMB_SCORE: f64 = 0.3;
     /// Weaker comb accepted for the GROUND_TRAFFIC (engine-like) path.
     pub const MIN_ENGINE_COMB_SCORE: f64 = 0.12;
     pub const MAX_FLATNESS: f64 = 0.45;
     /// Constant-rpm cruise ⇒ steady f0; revving road vehicles drift more. Robust spread limit is
-    /// `max(4 Hz, 2.5 % of f0)` — wider than one 3.9 Hz FFT bin (the old fixed 3 Hz was narrower
-    /// than a bin), far tighter than a revving engine (tens of Hz per second).
-    pub const MAX_STABILITY_HZ: f64 = 4.0;
-    pub const MAX_STABILITY_REL: f64 = 0.025;
+    /// `max(6 Hz, 5 % of f0)` (D-40; D-36 had 4 Hz / 2.5 %): tolerates real Doppler and slight
+    /// rpm variation of a passing drone, still far tighter than a revving engine (tens of Hz per
+    /// second) or a voice whose pitch jumps by tens of percent between syllables.
+    pub const MAX_STABILITY_HZ: f64 = 6.0;
+    pub const MAX_STABILITY_REL: f64 = 0.05;
     pub const MIN_STABILITY_FRAMES: usize = 4;
     /// Live frames (≈ 1.8 s) of which ≥ 70 % must be tonal before a drifting comb counts as an
     /// engine (GROUND_TRAFFIC) rather than speech (short voiced syllables with gaps).
@@ -793,14 +829,127 @@ pub mod hysteresis {
     /// Enter DRONE after this many consecutive DRONE frames (≈ 0.5 s) or a high smoothed share.
     pub const DRONE_ENTER_FRAMES: usize = 4;
     pub const DRONE_ENTER_P: f64 = 0.6;
-    /// Leave DRONE only when the smoothed share fell below this **and** no DRONE evidence was
-    /// seen for [`DRONE_HOLD_S`].
+    /// `--model` paths: leave DRONE only when the smoothed share fell below this **and** no
+    /// DRONE evidence was seen for [`DRONE_HOLD_S`]. The baseline leaves DRONE only when the
+    /// track lock ([`super::track_lock`]) has been lost for [`DRONE_HOLD_S`].
     pub const DRONE_EXIT_P: f64 = 0.25;
-    pub const DRONE_HOLD_S: f64 = 1.5;
+    pub const DRONE_HOLD_S: f64 = 2.0;
     pub const TRAFFIC_ENTER_FRAMES: usize = 4;
     pub const TRAFFIC_ENTER_P: f64 = 0.55;
     pub const TRAFFIC_EXIT_P: f64 = 0.3;
     pub const TRAFFIC_HOLD_S: f64 = 1.0;
+}
+
+/// DRONE **track lock** (D-40). Acquisition (entering DRONE) needs the full tonal + stability
+/// evidence; *maintaining* DRONE only asks whether the locked comb is still there: ≥
+/// `LOCK_MIN_HARMONICS` of `1×..12×` `locked_f0` (80–3600 Hz, f0 re-searched within ±8 % and
+/// followed by a slow EMA for Doppler, never more than ±8 % from the acquisition f0) stand as
+/// lines ≥ `LOCK_LINE_DB` above both of their spectral flanks and the calibrated room floor in a
+/// strict persistence spectrum (per-bin 10th percentile of the last ≈ 2 s). Peaks anywhere else —
+/// the presenter's voice, clip broadband noise — are ignored, so talking over the clip cannot
+/// unlock it, while stopping the clip removes `m·locked_f0` from the persistence spectrum within
+/// ≈ 0.3 s and releases DRONE after [`hysteresis::DRONE_HOLD_S`].
+///
+/// The continuously-averaged (EMA) spectrum is deliberately *not* used for the lock: continuous
+/// speech lives in it and would keep a lock alive after the drone stopped.
+pub mod track_lock {
+    pub const LOCK_SEARCH_REL: f64 = 0.08;
+    /// Per-bin quantile of the last ≈ 2 s used for the lock: a line must be present in ≈ 90 % of
+    /// the frames. A drone under loud speech passes (speech only *adds* energy on its lines);
+    /// speech syllables — even with short pauses — and a stopped clip do not.
+    pub const LOCK_QUANTILE: f64 = 0.10;
+    pub const LOCK_MAX_HARMONIC: usize = 12;
+    pub const LOCK_MIN_HARMONICS: u32 = 3;
+    pub const LOCK_LINE_DB: f64 = 4.0;
+    /// Flank offset for the line-contrast test: ±4 % of the harmonic frequency, at least 4 FFT
+    /// bins (outside the Hann main lobe + pooling), at most 0.45·f0 (stay between harmonics).
+    pub const LOCK_FLANK_REL: f64 = 0.04;
+    pub const LOCK_FLANK_MIN_BINS: f64 = 4.0;
+    pub const LOCK_FLANK_MAX_F0: f64 = 0.45;
+    /// EMA weight of the re-searched f0 per frame (≈ 0.6 s time constant at 7.8 frames/s).
+    pub const LOCK_F0_EMA: f64 = 0.2;
+}
+
+/// Result of one track-lock check.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrackLock {
+    pub f0_hz: f64,
+    pub harmonics: u32,
+}
+
+/// Count the harmonics of `f0` (±8 % search) present in the persistence spectrum `q`.
+pub fn check_track_lock(
+    q: &[f32],
+    calibrated_floor_db: Option<&[f32]>,
+    locked_f0: f64,
+) -> Option<TrackLock> {
+    use track_lock::*;
+    let n = q.len();
+    let idx = |hz: f64| ((hz / BIN_HZ).round() as usize).min(n.saturating_sub(1));
+    let b_lo = idx(PEAK_LO_HZ).max(1);
+    let b_hi = idx(PEAK_HI_HZ).min(n.saturating_sub(2));
+    if n < 8 || b_hi <= b_lo || locked_f0 <= 0.0 {
+        return None;
+    }
+    let db: Vec<f64> = q
+        .iter()
+        .map(|&p| 10.0 * f64::from(p).max(1e-14).log10())
+        .collect();
+    let cal = |b: usize| {
+        calibrated_floor_db
+            .and_then(|c| c.get(b / 2))
+            .map_or(f64::NEG_INFINITY, |&c| f64::from(c))
+    };
+    // Mean dB over ±1 bin around `b` (a flank sample).
+    let flank = |b: isize| -> f64 {
+        let (a, z) = ((b - 1).max(0) as usize, ((b + 1) as usize).min(n - 1));
+        db[a..=z].iter().sum::<f64>() / (z - a + 1) as f64
+    };
+    // → (lines present, summed excess dB, h-weighted Σ f_line / h, Σ h).
+    let present = |f0: f64| -> (u32, f64, f64, f64) {
+        let (mut count, mut excess, mut fsum, mut wsum) = (0u32, 0.0, 0.0, 0.0);
+        for h in 1..=LOCK_MAX_HARMONIC {
+            let f = h as f64 * f0;
+            if !(PEAK_LO_HZ..=PEAK_HI_HZ).contains(&f) {
+                continue;
+            }
+            let c = (f / BIN_HZ).round() as isize;
+            let t = tolerance_bins(f);
+            let Some((line, b)) = ((c - t).max(b_lo as isize)..=(c + t).min(b_hi as isize))
+                .map(|b| (db[b as usize], b))
+                .max_by(|x, y| x.0.total_cmp(&y.0))
+            else {
+                continue;
+            };
+            // A comb *line*, not a slope: above both flanks (a formant edge or broadband
+            // speech is higher on one side) and above the calibrated room floor.
+            let d = (LOCK_FLANK_REL * f / BIN_HZ)
+                .clamp(LOCK_FLANK_MIN_BINS, LOCK_FLANK_MAX_F0 * f0 / BIN_HZ)
+                .round() as isize;
+            let sides = flank(b - d).max(flank(b + d));
+            let over = (line - sides).min(line - cal(b as usize)) - LOCK_LINE_DB;
+            if over >= 0.0 {
+                count += 1;
+                excess += over;
+                fsum += b as f64 * BIN_HZ; // = h · (f_line / h)
+                wsum += h as f64;
+            }
+        }
+        (count, excess, fsum, wsum)
+    };
+    let step = F0_GRID_STEP_BINS * BIN_HZ;
+    let mut f = locked_f0 * (1.0 - LOCK_SEARCH_REL);
+    let mut best: Option<(u32, f64, f64)> = None;
+    while f <= locked_f0 * (1.0 + LOCK_SEARCH_REL) {
+        let (count, excess, fsum, wsum) = present(f);
+        if best.is_none_or(|(c, e, _)| count > c || (count == c && excess > e + 1e-9)) {
+            // Many grid candidates hit the same line bins: report the f0 the lines imply.
+            best = Some((count, excess, if wsum > 0.0 { fsum / wsum } else { f }));
+        }
+        f += step;
+    }
+    best.filter(|&(c, _, _)| c >= LOCK_MIN_HARMONICS)
+        .map(|(harmonics, _, f0_hz)| TrackLock { f0_hz, harmonics })
 }
 
 impl Model {
@@ -844,6 +993,12 @@ pub struct LiveClassifier {
     streak: (ClassificationLabel, usize),
     frames_since_drone: usize,
     frames_since_traffic: usize,
+    /// D-40 track lock: fundamental of the comb that put us in DRONE (EMA-followed).
+    locked_f0: Option<f64>,
+    /// f0 at acquisition: the lock never wanders more than ±8 % from it.
+    anchor_f0: f64,
+    lock_f0: F0Tracker,
+    frames_since_lock: usize,
     ema_alpha: f64,
     drone_hold_frames: usize,
     traffic_hold_frames: usize,
@@ -866,6 +1021,10 @@ impl LiveClassifier {
             streak: (ClassificationLabel::Clear, 0),
             frames_since_drone: usize::MAX / 2,
             frames_since_traffic: usize::MAX / 2,
+            locked_f0: None,
+            anchor_f0: 0.0,
+            lock_f0: F0Tracker::default(),
+            frames_since_lock: usize::MAX / 2,
             ema_alpha: 1.0 - (-frame_s / hysteresis::EMA_TAU_S).exp(),
             drone_hold_frames: (hysteresis::DRONE_HOLD_S / frame_s).round() as usize,
             traffic_hold_frames: (hysteresis::TRAFFIC_HOLD_S / frame_s).round() as usize,
@@ -892,22 +1051,67 @@ impl LiveClassifier {
         active: bool,
     ) -> Classification {
         self.persistence.push(full_power);
-        let persistent = if self.persistence.len() >= PERSISTENCE_MIN_FRAMES {
-            self.persistence
-                .quantile_spectrum(PERSISTENCE_QUANTILE)
+        let ready = self.persistence.len() >= PERSISTENCE_MIN_FRAMES;
+        let q = ready.then(|| self.persistence.quantile_spectrum(PERSISTENCE_QUANTILE));
+        let persistent: Vec<f32> = match &q {
+            Some(q) => q
                 .iter()
                 .zip(full_power)
                 .map(|(&q, &live)| live.min(PERSISTENCE_GATE_GAIN * q))
-                .collect()
-        } else {
-            full_power.to_vec()
+                .collect(),
+            None => full_power.to_vec(),
         };
-        let (raw, features) = if matches!(self.model, Model::Baseline) {
-            self.baseline_evidence(full_power, &persistent, calibrated_floor_db, active)
+        let baseline = matches!(self.model, Model::Baseline);
+        // Track lock (baseline only): checked while DRONE is latched, on the strict (q10)
+        // persistence spectrum, around the locked fundamental only — the rest of the spectrum
+        // (speech) is ignored. The k·MAD activity gate still applies: a lowered sensitivity
+        // (pot / slider) releases the lock.
+        let lock = match (baseline && active && ready, self.locked_f0) {
+            (true, Some(f0)) => {
+                let q_lock = self
+                    .persistence
+                    .quantile_spectrum(track_lock::LOCK_QUANTILE);
+                check_track_lock(&q_lock, calibrated_floor_db, f0)
+            }
+            _ => None,
+        };
+        let (raw, mut features) = if baseline {
+            self.baseline_evidence(full_power, &persistent, calibrated_floor_db, active, lock)
         } else {
             self.model_evidence(&persistent, active)
         };
-        let label = self.update_state(raw);
+        let was_drone = self.state == ClassificationLabel::Drone;
+        let label = self.update_state(raw, baseline.then_some(lock.is_some()));
+        if baseline {
+            match (was_drone, label == ClassificationLabel::Drone, lock) {
+                (_, false, _) => {
+                    self.locked_f0 = None;
+                    self.lock_f0 = F0Tracker::default();
+                }
+                (false, true, _) => {
+                    // Lock on the comb that satisfied acquisition.
+                    self.locked_f0 = self.persist_f0.median().or(features.f0_hz);
+                    self.anchor_f0 = self.locked_f0.unwrap_or(0.0);
+                    self.lock_f0 = self.persist_f0.clone();
+                    self.frames_since_lock = 0;
+                }
+                (true, true, Some(l)) => {
+                    use track_lock::*;
+                    let f = self.locked_f0.unwrap_or(l.f0_hz);
+                    let (lo, hi) = (
+                        self.anchor_f0 * (1.0 - LOCK_SEARCH_REL),
+                        self.anchor_f0 * (1.0 + LOCK_SEARCH_REL),
+                    );
+                    self.locked_f0 = Some((f + LOCK_F0_EMA * (l.f0_hz - f)).clamp(lo, hi));
+                    self.lock_f0.push(Some(l.f0_hz));
+                    // While locked, f0 / harmonic_count / f0_stability describe the locked comb.
+                    features.f0_hz = self.locked_f0.map(|f| round_to(f, 2));
+                    features.harmonic_count = l.harmonics;
+                    features.f0_stability_hz = round_to(self.lock_f0.spread_hz(), 3);
+                }
+                (true, true, None) => {}
+            }
+        }
         Classification {
             node_id: self.node_id.clone(),
             label,
@@ -927,6 +1131,7 @@ impl LiveClassifier {
         persistent: &[f32],
         floor: Option<&[f32]>,
         active: bool,
+        lock: Option<TrackLock>,
     ) -> (ClassificationLabel, ClassificationFeatures) {
         use baseline::*;
         let inst = analyze_comb(live, floor);
@@ -985,7 +1190,10 @@ impl LiveClassifier {
             ClassificationLabel::Clear
         };
 
-        let (src, tracker) = if pers_tonal || !(inst_tonal || inst_engine) {
+        let (src, tracker) = if lock.is_some() {
+            // Track lock held: publish the locked comb's own f0 stability (D-40).
+            (&pers, &self.lock_f0)
+        } else if pers_tonal || !(inst_tonal || inst_engine) {
             (&pers, &self.persist_f0)
         } else {
             (&inst, &self.live_f0)
@@ -1030,7 +1238,15 @@ impl LiveClassifier {
     }
 
     /// EMA evidence share + entry confirmation + exit hysteresis + minimum dwell.
-    fn update_state(&mut self, raw: ClassificationLabel) -> ClassificationLabel {
+    ///
+    /// `track_lock`: `Some(held)` for the baseline (D-40) — DRONE is then maintained only by the
+    /// track lock and released [`hysteresis::DRONE_HOLD_S`] after it was last held; `None` for
+    /// `--model` paths (share + hold hysteresis as in D-36).
+    fn update_state(
+        &mut self,
+        raw: ClassificationLabel,
+        track_lock: Option<bool>,
+    ) -> ClassificationLabel {
         use hysteresis::*;
         use ClassificationLabel::{Clear, Drone, GroundTraffic};
         let i = label_index(raw);
@@ -1053,17 +1269,24 @@ impl LiveClassifier {
         } else {
             self.frames_since_traffic.saturating_add(1)
         };
+        if track_lock.unwrap_or(raw == Drone) {
+            self.frames_since_lock = 0;
+        } else {
+            self.frames_since_lock = self.frames_since_lock.saturating_add(1);
+        }
+        let drone_held = match track_lock {
+            Some(_) => self.frames_since_lock < self.drone_hold_frames,
+            None => {
+                self.share[2] >= DRONE_EXIT_P || self.frames_since_drone < self.drone_hold_frames
+            }
+        };
         let [_, p_traffic, p_drone] = self.share;
         let drone_enter =
             (raw == Drone && self.streak.1 >= DRONE_ENTER_FRAMES) || p_drone >= DRONE_ENTER_P;
         let traffic_enter = (raw == GroundTraffic && self.streak.1 >= TRAFFIC_ENTER_FRAMES)
             || p_traffic >= TRAFFIC_ENTER_P;
         self.state = match self.state {
-            Drone
-                if p_drone >= DRONE_EXIT_P || self.frames_since_drone < self.drone_hold_frames =>
-            {
-                Drone
-            }
+            Drone if drone_held => Drone,
             Drone if traffic_enter => GroundTraffic,
             Drone => Clear,
             GroundTraffic if drone_enter => Drone,
@@ -1457,7 +1680,7 @@ mod tests {
     }
 
     #[test]
-    fn drone_latches_then_releases_to_clear_within_two_seconds() {
+    fn drone_latches_then_releases_to_clear_after_the_hold() {
         let h: Vec<(usize, f32)> = (1..=6).map(|k| (k, 0.2 / k as f32)).collect();
         let mut sig = comb(|_| 140.0, &h, 5.0, 0.01, 43);
         sig.extend(quiet(5.0, 47));
@@ -1474,8 +1697,9 @@ mod tests {
             .iter()
             .position(|&l| l == ClassificationLabel::Clear)
             .expect("must release");
+        // D-40: lock lost within ≈ 0.3 s of the stop (q10 persistence), then DRONE_HOLD_S = 2 s.
         assert!(
-            release <= frames_for(2.2),
+            (frames_for(2.0)..=frames_for(2.6)).contains(&release),
             "released after {release} frames"
         );
         assert!(ls[on + release..]
@@ -1512,6 +1736,164 @@ mod tests {
             t.push(None);
         }
         assert!(t.is_empty(), "a sustained loss resets the history");
+    }
+
+    // ── D-40 acquisition vs. track-lock tests ──────────────────────────────────────────────────
+
+    fn rms(v: &[f32]) -> f32 {
+        (v.iter().map(|x| x * x).sum::<f32>() / v.len().max(1) as f32).sqrt()
+    }
+
+    /// Speech bursts scaled so the *voiced* samples are `db_over` louder (RMS) than `reference`.
+    fn loud_speech(secs: f32, reference_rms: f32, db_over: f32, seed: u64) -> Vec<f32> {
+        let mut s = speech_bursts(secs, 1.0, seed);
+        let voiced: Vec<f32> = s.iter().copied().filter(|x| x.abs() > 1e-4).collect();
+        let g = reference_rms * 10f32.powf(db_over / 20.0) / rms(&voiced);
+        s.iter_mut().for_each(|x| *x *= g);
+        s
+    }
+
+    /// A real drone clip replayed through a speaker: 110 Hz comb with ± 4 % Doppler / rpm
+    /// wobble (period 10 s) plus the clip's own broadband (propeller-wash / recording) noise,
+    /// which puts extra peaks between the harmonics — the room condition that unlocked D-36.
+    fn doppler_drone_clip(secs: f32, seed: u64) -> Vec<f32> {
+        let h: Vec<(usize, f32)> = (1..=8).map(|k| (k, 0.004 / (k as f32).sqrt())).collect();
+        let mut sig = comb(
+            |t| 110.0 * (1.0 + 0.04 * (2.0 * std::f32::consts::PI * t / 10.0).sin()),
+            &h,
+            secs,
+            0.01,
+            seed,
+        );
+        let (mut rng, mut lp) = (seed ^ 0x5eed, 0.0f32);
+        for x in sig.iter_mut() {
+            rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            let w = ((rng >> 40) as f32 / (1u64 << 24) as f32 - 0.5) * 0.04;
+            lp = 0.7 * lp + 0.3 * w; // gently low-passed broadband noise
+            *x += lp;
+        }
+        sig
+    }
+
+    #[test]
+    fn track_lock_holds_drone_under_loud_speech_and_releases_when_drone_stops() {
+        let fps = DspEngine::frames_per_second();
+        let drone_s = 15.0;
+        let total_s = 20.0;
+        let mut sig = doppler_drone_clip(drone_s, 61);
+        sig.extend(quiet(total_s - drone_s, 67));
+        let drone_rms = rms(&sig[..(drone_s * FS) as usize]);
+        // Presenter talks +15 dB over the speaker: 8 s continuously over the clip (0–8 s), and
+        // again from 13 s on — across the moment the clip stops, until the end.
+        let speech = loud_speech(total_s, drone_rms, 15.0, 71);
+        for (i, (x, v)) in sig.iter_mut().zip(&speech).enumerate() {
+            let t = i as f32 / FS;
+            if !(8.0..13.0).contains(&t) {
+                *x += v;
+            }
+        }
+        assert!(
+            sig.iter().all(|x| x.abs() < 0.99),
+            "test signal must not clip"
+        );
+        let out = pipeline(&quiet(4.5, 73), &sig);
+        let ls = labels(&out);
+        for c in &out {
+            c.validate().unwrap();
+            assert!(c.lab_only);
+        }
+        let first = ls
+            .iter()
+            .position(|&l| l == ClassificationLabel::Drone)
+            .expect("drone under +15 dB speech must be acquired");
+        assert!(
+            (first as f32) < 2.0 * fps,
+            "acquisition took {:.2} s",
+            first as f32 / fps
+        );
+        let stop = frames_for(drone_s);
+        assert!(
+            ls[first..stop]
+                .iter()
+                .all(|&l| l == ClassificationLabel::Drone),
+            "track lock dropped under speech: {:?}",
+            &ls[first..stop]
+        );
+        let release = ls[stop..]
+            .iter()
+            .position(|&l| l == ClassificationLabel::Clear)
+            .expect("must release to CLEAR while the presenter keeps talking");
+        let release_s = release as f32 / fps;
+        assert!(
+            (1.5..=3.0).contains(&release_s),
+            "released {release_s:.2} s after the drone stopped"
+        );
+        assert!(
+            !ls[stop + release..].contains(&ClassificationLabel::Drone),
+            "speech alone re-entered DRONE: {:?}",
+            &ls[stop + release..]
+        );
+    }
+
+    #[test]
+    fn loud_speech_alone_never_enters_drone() {
+        for seed in [79u64, 83, 89] {
+            let reference = rms(&doppler_drone_clip(2.0, 1));
+            let mut talk = quiet(10.0, seed + 1);
+            add(&mut talk, &loud_speech(10.0, reference, 15.0, seed));
+            let ls = labels(&pipeline(&quiet(4.5, seed + 2), &talk));
+            assert!(
+                !ls.contains(&ClassificationLabel::Drone),
+                "seed {seed}: {ls:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn sixty_second_moderate_drone_is_never_absorbed_into_the_floor() {
+        // A speaker-replayed clip at moderate volume (two strong lines, 260 / 390 Hz, ≈ 18 dB over
+        // the room floor, ±1 % rpm wobble) for 60 s — once with the pot at k = 3 and once
+        // desensitised to k = 6, where the drone sits *below* the detection threshold. D-36 let
+        // the k = 6 case be learned as room noise within ~5 s.
+        for k in [3.0f32, 6.0] {
+            let mut dsp = DspEngine::new(ClipRule::Symmetric);
+            dsp.set_k(k);
+            dsp.start_calibration(4.0);
+            dsp.push_samples(&quiet(4.5, 97));
+            let floor0 = dsp.band_floor_mean_db().unwrap();
+            let lines = [(2usize, 0.0015f32), (3, 0.0011)];
+            let wobble =
+                |t: f32| 130.0 * (1.0 + 0.01 * (2.0 * std::f32::consts::PI * t / 7.0).sin());
+            let outs = dsp.push_samples(&comb(wobble, &lines, 60.0, 0.01, 101));
+            let last = outs.last().unwrap();
+            for f in [260.0f32, 390.0] {
+                let b = crate::dsp::hz_to_bin(f);
+                let line = last.magnitudes_db[b.saturating_sub(1)..=b + 1]
+                    .iter()
+                    .copied()
+                    .fold(f32::MIN, f32::max);
+                let floor = last.noise_floor_db[b];
+                assert!(
+                    floor < line - 12.0,
+                    "k {k}: {f} Hz absorbed after 60 s: floor {floor} vs line {line}"
+                );
+                assert!(
+                    (floor - floor0).abs() < 3.0,
+                    "k {k}: floor moved to {floor}"
+                );
+            }
+            assert!(
+                (dsp.band_floor_mean_db().unwrap() - floor0).abs() < 0.5,
+                "k {k}: band floor drifted"
+            );
+            // Turning the pot back to k = 3 immediately shows the drone as active.
+            dsp.set_k(3.0);
+            let more = dsp.push_samples(&comb(wobble, &lines, 1.0, 0.01, 103));
+            assert!(
+                more.last().unwrap().active_bins >= crate::dsp::ACTIVE_MIN_BINS,
+                "k {k}: drone invisible after 60 s"
+            );
+        }
     }
 
     #[test]
