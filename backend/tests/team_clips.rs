@@ -250,3 +250,58 @@ fn team_drone_clips_lock_inside_a_noisy_hall_and_the_crowd_alone_never_alarms() 
         }
     }
 }
+
+/// D-45 offline diagnostic on a real hall recording (never committed): set
+/// `ORBWEAVER_HALL_WAV=/tmp/hall_test.wav` (8 kHz mono PCM16), optional `ORBWEAVER_CALIB_S`
+/// (default 4) and `ORBWEAVER_K` (default 3.0), then
+/// `cargo test -p orbweaver-backend --test team_clips diag_real_hall -- --ignored --nocapture`.
+#[test]
+#[ignore = "needs a local hall recording in /tmp"]
+fn diag_real_hall_recording() {
+    let Ok(path) = std::env::var("ORBWEAVER_HALL_WAV") else {
+        return;
+    };
+    let calib_s: f32 = std::env::var("ORBWEAVER_CALIB_S")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(4.0);
+    let k: f32 = std::env::var("ORBWEAVER_K")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(3.0);
+    let audio = read_wav(Path::new(&path));
+    let n_cal = (calib_s * 8_000.0) as usize;
+    let mut dsp = DspEngine::new(ClipRule::Symmetric);
+    dsp.set_k(k);
+    dsp.start_calibration(calib_s - 0.5);
+    dsp.push_samples(&audio[..n_cal]);
+    let mut c = LiveClassifier::new("N07", Model::Baseline);
+    let fps = DspEngine::frames_per_second();
+    for (i, o) in dsp.push_samples(&audio[n_cal..]).iter().enumerate() {
+        let active = o.active_bins >= ACTIVE_MIN_BINS;
+        let cl = c.observe(&o.full_power, Some(&o.noise_floor_db), active);
+        let d = c.last_debug();
+        let f = |x: Option<f64>| x.map_or("   -".to_string(), |v| format!("{v:4.0}"));
+        println!(
+            "t={:5.2} act={:3} inst={} sc={:.2} h={:2} | pers={} sc={:.2} h={:2} hy={:.2} ton={} sp={:5.1} lsp={:5.1} | cont={:.2} smo={:.2} lvl={:4.1} lock={:?} raw={:?} -> {:?}",
+            calib_s + i as f32 / fps,
+            o.active_bins,
+            f(d.inst_f0),
+            d.inst_comb,
+            d.inst_harmonics,
+            f(d.pers_f0),
+            d.pers_comb,
+            d.pers_harmonics,
+            d.pers_harmonicity,
+            u8::from(d.pers_tonal),
+            d.persist_spread_hz,
+            d.live_spread_hz,
+            d.continuity,
+            d.smoothness,
+            d.level_swing_db.min(99.0),
+            d.lock_harmonics,
+            d.raw.map(|r| format!("{r:?}")).unwrap_or_default(),
+            cl.label
+        );
+    }
+}
