@@ -19,23 +19,20 @@ const KM_PER_DEG_LAT = 111.32;
 
 /**
  * Illustrative waypoints in km (east, north) relative to the fixture track's first point.
- * A centripetal Catmull-Rom spline runs through them; the start of the fixture is pinned at
- * (0, 0) and the curve passes within ~1 km of the fixture's end near Tulcea.
+ * Models a realistic Shahed-136 / Geran-2 waypoint cruise: steady NNW border ingress into
+ * Isaccea (0, 0), one smooth sweeping turn into the low Danube valley corridor (no slalom
+ * zig-zagging), and a gentle exit bank past Tulcea toward the Delta.
  */
 export const SIM_WAYPOINTS_KM: ReadonlyArray<[number, number]> = [
-  [-2.2, 9.0],
-  [-0.8, 4.6],
+  [-2.8, 9.2],
+  [-1.4, 4.6],
   [0, 0],
-  [3.0, -2.3],
-  [6.7, -1.5],
-  [9.7, -2.5],
-  [11.9, -4.85],
-  [14.4, -6.1],
-  [16.6, -6.9],
-  [19.5, -7.2],
-  [22.9, -10.9],
-  [26.4, -11.7],
-  [30.5, -10.6],
+  [4.0, -3.1],
+  [9.4, -5.8],
+  [15.0, -8.2],
+  [20.6, -10.1],
+  [26.2, -11.1],
+  [31.5, -11.0],
 ];
 
 export type SimTier = "NONE" | "T0" | "T1" | "T2";

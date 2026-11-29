@@ -26,16 +26,16 @@ export const WEB_BEATS: Beat[] = [
   },
   {
     id: "spinning-the-web",
-    title: "200 illustrative poles. One listening mesh.",
-    body: "Each pole listens for the steady harmonic hum of a piston engine. Neighbours link into one web, so every sound is heard by several ears at once.",
-    camera: { center: [28.85, 45.17], zoom: 8.2 },
+    title: "217 illustrative poles. Zero border gaps.",
+    body: "A continuous frontline barrier follows the Danube banks, Delta levees and Black Sea coast, backed by inland road corridors. Neighbours link into one web with overlapping 2.5 km acoustic coverage.",
+    camera: { center: [28.85, 45.15], zoom: 8.1 },
     layers: ["nodes", "corridor"],
     reveal: "animate",
   },
   {
     id: "terrain-and-cover",
     title: "Planned around the land, not on top of it.",
-    body: "Copernicus DEM 30 m shows where hills hide the sky; CORINE 2018 marks water, reeds and roads that add noise. The web is placed with both in mind.",
+    body: "Copernicus DEM 30 m shows where hills hide the sky; CORINE 2018 marks water, reeds and roads. Upland poles avoid open water and reed beds automatically.",
     camera: { center: [28.6, 45.2], zoom: 9.7 },
     layers: ["hillshade", "landcover", "nodes", "corridor"],
     reveal: "full",
@@ -137,7 +137,7 @@ export function WebStory({ nodes, track, geoBundle, theme }: WebStoryProps) {
               <span className="beat-num" aria-hidden="true">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              {b.title}
+              {b.id === "spinning-the-web" ? `${nodes.length} illustrative poles. Zero border gaps.` : b.title}
             </h3>
             <p className="beat-body">{b.body}</p>
           </article>
