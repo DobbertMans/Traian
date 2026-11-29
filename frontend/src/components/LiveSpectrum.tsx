@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Classification, SpectrumFrame } from "../../../contracts/ts";
-import { HONESTY_LABELS, SENSITIVITY_K_MAX, SENSITIVITY_K_MIN } from "../../../contracts/ts";
+import { SENSITIVITY_K_MAX, SENSITIVITY_K_MIN } from "../../../contracts/ts";
 import { cssVar, isJsdom } from "../hooks";
+import { EN_LABELS } from "../labels";
 
 interface LiveSpectrumProps {
   frame: SpectrumFrame;
@@ -257,10 +258,10 @@ export function LiveSpectrum({
 
   const sourceLabel =
     frame.source === "GROVE"
-      ? HONESTY_LABELS.grove_mic
+      ? EN_LABELS.grove_mic
       : frame.source === "MIC"
-        ? HONESTY_LABELS.laptop_mic
-        : HONESTY_LABELS.mock_mode;
+        ? EN_LABELS.laptop_mic
+        : EN_LABELS.mock_mode;
 
   const hover =
     hoverBin !== null && hoverBin >= 0 && hoverBin < frame.magnitudes_db.length
@@ -278,28 +279,27 @@ export function LiveSpectrum({
   };
 
   return (
-    <section className="spectrum" aria-label="Spectru acustic live">
+    <section className="spectrum" aria-label="Live acoustic spectrum">
       <header className="spectrum-head">
         <div>
-          <span className="kicker">Spectru FFT live · 0–{frame.f_max_hz} Hz</span>
-          <h3 className="panel-title">Ce aude nodul {frame.node_id}</h3>
+          <span className="kicker">Live FFT spectrum · 0–{frame.f_max_hz.toLocaleString("en-US")} Hz</span>
+          <h3 className="panel-title">What pole {frame.node_id} hears</h3>
           <p className="fine">
-            {frame.fft_size} puncte · {frame.magnitudes_db.length} benzi · {frame.sample_rate_hz} Hz ·
-            bandă analiză {ANALYSIS_BAND_HZ[0]}–{ANALYSIS_BAND_HZ[1]} Hz · căutare f0{" "}
-            {F0_SEARCH_HZ[0]}–{F0_SEARCH_HZ[1]} Hz · fără audio brut stocat sau transmis
+            {frame.fft_size}-point FFT · {frame.magnitudes_db.length} bins · {frame.sample_rate_hz} Hz ·
+            analysis band {ANALYSIS_BAND_HZ[0]}–{ANALYSIS_BAND_HZ[1]} Hz · f0 search{" "}
+            {F0_SEARCH_HZ[0]}–{F0_SEARCH_HZ[1]} Hz · no raw audio stored or transmitted
           </p>
         </div>
         <div className="spectrum-tags">
-          <span className={`prov prov-${frame.provenance}`}>{frame.provenance}</span>
           <span className="tag">{sourceLabel}</span>
           <span
             role="status"
             className={`tag ${frame.clipped ? "tag-warn" : "tag-ok"}`}
             data-testid="adc-clip-badge"
           >
-            {frame.clipped ? "ATENȚIE: saturație ADC (clipping)" : "Semnal nesaturat"}
+            {frame.clipped ? "WARNING: ADC clipping" : "Signal not clipped"}
           </span>
-          {calibrating ? <span className="tag tag-warn">Calibrare podea…</span> : null}
+          {calibrating ? <span className="tag tag-warn">Calibrating floor…</span> : null}
         </div>
       </header>
 
@@ -320,41 +320,41 @@ export function LiveSpectrum({
           <canvas
             ref={waterfallRef}
             className="waterfall-canvas"
-            aria-label="Spectrogramă cascadă: liniile verticale persistente sunt armonice stabile"
+            aria-label="Waterfall spectrogram: persistent vertical lines are stable harmonics"
           />
         </div>
       ) : null}
 
       <div className="spectrum-legend">
-        <span><i className="sw sw-mag" /> Magnitudine</span>
-        <span><i className="sw sw-floor" /> Podea zgomot</span>
-        <span><i className="sw sw-thresh" /> Prag {frame.k.toFixed(1)}·MAD</span>
-        <span><i className="sw sw-comb" /> Pieptene armonic f0·n</span>
+        <span><i className="sw sw-mag" /> Magnitude</span>
+        <span><i className="sw sw-floor" /> Noise floor</span>
+        <span><i className="sw sw-thresh" /> Threshold {frame.k.toFixed(1)}·MAD</span>
+        <span><i className="sw sw-comb" /> Harmonic comb f0·n</span>
         <span className="legend-readout">
           {hover
-            ? `${hover.hz.toFixed(0)} Hz · ${hover.mag.toFixed(1)} dB (prag ${hover.thresh.toFixed(1)})`
-            : `Cadru ${lastEventTs ?? "—"}`}
+            ? `${hover.hz.toFixed(0)} Hz · ${hover.mag.toFixed(1)} dB (threshold ${hover.thresh.toFixed(1)})`
+            : `Frame ${lastEventTs ?? "—"}`}
         </span>
       </div>
 
       {onChangeK || onCalibrate ? (
-        <div className="detect-controls" role="group" aria-label="Control detecție">
+        <div className="detect-controls" role="group" aria-label="Detection controls">
           {onCalibrate ? (
             <button
               type="button"
               className="btn btn-ghost"
               disabled={calibrating}
               onClick={onCalibrate}
-              title="Reînvață podeaua de zgomot a camerei (păstrați liniște 6 s)"
+              title="Re-learn the room noise floor (keep quiet for 6 s)"
             >
-              {calibrating ? "Calibrare în curs…" : "Calibrează podea"}
+              {calibrating ? "Calibrating…" : "Calibrate Floor"}
             </button>
           ) : null}
           {onChangeK ? (
             <label className="k-slider">
               <span>
-                Sensibilitate <strong>k = {kShown.toFixed(1)}</strong>
-                <small> · mic = sensibil, mare = conservator</small>
+                Sensitivity <strong>k = {kShown.toFixed(1)}</strong>
+                <small> · low = sensitive, high = conservative</small>
               </span>
               <input
                 type="range"
@@ -362,7 +362,7 @@ export function LiveSpectrum({
                 max={SENSITIVITY_K_MAX}
                 step={0.1}
                 value={kShown}
-                aria-label="Sensibilitate detecție k (multiplu MAD)"
+                aria-label="Detection sensitivity k (MAD multiple)"
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   setDraftK(v);

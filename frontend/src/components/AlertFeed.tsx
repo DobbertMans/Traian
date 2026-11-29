@@ -13,35 +13,35 @@ interface AlertFeedProps {
 }
 
 const TIER_TEXT: Record<string, string> = {
-  T0: "Detecție pe un nod",
-  T1: "Confirmare pe mai multe noduri",
-  T2: "Traiectorie estimată",
-  T3: "Confirmat de operator uman",
+  T0: "Acoustic signature on one pole",
+  T1: "Multi-node TDoA correlation",
+  T2: "Trajectory locked",
+  T3: "Confirmed by a human operator",
 };
 
 /** Internal decision-support alerts (T0 → T3). T3 only through an explicit human decision. */
 export function AlertFeed({ alerts, track, onDecision }: AlertFeedProps) {
   const [operatorId, setOperatorId] = useState("ISU-TL-OP-DEMO");
-  const [note, setNote] = useState("Corelat vizual/acustic în dispeceratul intern ISU/CJSU.");
+  const [note, setNote] = useState("Correlated visually/acoustically in internal ISU/CJSU dispatch.");
   const validOperator = operatorId.trim().length >= 2;
   const ordered = [...alerts].reverse();
 
   return (
-    <section className="panel alerts" aria-label="Flux alerte T0–T3">
+    <section className="panel alerts" aria-label="T0–T3 alert feed">
       <header className="panel-head">
         <div>
-          <span className="kicker">Suport decizional intern</span>
-          <h3 className="panel-title">Alerte T0 → T3</h3>
+          <span className="kicker">Internal decision support</span>
+          <h3 className="panel-title">Alerts T0 → T3</h3>
         </div>
-        <span className="tag">T3 = decizie umană</span>
+        <span className="tag">T3 = human decision</span>
       </header>
       <p className="fine">
-        Destinatari exclusiv interni: <code>ISU_DISPATCH</code> · <code>CJSU</code> ·{" "}
-        <code>MAPN_LIAISON</code>. Nu declanșează alerte publice sau sirene.
+        Internal recipients only: <code>ISU_DISPATCH</code> · <code>CJSU</code> ·{" "}
+        <code>MAPN_LIAISON</code>. No public alerts or sirens are triggered.
       </p>
 
       {ordered.length === 0 ? (
-        <p className="empty">Nicio alertă activă în acest moment al scenariului.</p>
+        <p className="empty">No active alerts right now.</p>
       ) : (
         <ol className="alert-list">
           {ordered.map((alert) => {
@@ -56,15 +56,14 @@ export function AlertFeed({ alerts, track, onDecision }: AlertFeedProps) {
                       {alert.tier} · {alert.alert_id} ({alert.status})
                     </strong>
                     <span className="fine">
-                      {TIER_TEXT[alert.tier]} · noduri {alert.node_ids.join(", ")} ·{" "}
-                      {alert.recipients.join(", ")} ·{" "}
-                      <span className={`prov prov-${alert.provenance}`}>{alert.provenance}</span>
+                      {TIER_TEXT[alert.tier]} · poles {alert.node_ids.join(", ")} ·{" "}
+                      {alert.recipients.join(", ")}
                     </span>
                   </div>
                 </div>
                 {linkedTrack ? (
                   <p className="fine">
-                    Traiectorie {linkedTrack.track_id}: {linkedTrack.speed_mps.toFixed(0)} m/s · cap{" "}
+                    Track {linkedTrack.track_id}: {linkedTrack.speed_mps.toFixed(0)} m/s · heading{" "}
                     {linkedTrack.heading_deg.toFixed(0)}° · ±{linkedTrack.uncertainty_m.toFixed(0)} m
                   </p>
                 ) : null}
@@ -72,21 +71,21 @@ export function AlertFeed({ alerts, track, onDecision }: AlertFeedProps) {
                   <ul className="objective-list">
                     {alert.exposed_objectives.slice(0, 3).map((obj) => (
                       <li key={obj.osm_id}>
-                        {obj.name} <span className="fine">({obj.kind}) — ETA estimat {Math.round(obj.eta_s)} s</span>
+                        {obj.name} <span className="fine">({obj.kind}) — estimated ETA {Math.round(obj.eta_s)} s</span>
                       </li>
                     ))}
                   </ul>
                 ) : null}
                 {alert.operator_decision ? (
                   <p className="decision-done">
-                    Decizie operator {alert.operator_decision.operator_id}:{" "}
+                    Operator {alert.operator_decision.operator_id} decided:{" "}
                     <strong>{alert.operator_decision.decision}</strong>
                   </p>
                 ) : null}
                 {open ? (
                   <div className="decision-box">
                     <label className="field">
-                      <span>ID operator pseudonim (GDPR)</span>
+                      <span>Pseudonymous operator ID (GDPR)</span>
                       <input
                         type="text"
                         value={operatorId}
@@ -97,13 +96,13 @@ export function AlertFeed({ alerts, track, onDecision }: AlertFeedProps) {
                       />
                     </label>
                     <label className="field">
-                      <span>Notă</span>
+                      <span>Note</span>
                       <input
                         type="text"
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         className="text-input"
-                        aria-label="Notă decizie operator"
+                        aria-label="Operator decision note"
                       />
                     </label>
                     <div className="decision-actions">
@@ -113,7 +112,7 @@ export function AlertFeed({ alerts, track, onDecision }: AlertFeedProps) {
                         disabled={!validOperator}
                         onClick={() => onDecision(alert.alert_id, "CONFIRM", operatorId.trim(), note.trim())}
                       >
-                        Confirmă T3 (Operator)
+                        Confirm T3 (Operator)
                       </button>
                       <button
                         type="button"
@@ -121,7 +120,7 @@ export function AlertFeed({ alerts, track, onDecision }: AlertFeedProps) {
                         disabled={!validOperator}
                         onClick={() => onDecision(alert.alert_id, "REJECT", operatorId.trim(), note.trim())}
                       >
-                        Respinge
+                        Reject
                       </button>
                     </div>
                   </div>

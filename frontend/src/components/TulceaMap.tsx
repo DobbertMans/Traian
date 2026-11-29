@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { MapCamera, NodeStatus, Track } from "../../../contracts/ts";
-import { HONESTY_LABELS } from "../../../contracts/ts";
 import type { GeoFeature, GeoFeatureCollection, OfflineGeoBundle } from "../data/geoLoader";
 import { loadOfflineGeoBundle } from "../data/geoLoader";
 import { isJsdom } from "../hooks";
+import { EN_LABELS } from "../labels";
+import { buildWebEdges, poleLabel, revealOrder } from "../data/web";
 
 export interface LayerVisibility {
   hillshade: boolean;
@@ -34,7 +35,16 @@ interface TulceaMapProps {
   onSelectNode?: (node: NodeStatus) => void;
   title?: string;
   theme?: string;
+  /** Progressive reveal: only the first N poles (outward from the live kit) are shown. */
+  revealCount?: number;
+  /** OrbWeaver mesh: k-nearest-neighbour filaments between poles (≤ 8 km). */
+  showWeb?: boolean;
+  /** Internal dispatch path: anchor gateways → ISU / CJSU Tulcea (MApN liaison). */
+  showDispatch?: boolean;
 }
+
+/** Illustrative internal command hub (Tulcea city centre, Natural Earth) for the dispatch path. */
+const DISPATCH_HUB: [number, number] = [28.7967, 45.1993];
 
 const DEFAULT_CENTER: [number, number] = [28.625, 45.22];
 const DEFAULT_ZOOM = 10.4;
@@ -52,18 +62,18 @@ export const ACOUSTIC_RANGE_KM = 2.5;
 const CORRIDOR_SVG_BBOX: [number, number, number, number] = [28.4, 45.14, 28.84, 45.3];
 
 export const LANDCOVER_LABELS: Record<string, string> = {
-  WATER: "Apă — Dunăre, lacuri, lagune",
-  WETLAND_REEDS: "Zone umede / stufăriș",
-  URBAN: "Urban / localități",
-  ROAD_PORT: "Drumuri, căi ferate, porturi",
+  WATER: "Water — Danube, lakes, lagoons",
+  WETLAND_REEDS: "Wetlands / reed beds",
+  URBAN: "Urban / villages",
+  ROAD_PORT: "Roads, rail, ports",
 };
 
 const OBJECTIVE_STYLE: Record<string, { color: string; label: string }> = {
-  HOSPITAL: { color: "#e11d48", label: "Spital" },
-  SCHOOL: { color: "#7c3aed", label: "Școală" },
+  HOSPITAL: { color: "#e11d48", label: "Hospital" },
+  SCHOOL: { color: "#7c3aed", label: "School" },
   PORT: { color: "#0d9488", label: "Port" },
-  TOWN_HALL: { color: "#ea580c", label: "Primărie" },
-  SIREN_MAST: { color: "#ca8a04", label: "Sirenă (OSM)" },
+  TOWN_HALL: { color: "#ea580c", label: "Town hall" },
+  SIREN_MAST: { color: "#ca8a04", label: "Siren (OSM)" },
 };
 
 interface Palette {
@@ -88,6 +98,8 @@ interface Palette {
   rangeLine: string;
   hillshade: number;
   landcover: Record<string, string>;
+  web: string;
+  webActive: string;
 }
 
 const PALETTES: Record<"light" | "dark", Palette> = {
@@ -113,6 +125,8 @@ const PALETTES: Record<"light" | "dark", Palette> = {
     rangeLine: "rgba(20, 69, 47, 0.35)",
     hillshade: 0.5,
     landcover: { WATER: "#5b9cc0", WETLAND_REEDS: "#4f9a6e", URBAN: "#c98b3a", ROAD_PORT: "#8d6cc0" },
+    web: "#1f6b48",
+    webActive: "#c2410c",
   },
   dark: {
     sea: "#0a141c",
@@ -136,6 +150,8 @@ const PALETTES: Record<"light" | "dark", Palette> = {
     rangeLine: "rgba(16, 185, 129, 0.4)",
     hillshade: 0.6,
     landcover: { WATER: "#2f6f9c", WETLAND_REEDS: "#1f8a5c", URBAN: "#b7791f", ROAD_PORT: "#7c5cb3" },
+    web: "#10b981",
+    webActive: "#38bdf8",
   },
 };
 
@@ -166,7 +182,7 @@ function buildNodesGeoJson(
       type: "Feature",
       properties: {
         node_id: node.node_id,
-        label: node.label,
+        label: poleLabel(node),
         is_live_kit: node.is_live_kit,
         is_anchor: isAnchor(node),
         tamper: node.tamper,
@@ -244,12 +260,12 @@ function tooltipElement(title: string, rows: string[]): HTMLElement {
 
 function nodeTooltipRows(p: Record<string, unknown>): string[] {
   const rows = [
-    `${HONESTY_LABELS.node_positions} (${String(p.position_provenance)})`,
+    EN_LABELS.node_positions,
     `Link ${String(p.link)} · GNSS ${String(p.gnss)} · OSNMA ${String(p.osnma)}`,
   ];
-  if (p.is_anchor) rows.push("Gateway ancoră OSNMA");
-  if (p.is_live_kit) rows.push("Nod live — kit Grove / microfonul laptopului");
-  if (p.tamper) rows.push("ALARMĂ SABOTAJ ACTIVĂ");
+  if (p.is_anchor) rows.push("OSNMA anchor gateway");
+  if (p.is_live_kit) rows.push("Live node — Grove kit / laptop microphone");
+  if (p.tamper) rows.push("TAMPER ALARM ACTIVE");
   return rows;
 }
 
@@ -312,6 +328,9 @@ function applyPalette(map: maplibregl.Map, pal: Palette) {
     pal.node,
   ]);
   set("nodes-points", "circle-stroke-color", pal.nodeStroke);
+  set("web-lines", "line-color", ["case", ["boolean", ["get", "active"], false], pal.webActive, pal.web]);
+  set("dispatch-lines", "line-color", pal.webActive);
+  set("dispatch-hub", "circle-color", pal.webActive);
 }
 
 export function TulceaMap({
@@ -326,8 +345,11 @@ export function TulceaMap({
   lastEventTs,
   geoBundle: externalGeoBundle,
   onSelectNode,
-  title = "Rețeaua ilustrativă OrbWeaver",
-  theme = "light",
+  title = "The OrbWeaver sensor web",
+  theme = "dark",
+  revealCount,
+  showWeb = true,
+  showDispatch = false,
 }: TulceaMapProps) {
   const variant = variantProp ?? (tall ? "story" : "console");
   const geo = useMemo(() => externalGeoBundle ?? loadOfflineGeoBundle(), [externalGeoBundle]);
@@ -381,8 +403,43 @@ export function TulceaMap({
     }));
   }, [activeLayers]);
 
-  const nodesGeoJson = useMemo(() => buildNodesGeoJson(nodes, highlightedIds), [nodes, highlightedIds]);
-  const rangeGeoJson = useMemo(() => buildRangeGeoJson(nodes, ACOUSTIC_RANGE_KM), [nodes]);
+  const order = useMemo(() => revealOrder(nodes), [nodes]);
+  const visibleNodes = useMemo(() => {
+    if (revealCount === undefined || revealCount >= nodes.length) return nodes;
+    const keep = new Set(order.slice(0, Math.max(0, Math.round(revealCount))));
+    return nodes.filter((n) => keep.has(n.node_id));
+  }, [nodes, order, revealCount]);
+  const edges = useMemo(() => buildWebEdges(nodes), [nodes]);
+  const webGeoJson = useMemo<GeoJSON.FeatureCollection>(() => {
+    const shown = new Set(visibleNodes.map((n) => n.node_id));
+    const hi = new Set(highlightedIds);
+    return {
+      type: "FeatureCollection",
+      features: edges
+        .filter(([i, j]) => shown.has(nodes[i].node_id) && shown.has(nodes[j].node_id))
+        .map(([i, j]) => ({
+          type: "Feature",
+          properties: { active: hi.has(nodes[i].node_id) && hi.has(nodes[j].node_id) },
+          geometry: { type: "LineString", coordinates: [[nodes[i].lon, nodes[i].lat], [nodes[j].lon, nodes[j].lat]] },
+        })),
+    };
+  }, [edges, nodes, visibleNodes, highlightedIds]);
+  const dispatchGeoJson = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: "FeatureCollection",
+      features: [
+        ...visibleNodes.filter(isAnchor).map((n) => ({
+          type: "Feature" as const,
+          properties: { node_id: n.node_id },
+          geometry: { type: "LineString" as const, coordinates: [[n.lon, n.lat], DISPATCH_HUB] },
+        })),
+        { type: "Feature" as const, properties: { hub: true }, geometry: { type: "Point" as const, coordinates: DISPATCH_HUB } },
+      ],
+    }),
+    [visibleNodes],
+  );
+  const nodesGeoJson = useMemo(() => buildNodesGeoJson(visibleNodes, highlightedIds), [visibleNodes, highlightedIds]);
+  const rangeGeoJson = useMemo(() => buildRangeGeoJson(visibleNodes, ACOUSTIC_RANGE_KM), [visibleNodes]);
   const trackGeoJson = useMemo(() => buildTrackGeoJson(track), [track]);
   const selectedNode = useMemo(
     () => nodes.find((n) => n.node_id === selectedNodeId) ?? null,
@@ -400,6 +457,8 @@ export function TulceaMap({
       corridor: { type: "geojson", data: geo.corridor as unknown as GeoJSON.FeatureCollection },
       objectives: { type: "geojson", data: geo.objectives as unknown as GeoJSON.FeatureCollection },
       nodes: { type: "geojson", data: nodesGeoJson },
+      web: { type: "geojson", data: webGeoJson },
+      dispatch: { type: "geojson", data: dispatchGeoJson },
       acoustic_range: { type: "geojson", data: rangeGeoJson },
       track: { type: "geojson", data: trackGeoJson },
     };
@@ -484,6 +543,17 @@ export function TulceaMap({
     }
     L.push(
       { id: "corridor-line", type: "line", source: "corridor", paint: { "line-color": pal.accent, "line-width": 2, "line-dasharray": [4, 3], "line-opacity": 0.7 } },
+      {
+        id: "web-lines",
+        type: "line",
+        source: "web",
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": pal.web,
+          "line-opacity": ["case", ["boolean", ["get", "active"], false], 0.95, 0.28],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.5, 10, ["case", ["boolean", ["get", "active"], false], 2.4, 1]],
+        },
+      },
       { id: "acoustic-range-fill", type: "fill", source: "acoustic_range", layout: { visibility: "none" }, paint: { "fill-color": pal.range } },
       {
         id: "acoustic-range-line",
@@ -526,6 +596,22 @@ export function TulceaMap({
           "circle-stroke-color": pal.nodeStroke,
           "circle-stroke-width": 1,
         },
+      },
+      {
+        id: "dispatch-lines",
+        type: "line",
+        source: "dispatch",
+        filter: ["==", ["geometry-type"], "LineString"],
+        layout: { visibility: "none" },
+        paint: { "line-color": pal.webActive, "line-width": 1.4, "line-opacity": 0.8, "line-dasharray": [1, 2] },
+      },
+      {
+        id: "dispatch-hub",
+        type: "circle",
+        source: "dispatch",
+        filter: ["==", ["geometry-type"], "Point"],
+        layout: { visibility: "none" },
+        paint: { "circle-radius": 7, "circle-color": pal.webActive, "circle-stroke-color": pal.nodeStroke, "circle-stroke-width": 2 },
       },
       {
         id: "nodes-halo",
@@ -593,7 +679,7 @@ export function TulceaMap({
         .setDOMContent(
           tooltipElement(String(p.name ?? "Obiectiv civil"), [
             `${OBJECTIVE_STYLE[kind]?.label ?? kind} · OSM © contributors (ODbL)`,
-            `Proveniență: ${String(p.provenance ?? "OBSERVED")}`,
+            "OpenStreetMap civil objective",
           ]),
         )
         .addTo(map);
@@ -682,14 +768,16 @@ export function TulceaMap({
       (map.getSource("nodes") as maplibregl.GeoJSONSource | undefined)?.setData(nodesGeoJson);
       (map.getSource("acoustic_range") as maplibregl.GeoJSONSource | undefined)?.setData(rangeGeoJson);
       (map.getSource("track") as maplibregl.GeoJSONSource | undefined)?.setData(trackGeoJson);
+      (map.getSource("web") as maplibregl.GeoJSONSource | undefined)?.setData(webGeoJson);
+      (map.getSource("dispatch") as maplibregl.GeoJSONSource | undefined)?.setData(dispatchGeoJson);
       liveMarkersRef.current.forEach((m) => m.remove());
       liveMarkersRef.current = [];
       if (!layers.nodes) return;
-      for (const node of nodes.filter((n) => n.is_live_kit || n.node_id === selectedNodeId)) {
+      for (const node of visibleNodes.filter((n) => n.is_live_kit || n.node_id === selectedNodeId)) {
         const el = document.createElement("button");
         el.type = "button";
         el.className = `map-live-marker ${node.is_live_kit ? "is-live" : "is-selected"} ${node.tamper ? "is-tamper" : ""}`;
-        el.title = `${node.node_id} · ${node.label} (${node.position_provenance})`;
+        el.title = `${node.node_id} · ${poleLabel(node)} · ${EN_LABELS.node_positions}`;
         const ring = document.createElement("span");
         ring.className = "map-live-ring";
         const tag = document.createElement("span");
@@ -704,7 +792,7 @@ export function TulceaMap({
       }
     });
      
-  }, [nodes, nodesGeoJson, rangeGeoJson, trackGeoJson, layers.nodes, selectedNodeId]);
+  }, [visibleNodes, nodesGeoJson, rangeGeoJson, trackGeoJson, webGeoJson, dispatchGeoJson, layers.nodes, selectedNodeId]);
 
   // Layer visibility
   useEffect(() => {
@@ -725,9 +813,12 @@ export function TulceaMap({
       vis("acoustic-range-line", layers.acousticRange);
       vis("track-line", layers.track);
       vis("track-points", layers.track);
+      vis("web-lines", showWeb && layers.nodes);
+      vis("dispatch-lines", showDispatch);
+      vis("dispatch-hub", showDispatch);
     });
      
-  }, [layers]);
+  }, [layers, showWeb, showDispatch]);
 
   // Cinematic camera: flyTo for large jumps, easeTo for small moves
   useEffect(() => {
@@ -783,12 +874,12 @@ export function TulceaMap({
       const speed = track?.speed_mps.toFixed(0) ?? "50";
       const el = document.createElement("div");
       el.className = "drone-live-marker";
-      el.title = `Traiectorie simulată (${speed} m/s · HYPOTHETICAL)`;
+      el.title = `Simulated trajectory (${speed} m/s)`;
       const ring = document.createElement("span");
       ring.className = "drone-pulse-ring";
       const dot = document.createElement("span");
       dot.className = "drone-dot";
-      dot.textContent = `~${speed} m/s · simulat`;
+      dot.textContent = `~${speed} m/s · simulated`;
       el.append(ring, dot);
       droneMarkerRef.current = new maplibregl.Marker({ element: el }).setLngLat(animatedDroneCoord).addTo(map);
     } else {
@@ -859,30 +950,28 @@ export function TulceaMap({
   const trackPath = track ? toPath(track.points.map((p) => [p.lon, p.lat] as [number, number]), false) : "";
 
   const chips: Array<{ key: keyof LayerVisibility; label: string; pending?: boolean; title?: string }> = [
-    { key: "nodes", label: `Noduri (${nodes.length})` },
-    { key: "acousticRange", label: `Rază ~${ACOUSTIC_RANGE_KM} km`, title: "Rază estimată (MODELED): sursă presupusă 110 dB @ 1 m, noapte calmă" },
-    { key: "objectives", label: `Obiective OSM (${geo.objectives.features.length})` },
-    { key: "corridor", label: "Coridor" },
-    { key: "track", label: "Traiectorie" },
-    { key: "hillshade", label: "DEM Hillshade 30 m", pending: hillshadePending, title: "Copernicus DEM GLO-30 (30 m nativ)" },
+    { key: "nodes", label: `Poles (${nodes.length})` },
+    { key: "acousticRange", label: `Range ~${ACOUSTIC_RANGE_KM} km`, title: "Estimated detection range: assumed 110 dB @ 1 m source, calm night" },
+    { key: "objectives", label: `OSM objectives (${geo.objectives.features.length})` },
+    { key: "corridor", label: "Corridor" },
+    { key: "track", label: "Trajectory" },
+    { key: "hillshade", label: "DEM Hillshade 30 m", pending: hillshadePending, title: "Copernicus DEM GLO-30 (30 m native)" },
     { key: "landcover", label: "CLC 2018 100 m", pending: landcoverPending, title: "CORINE Land Cover 2018 (100 m, MMU 25 ha)" },
-    { key: "losScreen", label: "Proxy linie de vedere", pending: losPending, title: "Screening optic pe DEM — proxy de linie de vedere" },
+    { key: "losScreen", label: "Line-of-sight proxy", pending: losPending, title: "Optical DEM screening — line-of-sight proxy (sound diffracts)" },
   ];
 
   return (
-    <section className={`map-card map-${variant}`} aria-label="Hartă offline coridor Isaccea Tulcea">
+    <section className={`map-card map-${variant}`} aria-label="Offline map of the Danube corridor">
       {variant !== "story" ? (
         <header className="map-head">
           <div>
             <h3 className="panel-title">{title}</h3>
             <p className="fine">
-              Copernicus DEM GLO-30 (30 m nativ) · CORINE Land Cover 2018 (100 m, MMU 25 ha) ·{" "}
-              <strong>proxy de linie de vedere</strong> · context Natural Earth 1:10M
+              Copernicus DEM GLO-30 (30 m native) · CORINE Land Cover 2018 (100 m, MMU 25 ha) ·
+              line-of-sight proxy · Natural Earth 1:10M context
             </p>
           </div>
-          <span className="tag">
-            <span className="prov prov-HYPOTHETICAL">HYPOTHETICAL</span> {HONESTY_LABELS.node_positions}
-          </span>
+          <span className="tag">{EN_LABELS.node_positions}</span>
         </header>
       ) : null}
 
@@ -890,7 +979,7 @@ export function TulceaMap({
         {webglReady ? (
           <div ref={mapContainerRef} className="maplibre-container" data-testid="maplibre-canvas" />
         ) : (
-          <svg viewBox="0 0 600 290" className="map-svg-fallback" role="img" aria-label="Harta offline ilustrativă a nodurilor OrbWeaver în coridorul Dunării">
+          <svg viewBox="0 0 600 290" className="map-svg-fallback" role="img" aria-label="Offline illustrative map of the OrbWeaver poles along the Danube">
             <rect x="0" y="0" width="600" height="290" fill={palette.sea} />
             {svgBasemap.land.map((l) => (
               <path key={l.key} d={l.d} fill={l.ro ? palette.landRo : palette.land} stroke={l.ro ? palette.borderRo : palette.border} strokeWidth="0.8" fillRule="evenodd" />
@@ -900,7 +989,7 @@ export function TulceaMap({
             ))}
             {missingEoCount > 0 ? (
               <text x="22" y="28" fill={palette.mute} fontSize="9.5">
-                Straturi raster/EO lipsă (gri/nodata — fără interpolare)
+                Missing EO raster layers (grey / nodata — never interpolated)
               </text>
             ) : null}
             {layers.corridor
@@ -926,19 +1015,38 @@ export function TulceaMap({
                     const kind = String(f.properties.kind ?? "OTHER");
                     return (
                       <rect key={String(f.properties.osm_id ?? i)} x={x - 3} y={y - 3} width="6" height="6" rx="1.5" fill={OBJECTIVE_STYLE[kind]?.color ?? "#888"}>
-                        <title>{`${String(f.properties.name ?? "Obiectiv")} (${OBJECTIVE_STYLE[kind]?.label ?? kind} · ${String(f.properties.provenance ?? "OBSERVED")})`}</title>
+                        <title>{`${String(f.properties.name ?? "Objective")} (${OBJECTIVE_STYLE[kind]?.label ?? kind})`}</title>
                       </rect>
                     );
                   })
               : null}
+            {layers.nodes && showWeb ? (
+              <g className="svg-web" data-testid="svg-web">
+                {(webGeoJson.features as GeoJSON.Feature<GeoJSON.LineString>[]).map((f, i) => {
+                  const [[x1, y1], [x2, y2]] = f.geometry.coordinates.map(([lon, lat]) => project(lon, lat));
+                  return (
+                    <line
+                      key={i}
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={f.properties?.active ? palette.webActive : palette.web}
+                      strokeOpacity={f.properties?.active ? 0.9 : 0.3}
+                      strokeWidth={f.properties?.active ? 1.6 : 0.7}
+                    />
+                  );
+                })}
+              </g>
+            ) : null}
             {layers.nodes
-              ? nodes.map((node) => {
+              ? visibleNodes.map((node) => {
                   const [x, y] = project(node.lon, node.lat);
                   const hi = highlightedIds.includes(node.node_id);
                   const fill = node.tamper ? palette.tamper : node.link === "MUTE" ? palette.mute : node.is_live_kit ? palette.live : hi ? palette.highlight : palette.node;
                   return (
                     <g key={node.node_id} style={{ cursor: "pointer" }} onClick={() => { setSelectedNodeId(node.node_id); onSelectNode?.(node); }}>
-                      <title>{`${node.node_id} · ${node.label} (${node.position_provenance})`}</title>
+                      <title>{`${node.node_id} · ${poleLabel(node)} · ${EN_LABELS.node_positions}`}</title>
                       {layers.acousticRange ? (
                         <circle cx={x} cy={y} r={Math.max(2, Math.abs(project(node.lon, node.lat + ACOUSTIC_RANGE_KM / 111.32)[1] - y))} fill={palette.range} stroke={palette.rangeLine} strokeDasharray="2 2" />
                       ) : null}
@@ -968,18 +1076,18 @@ export function TulceaMap({
 
         {variant !== "story" ? (
           <div className="map-float map-float-tl">
-            <div className="map-toolbar" role="group" aria-label="Vedere hartă">
-              <button type="button" className={`tool ${view === "region" ? "is-on" : ""}`} onClick={goRegion} title="Toată rețeaua ilustrativă Galați – Sulina – Jurilovca">
-                ⤢ Regiune
+            <div className="map-toolbar" role="group" aria-label="Map view">
+              <button type="button" className={`tool ${view === "region" ? "is-on" : ""}`} onClick={goRegion} title="Whole illustrative network, Galați – Sulina – Jurilovca">
+                ⤢ Region
               </button>
-              <button type="button" className={`tool ${view === "corridor" ? "is-on" : ""}`} onClick={goCorridor} title="Coridorul Isaccea → Tulcea">
-                ⌖ Coridor
+              <button type="button" className={`tool ${view === "corridor" ? "is-on" : ""}`} onClick={goCorridor} title="Isaccea → Tulcea corridor">
+                ⌖ Corridor
               </button>
               <button type="button" className={`tool ${panelOpen ? "is-on" : ""}`} aria-expanded={panelOpen} onClick={() => setPanelOpen((v) => !v)}>
-                Straturi
+                Layers
               </button>
             </div>
-            <div className="map-layer-panel" role="group" aria-label="Straturi hartă EO și rețea" hidden={!panelOpen}>
+            <div className="map-layer-panel" role="group" aria-label="EO and network map layers" hidden={!panelOpen}>
               {chips.map((c) => (
                 <button
                   key={c.key}
@@ -989,7 +1097,7 @@ export function TulceaMap({
                   title={c.title}
                   onClick={() => toggleLayer(c.key)}
                 >
-                  {c.label} {c.pending ? "(lipsă / în așteptare P4)" : ""}
+                  {c.label} {c.pending ? "(missing · pending P4)" : ""}
                 </button>
               ))}
             </div>
@@ -998,42 +1106,42 @@ export function TulceaMap({
 
         {missingEoCount > 0 ? (
           <div className="map-float map-float-tr eo-nodata-banner" role="note">
-            Acoperire EO nefabricată ({missingEoCount} straturi în așteptare P4 · afișate gri/nodata), fără interpolare artificială.
+            Unfabricated EO coverage: {missingEoCount} layer(s) pending P4 are shown as grey / nodata, never interpolated.
           </div>
         ) : null}
 
         {selectedNode ? (
-          <div className="map-float map-float-br node-inspector" role="region" aria-label="Detalii nod selectat">
+          <div className="map-float map-float-br node-inspector" role="region" aria-label="Selected pole details">
             <div className="inspector-head">
               <strong>{selectedNode.node_id}</strong>
-              <button type="button" className="tool" aria-label="Închide detaliile nodului" onClick={() => setSelectedNodeId(null)}>
+              <button type="button" className="tool" aria-label="Close pole details" onClick={() => setSelectedNodeId(null)}>
                 ×
               </button>
             </div>
-            <p>{selectedNode.label}</p>
+            <p>{poleLabel(selectedNode)}</p>
             <dl>
-              <dt>Poziție</dt>
+              <dt>Position</dt>
               <dd>
-                {selectedNode.position_provenance} · {selectedNode.lat.toFixed(3)}°N {selectedNode.lon.toFixed(3)}°E
+                {EN_LABELS.node_positions} · {selectedNode.lat.toFixed(3)}°N {selectedNode.lon.toFixed(3)}°E
               </dd>
-              <dt>Senzor</dt>
+              <dt>Sensor</dt>
               <dd>
-                {selectedNode.provenance} · link {selectedNode.link} · {selectedNode.tamper ? "SABOTAJ" : "fără sabotaj"}
+                link {selectedNode.link} · {selectedNode.tamper ? "TAMPER" : "no tamper"}
               </dd>
-              <dt>Timp</dt>
+              <dt>Timing</dt>
               <dd>
                 GNSS {selectedNode.gnss} · OSNMA {selectedNode.osnma}
-                {isAnchor(selectedNode) ? " (ancoră)" : ""}
+                {isAnchor(selectedNode) ? " (anchor)" : ""}
               </dd>
             </dl>
-            <p className="fine">{selectedNode.ui_label ?? HONESTY_LABELS.node_positions}</p>
+            
           </div>
         ) : null}
       </div>
 
       {variant !== "story" ? (
         <details className="map-legend">
-          <summary>Legendă</summary>
+          <summary>Legend</summary>
           <div className="map-legend-grid">
             <div>
               <strong>CORINE 2018 (100 m, MMU 25 ha)</strong>
@@ -1043,19 +1151,19 @@ export function TulceaMap({
                 </span>
               ))}
               <span className="legend-row legend-muted">
-                <i className="legend-swatch legend-swatch-nodata" /> Fără acoperire EEA la nord de Dunăre (nodata, nefabricat)
+                <i className="legend-swatch legend-swatch-nodata" /> No EEA coverage north of the Danube (nodata, not fabricated)
               </span>
             </div>
             <div>
-              <strong>Rețea ilustrativă · {nodes.length} stâlpi (HYPOTHETICAL)</strong>
-              <span className="legend-row"><i className="legend-dot" style={{ background: palette.live }} /> Nod live (kit / microfon)</span>
-              <span className="legend-row"><i className="legend-dot legend-dot-ring" style={{ borderColor: palette.anchor }} /> Gateway ancoră OSNMA ({anchorCount})</span>
-              <span className="legend-row"><i className="legend-dot" style={{ background: palette.node }} /> Stâlp acustic ilustrativ</span>
-              <span className="legend-row"><i className="legend-dot" style={{ background: palette.tamper }} /> Sabotaj / tamper</span>
-              <span className="legend-row"><i className="legend-dot legend-dot-ring" style={{ borderColor: palette.rangeLine }} /> Rază estimată ~{ACOUSTIC_RANGE_KM} km (MODELED)</span>
+              <strong>Illustrative web · {nodes.length} poles</strong>
+              <span className="legend-row"><i className="legend-dot" style={{ background: palette.live }} /> Live node (kit / microphone)</span>
+              <span className="legend-row"><i className="legend-dot legend-dot-ring" style={{ borderColor: palette.anchor }} /> OSNMA anchor gateway ({anchorCount})</span>
+              <span className="legend-row"><i className="legend-dot" style={{ background: palette.node }} /> Illustrative acoustic pole</span>
+              <span className="legend-row"><i className="legend-dot" style={{ background: palette.tamper }} /> Tamper</span>
+              <span className="legend-row"><i className="legend-dot legend-dot-ring" style={{ borderColor: palette.rangeLine }} /> Estimated range ~{ACOUSTIC_RANGE_KM} km</span>
             </div>
             <div>
-              <strong>Obiective civile OSM ({geo.objectives.features.length})</strong>
+              <strong>OSM civil objectives ({geo.objectives.features.length})</strong>
               {Object.entries(OBJECTIVE_STYLE).map(([k, v]) => (
                 <span key={k} className="legend-row"><i className="legend-dot" style={{ background: v.color }} /> {v.label}</span>
               ))}
@@ -1066,10 +1174,10 @@ export function TulceaMap({
       ) : null}
 
       <footer className="map-foot fine">
-        <span>{HONESTY_LABELS.map}</span>
+        <span>{EN_LABELS.map}</span>
         <span>
-          © Copernicus DEM (ESA/UE) · CLC 2018 © EEA · OSM © contributors (ODbL) · Natural Earth
-          {lastEventTs ? ` · ultimul eveniment ${lastEventTs}` : ""}
+          CLC 2018 © EEA · OSM (ODbL) · Natural Earth
+          {lastEventTs ? ` · last event ${lastEventTs}` : ""}
         </span>
       </footer>
     </section>

@@ -16,17 +16,17 @@ export function prefersReducedMotion(): boolean {
 }
 
 function initialTheme(): Theme {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "dark";
   try {
     const stored = window.localStorage?.getItem(THEME_KEY);
     if (stored === "light" || stored === "dark") return stored;
   } catch {
     // storage unavailable (private mode) — fall through
   }
-  return "light";
+  return "dark";
 }
 
-/** Light / dark editorial theme, persisted locally and mirrored on `<html data-theme>`. */
+/** Dark-first theme with a light option, persisted locally and mirrored on `<html data-theme>`. */
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   useEffect(() => {
