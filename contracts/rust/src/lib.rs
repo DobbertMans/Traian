@@ -722,7 +722,7 @@ pub fn honesty_labels() -> BTreeMap<String, String> {
         ),
         (
             "osnma".to_string(),
-            "OSNMA verificat pe date publice Galmon / vectori de test; receptorul nodului nu e în kit"
+            "OSNMA verificat offline pe vector sintetic structurat ICD; receptorul nodului nu e în kit"
                 .to_string(),
         ),
         (

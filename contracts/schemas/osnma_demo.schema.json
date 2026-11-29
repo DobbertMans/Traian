@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://orbweaver.local/schemas/osnma_demo.schema.json",
   "title": "OsnmaDemoResult",
-  "description": "Galileo OSNMA verification demo result against public Galmon archive / ICD test vectors (anchor gateways only). Never claims jamming or meaconing protection.",
+  "description": "Galileo OSNMA verification demo result against a committed synthetic SIS ICD v1.1-structured test vector (anchor gateways only). Never claims jamming or meaconing protection.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -33,7 +33,7 @@
     "ts": "2026-11-28T21:15:55Z",
     "detail": "Discrepanță timp GNSS/OSNMA pe gateway ancoră — trecere automată în TCXO holdover.",
     "provenance": "HYPOTHETICAL",
-    "ui_label": "OSNMA verificat pe date publice Galmon / vectori de test; receptorul nodului nu e în kit"
+    "ui_label": "OSNMA verificat offline pe vector sintetic structurat ICD; receptorul nodului nu e în kit"
   },
   {
     "event_id": "SEC-0005",

@@ -199,7 +199,7 @@ describe("OrbWeaver editorial single page — console, map, spectrum & honesty g
     }
 
     const security = region(/Securitate și OSNMA/i);
-    expect(security.getAllByText(/OSNMA verificat pe date publice Galmon/i).length).toBeGreaterThan(0);
+    expect(security.getAllByText(/OSNMA verificat offline pe vector sintetic structurat ICD/i).length).toBeGreaterThan(0);
     expect(security.getAllByText(new RegExp(securityContentJson.steps[0].title.slice(0, 24))).length).toBeGreaterThan(0);
     expect(screen.getByTestId("osnma-status")).toHaveTextContent("VERIFIED");
     expect(screen.getByTestId("osnma-no-jamming")).toHaveTextContent("NU");

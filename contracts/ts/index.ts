@@ -314,7 +314,7 @@ export const HONESTY_LABELS = {
   range: "Rază estimată; nivel sursă presupus 110 dB @ 1 m",
   second_node: "Audio nod 2 simulat (redare)",
   osnma:
-    "OSNMA verificat pe date publice Galmon / vectori de test; receptorul nodului nu e în kit",
+    "OSNMA verificat offline pe vector sintetic structurat ICD; receptorul nodului nu e în kit",
   node_positions: "Poziții ilustrative",
   transport: "Transport simulat prin USB; în producție: LoRa / IoT satelitar",
   map: "OSM © contributors; Copernicus DEM GLO-30 © ESA/UE; viewshed = proxy de linie de vedere",

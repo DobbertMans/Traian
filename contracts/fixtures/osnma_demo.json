@@ -13,5 +13,5 @@
   "verified_ts": "2026-11-28T21:15:00Z",
   "detail": "TESLA key chain and I/NAV MAC verified against the committed synthetic ICD-structured OSNMA vector (D-33). Authenticates navigation data and timestamps on anchor gateways; does not stop RF jamming or meaconing/replay.",
   "provenance": "HYPOTHETICAL",
-  "ui_label": "OSNMA verificat pe date publice Galmon / vectori de test; receptorul nodului nu e în kit"
+  "ui_label": "OSNMA verificat offline pe vector sintetic structurat ICD; receptorul nodului nu e în kit"
 }

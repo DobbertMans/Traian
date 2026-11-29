@@ -7,9 +7,9 @@ interface ClassificationAuditProps {
   labelHistory?: ClassificationLabel[];
 }
 
-/** Mirrors the backend baseline prior (D-36): robust spread ≤ max(4 Hz, 2.5 % · f0). */
+/** Mirrors the backend baseline prior (D-40): robust spread ≤ max(6 Hz, 5 % · f0); hold 2.0 s. */
 export function stabilityLimitHz(f0: number): number {
-  return Math.max(4, 0.025 * f0);
+  return Math.max(6, 0.05 * f0);
 }
 
 /**

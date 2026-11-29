@@ -166,7 +166,7 @@ paths:
   /api/osnma/demo:
     get:
       operationId: getOsnmaDemo
-      summary: Verify committed public Galmon / Galileo OSNMA ICD test vector (anchor gateways only)
+      summary: Verify committed synthetic Galileo OSNMA SIS ICD v1.1-structured test vector offline (anchor gateways only)
       responses:
         "200":
           description: Honest OSNMA verification result (protects_against_jamming & protects_against_meaconing always false)
