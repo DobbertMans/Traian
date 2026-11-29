@@ -26,8 +26,8 @@ export const WEB_BEATS: Beat[] = [
   },
   {
     id: "spinning-the-web",
-    title: "392 illustrative poles. Zero border gaps.",
-    body: "A continuous frontline barrier hugs the Danube, Delta arms and Black Sea coast, backed by a hexagonal upland mesh. Neighbours link into one web with overlapping 2.5 km acoustic coverage.",
+    title: "217 illustrative poles. Zero border gaps.",
+    body: "A continuous frontline barrier follows the Danube banks, Delta levees and Black Sea coast, backed by inland road corridors. Neighbours link into one web with overlapping 2.5 km acoustic coverage.",
     camera: { center: [28.85, 45.15], zoom: 8.1 },
     layers: ["nodes", "corridor"],
     reveal: "animate",

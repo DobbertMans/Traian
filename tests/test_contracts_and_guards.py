@@ -314,7 +314,7 @@ def test_acceptance_p4_real_eo_geo_products() -> None:
     assert by_id["objectives"]["record_count"] >= 50
     assert by_id["landcover_masks"]["record_count"] >= 50
     fixture_nodes = json.loads((FIXTURES_DIR / "nodes.json").read_text(encoding="utf-8"))
-    assert len(fixture_nodes) == 392
+    assert len(fixture_nodes) == 217
     assert by_id["nodes_illustrative"]["record_count"] == len(fixture_nodes)
     assert all(n["position_provenance"] == "HYPOTHETICAL" for n in fixture_nodes)
     assert [n["node_id"] for n in fixture_nodes if n["is_live_kit"]] == ["N07"]

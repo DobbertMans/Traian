@@ -203,7 +203,7 @@ def test_committed_nodes_illustrative_matches_fixture_and_opsec() -> None:
     assert data["properties"]["position_provenance"] == "HYPOTHETICAL"
     assert data["properties"]["provenance"] == "HYPOTHETICAL"
     assert len(data["features"]) == len(fixture_nodes)
-    assert len(fixture_nodes) == 392
+    assert len(fixture_nodes) == 217
     assert [n["node_id"] for n in fixture_nodes[:12]] == [f"N{i:02d}" for i in range(1, 13)]
 
     by_id = {f["properties"]["node_id"]: f for f in data["features"]}
@@ -307,8 +307,8 @@ def test_polygonize_mask_preserves_exterior_and_hole() -> None:
     assert len(polys[0]["geometry"]["coordinates"]) == 2  # exterior + 1 hole
 
 
-def test_extended_392_poles_are_deterministic_opsec_and_gap_free_on_border() -> None:
-    """D-41 / D-47: N31–N392 regenerate byte-identically, keep replay clear, and seal border gaps."""
+def test_extended_217_poles_are_deterministic_opsec_and_gap_free_on_border() -> None:
+    """D-41 / D-47: N31–N217 regenerate byte-identically, keep replay clear, and seal border gaps."""
     from orbweaver_pipeline.illustrative_layers import (
         BARRIER_CHAINS,
         EXTENDED_MIN_REPLAY_DISTANCE_M,

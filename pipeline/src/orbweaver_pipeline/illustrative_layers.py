@@ -4,10 +4,10 @@ Produces three lightweight, OPSEC-compliant offline map layers grounded directly
 frozen fixtures (`contracts/fixtures/nodes.json`, `contracts/fixtures/track.json`):
   1. `data/processed/geo/corridor.geojson` — illustrative Isaccea -> Tulcea Danube
      corridor centerline + 3 km acoustic screening buffer (`provenance: "HYPOTHETICAL"`).
-  2. `data/processed/geo/nodes_illustrative.geojson` — 392 illustrative sensor poles
-     `N01`–`N392` (`position_provenance: "HYPOTHETICAL"`, `N07` marked `is_live_kit: true`);
-     `N31`–`N392` come from the deterministic gap-free border barrier + Dobrogea
-     hexagonal mesh in `generate_extended_nodes` (D-41, updated in D-47).
+  2. `data/processed/geo/nodes_illustrative.geojson` — 217 illustrative sensor poles
+     `N01`–`N217` (`position_provenance: "HYPOTHETICAL"`, `N07` marked `is_live_kit: true`);
+     `N31`–`N217` come from the deterministic gap-free border barrier + organic
+     Dobrogea road/levee network in `generate_extended_nodes` (D-41, updated in D-47).
   3. `data/processed/geo/drone_track_replay.geojson` — synthetic ~50 m/s night pass
      replay track (`provenance: "HYPOTHETICAL"`).
 
@@ -236,12 +236,13 @@ def build_nodes_illustrative_geojson(
     return geojson
 
 
-# ─── D-41 / D-47: deterministic zero-gap border barrier + Dobrogea hexagonal mesh ────────────
+# ─── D-41 / D-47: deterministic zero-gap border barrier + organic Dobrogea road/levee mesh ───
 # Frontline perimeter chains along the Romanian Danube bank, Delta arms, Black Sea coastal
-# levee, and Razim shore, backed by a hexagonal acoustic lattice across solid Dobrogea upland.
-# Positions are strictly illustrative (OPSEC, D-10): never real or planned sensor sites.
-EXTENDED_NODE_TOTAL = 392
-EXTENDED_MIN_SPACING_M = 2_200.0
+# levee, and Razim shore, backed by organic pole lines along Dobrogea county roads and Delta
+# sandbanks (natural jitter, no mechanical honeycomb). Positions are strictly illustrative
+# (OPSEC, D-10): never real or planned sensor sites.
+EXTENDED_NODE_TOTAL = 217
+EXTENDED_MIN_SPACING_M = 2_250.0
 EXTENDED_MIN_REPLAY_DISTANCE_M = 4_500.0
 EXTENDED_MIN_SIM_SPLINE_DISTANCE_M = 650.0
 COMPANION_EXTENSION_M = 15_000.0  # D-32: replay continues 15 km along the final heading
@@ -330,25 +331,45 @@ BARRIER_CHAINS: tuple[tuple[tuple[float, float], ...], ...] = (
         (29.160, 45.040), (29.040, 45.015), (28.950, 45.000), (28.865, 44.950),
         (28.855, 44.900), (28.895, 44.840), (28.875, 44.775), (28.800, 44.750),
     ),
-    # 7. Măcin -> Turcoaia -> Peceneaga western Danube flank
-    (
-        (28.135, 45.247), (28.155, 45.180), (28.165, 45.110), (28.175, 45.030),
-        (28.200, 44.950),
-    ),
-    # 8. Delta cross-levees (Letea / Caraorman / Stipoc natural sandbanks)
-    ((29.530, 45.390), (29.530, 45.310), (29.515, 45.235), (29.500, 45.165)),
-    ((29.390, 45.170), (29.390, 45.080), (29.350, 44.980)),
-    ((29.110, 45.180), (29.130, 45.270), (29.115, 45.365)),
-    ((29.300, 45.415), (29.300, 45.330), (29.290, 45.250), (29.250, 45.175)),
-    ((29.180, 45.180), (29.170, 45.110), (29.160, 45.040)),
 )
 
-# Relative km (east, north) waypoints of the frontend Flight Demo spline (D-46)
+# Realistic inland road/village corridors (DN22, DN22A, DN22D, DJ222) & natural Delta sandbanks
+INLAND_ROAD_CHAINS: tuple[tuple[tuple[float, float], ...], ...] = (
+    # DN22D: Măcin -> Greci -> Cerna -> Horia -> Ciucurova -> Slava Cercheză -> Babadag
+    (
+        (28.135, 45.247), (28.230, 45.185), (28.310, 45.105), (28.390, 45.050),
+        (28.490, 44.990), (28.560, 44.920), (28.650, 44.900), (28.730, 44.895),
+    ),
+    # DN22A: Luncavița -> Niculițel -> Izvoarele -> Nalbant -> Cataloi -> Babadag
+    (
+        (28.270, 45.290), (28.375, 45.235), (28.485, 45.180), (28.555, 45.135),
+        (28.625, 45.060), (28.700, 45.020), (28.715, 44.955), (28.730, 44.895),
+    ),
+    # DJ222: Tulcea -> Agighiol -> Valea Nucarilor
+    ((28.771, 45.164), (28.830, 45.095), (28.910, 45.050), (29.000, 45.030)),
+    # Cross-county road: Horia -> Nalbant -> Frecăței -> Cataloi -> Sarichioi
+    (
+        (28.330, 45.150), (28.425, 45.125), (28.530, 45.080), (28.640, 45.040),
+        (28.770, 45.015), (28.865, 44.950),
+    ),
+    # Western flank: Măcin -> Turcoaia -> Peceneaga -> Topolog -> Slava -> Babadag south
+    (
+        (28.135, 45.247), (28.165, 45.140), (28.190, 45.030), (28.280, 44.950),
+        (28.390, 44.890), (28.510, 44.875), (28.650, 44.840), (28.770, 44.815),
+    ),
+    # Brăila – Măcin bridge & Galați – Garvăn approaches
+    ((27.965, 45.265), (28.055, 45.275), (28.135, 45.247)),
+    ((28.045, 45.438), (28.105, 45.365), (28.175, 45.315)),
+    # Natural Delta sandbanks (Letea & Caraorman only)
+    ((29.530, 45.390), (29.535, 45.305), (29.520, 45.230), (29.510, 45.165)),
+    ((29.390, 45.170), (29.395, 45.075), (29.355, 44.980)),
+)
+
+# Relative km (east, north) waypoints of the frontend Flight Demo spline (D-46 / D-47)
 # kept clear by >= 650 m so illustrative poles never sit dead-center on the demo flight path.
 _FLIGHT_SIM_WAYPOINTS_KM: tuple[tuple[float, float], ...] = (
-    (-2.2, 9.0), (-0.8, 4.6), (0.0, 0.0), (3.0, -2.3), (6.7, -1.5), (9.7, -2.5),
-    (11.9, -4.85), (14.4, -6.1), (16.6, -6.9), (19.5, -7.2), (22.9, -10.9),
-    (26.4, -11.7), (30.5, -10.6),
+    (-2.8, 9.2), (-1.4, 4.6), (0.0, 0.0), (4.0, -3.1), (9.4, -5.8),
+    (15.0, -8.2), (20.6, -10.1), (26.2, -11.1), (31.5, -11.0),
 )
 
 
@@ -438,6 +459,12 @@ def generate_extended_nodes(
     nodes = [dict(n) for n in base_nodes]
     placed = [(float(n["lat"]), float(n["lon"])) for n in nodes]
     template = next(n for n in base_nodes if not n["is_live_kit"])
+    seed = 0x0B5E_2027
+
+    def rand() -> float:
+        nonlocal seed
+        seed = (seed * 6364136223846793005 + 1442695040888963407) % (1 << 64)
+        return (seed >> 11) / float(1 << 53)
 
     def valid_land(lat: float, lon: float, *, avoid_reeds: bool) -> bool:
         if not any(_in_polygons(lon, lat, g) for g in romania):
@@ -460,13 +487,18 @@ def generate_extended_nodes(
         lon: float,
         min_spacing_m: float,
         *,
+        jitter_m: float,
         avoid_reeds: bool,
         max_nudge_m: float = 1_300.0,
     ) -> bool:
         if total is not None and len(nodes) >= total:
             return False
-        offsets: list[tuple[float, float]] = [(0.0, 0.0)]
-        for r_m in (300.0, 600.0, 950.0, 1_300.0):
+        ang0 = rand() * 2.0 * math.pi
+        r0 = (0.25 + 0.75 * rand()) * jitter_m
+        jlat = (r0 * math.sin(ang0)) / 111_320.0
+        jlon = (r0 * math.cos(ang0)) / (111_320.0 * math.cos(math.radians(lat)))
+        offsets: list[tuple[float, float]] = [(jlat, jlon), (0.0, 0.0)]
+        for r_m in (350.0, 700.0, 1_050.0, 1_300.0):
             if r_m > max_nudge_m:
                 break
             for ang in range(0, 360, 45):
@@ -505,38 +537,43 @@ def generate_extended_nodes(
                 return True
         return False
 
-    # Pass 1: Continuous zero-gap perimeter & Delta-arm barriers (~2.85 km target step)
-    for chain in BARRIER_CHAINS:
+    # Pass 1: Continuous zero-gap perimeter & Delta-arm barriers with organic jitter
+    for chain_idx, chain in enumerate(BARRIER_CHAINS):
+        step_m = 2_950.0 if chain_idx == 2 else 3_150.0
+        min_sp = 2_250.0 if chain_idx == 2 else 2_400.0
+        jitter_m = 450.0 if chain_idx == 2 else 550.0
         for i in range(len(chain) - 1):
             lon1, lat1 = chain[i]
             lon2, lat2 = chain[i + 1]
             seg_m = haversine_m(lat1, lon1, lat2, lon2)
-            steps = max(1, round(seg_m / 2_850.0))
+            steps = max(1, round(seg_m / step_m))
             for s in range(steps + 1):
                 t = s / steps
                 try_place(
                     lat1 + (lat2 - lat1) * t,
                     lon1 + (lon2 - lon1) * t,
-                    EXTENDED_MIN_SPACING_M,
+                    min_sp,
+                    jitter_m=jitter_m,
                     avoid_reeds=False,
                 )
 
-    # Pass 2: Hexagonal acoustic lattice across solid Dobrogea upland & Brăila–Galați strip
-    # (4.4 km hex pitch ⇒ circumradius 2.54 km; CORINE WATER & WETLAND_REEDS excluded)
-    lat_step = 3.81 / 111.32
-    row = 0
-    lat = 44.78
-    while lat <= 45.44:
-        lon_step = 4.40 / (111.32 * math.cos(math.radians(lat)))
-        lon = 27.98 + (0.5 * lon_step if row % 2 == 1 else 0.0)
-        while lon <= 29.02:
-            in_upland = (lon >= 28.14 and lat <= 45.32) or (27.96 <= lon <= 28.14 and lat >= 45.26)
-            in_marsh = lon > 28.82 and lat > 45.15
-            if in_upland and not in_marsh:
-                try_place(lat, lon, 3_250.0, avoid_reeds=True, max_nudge_m=800.0)
-            lon += lon_step
-        lat += lat_step
-        row += 1
+    # Pass 2: Organic inland Dobrogea road/village lines & Delta sandbanks (no rigid grid)
+    for chain in INLAND_ROAD_CHAINS:
+        for i in range(len(chain) - 1):
+            lon1, lat1 = chain[i]
+            lon2, lat2 = chain[i + 1]
+            seg_m = haversine_m(lat1, lon1, lat2, lon2)
+            steps = max(1, round(seg_m / 4_600.0))
+            for s in range(steps + 1):
+                t = s / steps
+                try_place(
+                    lat1 + (lat2 - lat1) * t,
+                    lon1 + (lon2 - lon1) * t,
+                    3_500.0,
+                    jitter_m=1_300.0,
+                    avoid_reeds=True,
+                    max_nudge_m=1_000.0,
+                )
 
     return nodes
 
