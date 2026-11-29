@@ -12,7 +12,7 @@ import { StatusHero, STATUS_REFRESH_MS } from "./components/StatusHero";
 import { TulceaMap } from "./components/TulceaMap";
 import { computeReplayStateAtIndex, REPLAY_ENVELOPES } from "./data/replayPlayer";
 import { loadOfflineGeoBundle } from "./data/geoLoader";
-import { planSimulation, simStateAt, SIM_DURATION_S } from "./data/threatSim";
+import { buildSimPath, planSimulation, simStateAt, SIM_DURATION_S } from "./data/threatSim";
 import { buildWebEdges, haversineKm, revealOrder } from "./data/web";
 import { FOOTER_CAPTION } from "./labels";
 
@@ -46,7 +46,13 @@ describe("OrbWeaver English stage site", () => {
     window.localStorage?.removeItem?.("orbweaver-theme");
     render(<App />);
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.getByText("Tulcea's sky.")).toBeInTheDocument();
+    const hero = within(screen.getByRole("heading", { level: 1 }));
+    expect(hero.getByText("OrbWeaver.")).toBeInTheDocument();
+    expect(hero.getByText("Hear what radar")).toBeInTheDocument();
+    expect(hero.getByText("misses.")).toBeInTheDocument();
+    expect(screen.getByText(/Acoustic border resilience · Passive sensor web/)).toBeInTheDocument();
+    // Brand-first opening: the pilot sector appears below, not in the headline.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/Tulcea/i);
     expect(screen.getByTestId("footer-caption")).toHaveTextContent(FOOTER_CAPTION);
     expect(screen.queryByRole("button", { name: /RO-ALERT/i })).not.toBeInTheDocument();
     const text = stageText();
@@ -68,7 +74,7 @@ describe("OrbWeaver English stage site", () => {
     expect(screen.getByTestId("mode-indicator")).toHaveTextContent("OFFLINE");
     expect(screen.getByRole("button", { name: "Live Demo →" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Launch Live Demo →" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Watch How It Works" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See how the web listens" })).toBeInTheDocument();
     fireEvent.click(within(nav).getByRole("button", { name: "Live Detection" }));
     expect(within(nav).getByRole("button", { name: "Live Detection" })).toHaveAttribute("aria-current", "true");
     const before = document.documentElement.dataset.theme;
@@ -81,6 +87,7 @@ describe("OrbWeaver English stage site", () => {
     const web = region(/The OrbWeaver web/i);
     expect(web.getAllByRole("article")).toHaveLength(4);
     expect(screen.getByTestId("revealed-count")).toHaveTextContent("0 poles lit");
+    expect(screen.getByTestId("story-illustrative")).toHaveTextContent(/Illustrative layout · not real sensor sites/);
     expect(web.queryByTestId("svg-web")).not.toBeInTheDocument();
     fireEvent.click(web.getByRole("button", { name: /Beat 2:/ }));
     expect(screen.getByTestId("revealed-count")).toHaveTextContent("200 poles lit");
@@ -105,6 +112,9 @@ describe("OrbWeaver English stage site", () => {
       expect(hw.getByText(title)).toBeInTheDocument();
     }
     expect(hw.getAllByText(/≤ 1 ms/).length).toBeGreaterThan(0);
+    // Production design vs. the kit on stage, stated on every card.
+    expect(hw.getAllByText("Production design")).toHaveLength(3);
+    expect(hw.getByText(/Grove analog mic \(LM358\)/)).toBeInTheDocument();
     expect(hw.queryByText(/€|\$|price|budget/i)).not.toBeInTheDocument();
   });
 
@@ -116,6 +126,30 @@ describe("OrbWeaver English stage site", () => {
     for (let i = 1; i < tiers.length; i += 1) expect(rank[tiers[i]]).toBeGreaterThanOrEqual(rank[tiers[i - 1]]);
     expect(simStateAt(plan, SIM_DURATION_S).tier).toBe("T2");
     expect(simStateAt(plan, 0).heard).toHaveLength(0);
+  });
+
+  it("flies a curved, organic path that weaves around the poles (never dead-centre)", () => {
+    const track = trackFixture as Track;
+    const path = buildSimPath(track);
+    // Pinned to the fixture's entry point; passes near the fixture's end at Tulcea.
+    const entry = track.points[0];
+    const exit = track.points[track.points.length - 1];
+    const distTo = (p: { lat: number; lon: number }) =>
+      Math.min(...path.points.map((q) => haversineKm(q.lat, q.lon, p.lat, p.lon)));
+    expect(distTo(entry)).toBeLessThan(0.05);
+    expect(distTo(exit)).toBeLessThan(1.2);
+    // Heading really changes along the curve (banks), unlike a straight segment.
+    const plan = planSimulation(track, nodes);
+    const headings = Array.from({ length: 25 }, (_, i) => simStateAt(plan, (i / 24) * SIM_DURATION_S).headingDeg);
+    expect(Math.max(...headings) - Math.min(...headings)).toBeGreaterThan(60);
+    const steps = headings.slice(1).map((h, i) => Math.abs(((h - headings[i] + 540) % 360) - 180));
+    expect(Math.max(...steps)).toBeLessThan(60); // smooth: no hard corners between samples
+    // Lateral offsets: every heard pole stays ≥ 0.5 km from the path, several sit 1.8–2.8 km away.
+    const heard = nodes.filter((n) => plan.windows.has(n.node_id));
+    const offsets = heard.map((n) => distTo(n));
+    expect(Math.min(...offsets)).toBeGreaterThanOrEqual(0.5);
+    expect(offsets.some((d) => d >= 1.8 && d <= 2.8)).toBe(true);
+    expect(heard.length).toBeGreaterThanOrEqual(6);
   });
 
   it("flight demo: play controls, alert card and an interactive Confirm T3", () => {
@@ -135,8 +169,14 @@ describe("OrbWeaver English stage site", () => {
     const toast = within(screen.getByTestId("sim-toast"));
     expect(toast.getByText("MApN Liaison & ISU Dispatch Alerted")).toBeInTheDocument();
     expect(toast.getByText(/Awaiting human confirmation \(T3\)/)).toBeInTheDocument();
-    fireEvent.click(toast.getByRole("button", { name: "Confirm T3" }));
-    expect(screen.getByText("T3 Confirmed by Operator")).toBeInTheDocument();
+    fireEvent.click(toast.getByRole("button", { name: "Escalate to T3…" }));
+    // Nothing is pre-written: the confirm stays disabled until the operator gives a reason.
+    expect(toast.getByRole("textbox", { name: "Escalation reason" })).toHaveValue("");
+    expect(toast.getByRole("button", { name: "I confirm T3" })).toBeDisabled();
+    expect(toast.getByText(/no public alert, no sirens/)).toBeInTheDocument();
+    fireEvent.click(toast.getByRole("button", { name: "Second sensor corroborates" }));
+    fireEvent.click(toast.getByRole("button", { name: "I confirm T3" }));
+    expect(screen.getByText("Escalated to T3 by the operator")).toBeInTheDocument();
   });
 
   it("live detection: calm English status driven by the offline replay, operator-only T3", () => {
@@ -144,6 +184,10 @@ describe("OrbWeaver English stage site", () => {
     expect(computeReplayStateAtIndex(9).classification.features.f0_hz).toBe(124);
     render(<App />);
     const status = () => within(screen.getByTestId("status-hero"));
+    // The console starts calm: frame 0, clear sky, no alerts — the escalation is performed live.
+    expect(status().getByText("Clear sky")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: /T0–T3 alert feed/ })).getByText(/No alerts/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Simulated replay." })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Clear \(t=2s\)/ }));
     expect(status().getByText("Clear sky")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ground traffic" }));
@@ -151,8 +195,14 @@ describe("OrbWeaver English stage site", () => {
     expect(status().getByText("124 Hz")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "T2 alert" }));
     expect(status().getByText("Drone detected")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Confirm T3 \(Operator\)/ }));
-    expect(screen.getByText(/T3 · ALT-20261128-0003 \(CONFIRMED\)/)).toBeInTheDocument();
+    const feed = within(screen.getByRole("region", { name: /T0–T3 alert feed/ }));
+    expect(feed.getAllByText(/superseded by T2/)).toHaveLength(2);
+    fireEvent.click(feed.getByRole("button", { name: "Escalate to T3…" }));
+    expect(feed.getByRole("button", { name: "I confirm T3" })).toBeDisabled();
+    fireEvent.change(feed.getByRole("textbox", { name: "Escalation reason" }), { target: { value: "Visual sighting from the dyke" } });
+    fireEvent.click(feed.getByRole("button", { name: "I confirm T3" }));
+    expect(feed.getByText("Escalated to T3")).toBeInTheDocument();
+    expect(feed.getByText(/simulated locally, not sent to a backend/)).toBeInTheDocument();
   });
 
   it("throttles the physical readout to ~1 Hz but shows a new label immediately", () => {
@@ -205,15 +255,16 @@ describe("OrbWeaver English stage site", () => {
     expect(scaled.threshold_db[40]).toBeCloseTo(base.noise_floor_db[40] + 6 * mad, 6);
   });
 
-  it("keeps security, OSNMA, audit and the Romanian Annex B7 labels in one collapsed drawer", () => {
+  it("docks the security injections by the map; audit, OSNMA and Annex B7 labels stay in one drawer", () => {
     render(<App />);
+    const dock = within(screen.getByRole("region", { name: "Security demo" }));
+    for (const label of ["Tamper", "Mute Zone", "Forged Msg", "Replay"]) {
+      expect(dock.getByRole("button", { name: label })).toBeInTheDocument();
+    }
     const drawer = screen.getByText("Technical Audit, Security & OSNMA").closest("details") as HTMLElement;
     expect(drawer).not.toHaveAttribute("open");
     const d = within(drawer);
-    for (const label of ["Tamper", "Mute Zone", "Forged Msg", "Replay"]) {
-      expect(d.getByRole("button", { name: label })).toBeInTheDocument();
-    }
-    fireEvent.click(d.getByRole("button", { name: "Forged Msg" }));
+    fireEvent.click(dock.getByRole("button", { name: "Forged Msg" }));
     expect(d.getAllByText(/invalid HMAC-SHA256/).length).toBeGreaterThan(0);
     expect(d.getByRole("button", { name: /Verify OSNMA/ })).toBeInTheDocument();
     expect(screen.getByTestId("osnma-status")).toHaveTextContent("VERIFIED");
@@ -222,8 +273,9 @@ describe("OrbWeaver English stage site", () => {
     expect(d.getByRole("list", { name: /Independent physical features/ })).toBeInTheDocument();
     expect(d.getByText(new RegExp(HONESTY_LABELS.classifier))).toBeInTheDocument();
     expect(d.getAllByText(/Estimated range/).length).toBeGreaterThan(0);
-    // Nothing comes after the live section except the footer.
-    expect(document.querySelector("#live")?.nextElementSibling?.tagName).toBe("FOOTER");
+    // The live section closes <main>; only the page footer follows it.
+    expect(document.querySelector("#live")?.nextElementSibling).toBeNull();
+    expect(document.querySelector("main")?.nextElementSibling?.tagName).toBe("FOOTER");
   });
 
   it("map: honest nodata banner, 200 illustrative poles, layers panel in English", () => {

@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NodeStatus, Track } from "../../../contracts/ts";
 import type { GeoFeature, OfflineGeoBundle } from "../data/geoLoader";
 import { planSimulation, simStateAt, SIM_DURATION_S, SIM_RADIUS_KM, SIM_SPEED_MPS, type SimState } from "../data/threatSim";
-import { buildWebEdges } from "../data/web";
-import { cssVar, isJsdom } from "../hooks";
+import { buildWebEdges, haversineKm } from "../data/web";
+import { cssVar, isJsdom, prefersReducedMotion } from "../hooks";
+import { RECIPIENTS_LINE, T3Escalation } from "./T3Escalation";
 
 interface ThreatSimulationProps {
   nodes: NodeStatus[];
@@ -35,7 +36,7 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
   const [time, setTime] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<1 | 2>(1);
-  const [confirmed, setConfirmed] = useState<boolean>(false);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   const speedRef = useRef<1 | 2>(1);
   speedRef.current = speed;
 
@@ -49,6 +50,7 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
       const ctx = canvas.getContext?.("2d");
       if (!ctx) return;
       const s = simStateAt(plan, t);
+      const calm = prefersReducedMotion();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.clientWidth || 900;
       const h = canvas.clientHeight || 520;
@@ -64,8 +66,8 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
         river: cssVar(canvas, "--sim-river", "#1f6f9e"),
         web: cssVar(canvas, "--sim-web", "rgba(16,185,129,0.22)"),
         pole: cssVar(canvas, "--sim-pole", "#10b981"),
-        hot: "#f59e0b",
-        alert: "#ef4444",
+        hot: cssVar(canvas, "--t1", "#f59e0b"),
+        alert: cssVar(canvas, "--escalate", "#ef4444"),
         text: cssVar(canvas, "--sim-text", "#8a948c"),
       };
       const [W, S, E, N] = BBOX;
@@ -134,69 +136,94 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
         ctx.lineTo(x2, y2);
         ctx.stroke();
       }
-      // TDoA triangle between the current listeners
+      // TDoA filaments: every pair of poles currently hearing the drone (time differences).
       if (s.hearing.length >= 2) {
         ctx.save();
-        ctx.strokeStyle = "rgba(239,68,68,0.9)";
         ctx.shadowColor = col.alert;
-        ctx.shadowBlur = 12;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        s.hearing.forEach((id, i) => {
-          const n = nodes[indexById.get(id) ?? 0];
-          const [x, y] = px(n.lon, n.lat);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        if (s.hearing.length >= 3) ctx.closePath();
-        ctx.stroke();
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = col.alert;
+        for (let i = 0; i < s.hearing.length; i += 1) {
+          for (let j = i + 1; j < s.hearing.length; j += 1) {
+            const a = nodes[indexById.get(s.hearing[i]) ?? 0];
+            const b = nodes[indexById.get(s.hearing[j]) ?? 0];
+            const [x1, y1] = px(a.lon, a.lat);
+            const [x2, y2] = px(b.lon, b.lat);
+            ctx.globalAlpha = calm ? 0.8 : 0.55 + 0.35 * Math.sin(t * 9 + i * 1.7 + j);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          }
+        }
         ctx.restore();
       }
 
-      // Poles + acoustic ripples
+      // Poles: brightness weighted by distance inside the acoustic envelope, plus ripples.
       for (const n of nodes) {
         const [x, y] = px(n.lon, n.lat);
         if (x < -10 || y < -10 || x > w + 10 || y > h + 10) continue;
         const w0 = plan.windows.get(n.node_id);
         const isHearing = hearing.has(n.node_id);
         const hasHeard = heard.has(n.node_id);
-        if (isHearing && w0) {
-          const age = (t - w0[0]) % 1.1;
-          const r = 6 + (age / 1.1) * SIM_RADIUS_KM * kmPx;
-          ctx.strokeStyle = `rgba(245,158,11,${0.75 * (1 - age / 1.1)})`;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.stroke();
+        const strength = isHearing ? Math.max(0, 1 - haversineKm(s.lat, s.lon, n.lat, n.lon) / SIM_RADIUS_KM) : 0;
+        if (isHearing && w0 && !calm) {
+          for (let k = 0; k < 2; k += 1) {
+            const age = ((((t - w0[0]) / 1.2 + k / 2) % 1) + 1) % 1;
+            const r = 5 + age * SIM_RADIUS_KM * kmPx * (0.45 + 0.55 * strength);
+            ctx.strokeStyle = col.hot;
+            ctx.globalAlpha = (0.25 + 0.6 * strength) * (1 - age);
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
         }
         ctx.save();
         if (isHearing || hasHeard) {
           ctx.shadowColor = isHearing ? col.alert : col.hot;
-          ctx.shadowBlur = isHearing ? 16 : 8;
+          ctx.shadowBlur = isHearing ? 6 + 16 * strength : 6;
         }
         ctx.fillStyle = isHearing ? col.alert : hasHeard ? col.hot : col.pole;
-        ctx.globalAlpha = isHearing || hasHeard ? 1 : 0.75;
+        ctx.globalAlpha = isHearing ? 0.55 + 0.45 * strength : hasHeard ? 0.85 : 0.7;
         ctx.beginPath();
-        ctx.arc(x, y, isHearing ? 4.5 : n.is_live_kit ? 3.6 : 2.4, 0, Math.PI * 2);
+        ctx.arc(x, y, isHearing ? 3 + 3 * strength : n.is_live_kit ? 3.6 : 2.4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // Estimated trajectory (dashed) behind the drone
+      // Estimated trajectory (dashed, behind) + a short fading glow trail at the drone.
+      const pathPts = plan.path.points;
+      const headIdx = Math.max(1, Math.round(s.fraction * (pathPts.length - 1)));
       ctx.save();
       ctx.setLineDash([7, 6]);
-      ctx.strokeStyle = "rgba(239,68,68,0.85)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = col.alert;
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      const steps = 80;
-      for (let i = 0; i <= steps; i += 1) {
-        const fr = (i / steps) * s.fraction;
-        const p = simStateAt(plan, fr * SIM_DURATION_S);
-        const [x, y] = px(p.lon, p.lat);
+      for (let i = 0; i <= headIdx; i += 2) {
+        const [x, y] = px(pathPts[i].lon, pathPts[i].lat);
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      ctx.restore();
+      const TRAIL = 60;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = col.alert;
+      for (let i = Math.max(1, headIdx - TRAIL); i <= headIdx; i += 1) {
+        const [x1, y1] = px(pathPts[i - 1].lon, pathPts[i - 1].lat);
+        const [x2, y2] = px(pathPts[i].lon, pathPts[i].lat);
+        const k = 1 - (headIdx - i) / TRAIL;
+        ctx.globalAlpha = 0.6 * k * k;
+        ctx.lineWidth = 1 + 4 * k;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
       ctx.restore();
 
       // Drone: delta-wing arrow pointing along the heading
@@ -268,7 +295,7 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
   const seek = (t: number) => {
     timeRef.current = t;
     setTime(t);
-    if (TIER_RANK[simStateAt(plan, t).tier] < TIER_RANK.T2) setConfirmed(false);
+    if (TIER_RANK[simStateAt(plan, t).tier] < TIER_RANK.T2) setConfirmed(null);
   };
   const play = () => {
     if (timeRef.current >= SIM_DURATION_S) seek(0);
@@ -276,7 +303,7 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
   };
   const replay = () => {
     seek(0);
-    setConfirmed(false);
+    setConfirmed(null);
     setPlaying(true);
   };
 
@@ -297,39 +324,50 @@ export function ThreatSimulation({ nodes, track, geoBundle, theme }: ThreatSimul
           ))}
           <div className="hud-readout mono">
             <span>{state.heard.length} poles</span>
-            <span>hdg {Math.round(state.headingDeg)}°</span>
+            <span>heading {String(Math.round(state.headingDeg)).padStart(3, "0")}°</span>
             <span>~{kmh} km/h</span>
           </div>
         </div>
 
         {rank >= TIER_RANK.T2 ? (
           <div className={`sim-toast ${confirmed ? "is-confirmed" : ""}`} role="alert" data-testid="sim-toast">
-            <span className="kicker">{confirmed ? "T3 · Human decision" : "T2 · Internal alert"}</span>
-            <strong>{confirmed ? "T3 Confirmed by Operator" : "MApN Liaison & ISU Dispatch Alerted"}</strong>
+            <span className="sim-toast-tier">{confirmed ? "T3 · Human decision" : "T2 · Internal alert"}</span>
+            <strong>{confirmed ? "Escalated to T3 by the operator" : "MApN Liaison & ISU Dispatch Alerted"}</strong>
             <p>
               {confirmed
-                ? "Operator decision logged with a pseudonymous ID. No public alert is sent by OrbWeaver."
+                ? `Reason: “${confirmed}” · logged with a pseudonymous ID · ${RECIPIENTS_LINE}.`
                 : "Signed trajectory evidence sent to internal command · Awaiting human confirmation (T3)"}
             </p>
             {!confirmed ? (
-              <button type="button" className="btn btn-primary btn-pill" onClick={() => setConfirmed(true)}>
-                Confirm T3
-              </button>
+              <T3Escalation
+                evidence={[
+                  { label: "Poles heard", value: String(state.heard.length) },
+                  { label: "Track (model)", value: `${kmh} km/h · hdg ${Math.round(state.headingDeg)}°` },
+                  { label: "Source", value: "Simulation" },
+                ]}
+                onConfirm={(_op, reason) => setConfirmed(reason)}
+              />
             ) : null}
           </div>
         ) : null}
 
-        <span className="sim-caption mono">
-          Simulation · illustrative poles · time-lapse ×{Math.round(plan.timeLapse)} · acoustic radius ~{SIM_RADIUS_KM} km (estimate)
+        <span className="sim-caption">
+          Simulation · illustrative path &amp; poles · time-lapse ×{Math.round(plan.timeLapse)} · acoustic radius ~{SIM_RADIUS_KM} km (est.)
         </span>
       </div>
 
       <div className="sim-controls" role="group" aria-label="Simulation controls">
         <button type="button" className="btn btn-primary btn-pill" onClick={playing ? () => setPlaying(false) : play}>
-          {playing ? "❚❚ Pause" : "▶ Play Threat Simulation"}
+          <svg className="ico" viewBox="0 0 16 16" aria-hidden="true">
+            {playing ? <path d="M5 3.5v9M11 3.5v9" /> : <path d="M5 3l8 5-8 5z" className="ico-fill" />}
+          </svg>
+          {playing ? "Pause" : "Play Threat Simulation"}
         </button>
         <button type="button" className="btn btn-ghost btn-pill" onClick={replay}>
-          ↺ Replay
+          <svg className="ico" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6" />
+          </svg>
+          Replay
         </button>
         <div className="seg" role="group" aria-label="Simulation speed">
           {([1, 2] as const).map((s) => (

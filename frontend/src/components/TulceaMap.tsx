@@ -1104,6 +1104,12 @@ export function TulceaMap({
           </div>
         ) : null}
 
+        {variant === "story" ? (
+          <span className="map-float map-float-tl map-illustrative" role="note" data-testid="story-illustrative">
+            Illustrative layout · not real sensor sites
+          </span>
+        ) : null}
+
         {missingEoCount > 0 ? (
           <div className="map-float map-float-tr eo-nodata-banner" role="note">
             Unfabricated EO coverage: {missingEoCount} layer(s) pending P4 are shown as grey / nodata, never interpolated.

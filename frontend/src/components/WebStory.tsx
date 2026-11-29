@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import scrollama from "scrollama";
 import type { MapCamera, NodeStatus, Track } from "../../../contracts/ts";
 import type { OfflineGeoBundle } from "../data/geoLoader";
-import { isJsdom, prefersReducedMotion } from "../hooks";
+import { isJsdom, prefersReducedMotion, scrollBehavior } from "../hooks";
 import { TulceaMap } from "./TulceaMap";
 
 interface Beat {
   id: string;
-  kicker: string;
   title: string;
   body: string;
   camera: MapCamera;
@@ -19,7 +18,6 @@ interface Beat {
 export const WEB_BEATS: Beat[] = [
   {
     id: "blind-corridor",
-    kicker: "01 · The blind corridor",
     title: "A river border that radar barely hears.",
     body: "From Galați to the Black Sea the Danube is Romania's eastern edge. Low-flying piston drones hug the water and the Măcin hills, under the radar horizon.",
     camera: { center: [28.9, 45.12], zoom: 7.3 },
@@ -28,8 +26,7 @@ export const WEB_BEATS: Beat[] = [
   },
   {
     id: "spinning-the-web",
-    kicker: "02 · Spinning the acoustic web",
-    title: "200 solar poles. One listening mesh.",
+    title: "200 illustrative poles. One listening mesh.",
     body: "Each pole listens for the steady harmonic hum of a piston engine. Neighbours link into one web, so every sound is heard by several ears at once.",
     camera: { center: [28.85, 45.17], zoom: 8.2 },
     layers: ["nodes", "corridor"],
@@ -37,7 +34,6 @@ export const WEB_BEATS: Beat[] = [
   },
   {
     id: "terrain-and-cover",
-    kicker: "03 · Terrain & cover",
     title: "Planned around the land, not on top of it.",
     body: "Copernicus DEM 30 m shows where hills hide the sky; CORINE 2018 marks water, reeds and roads that add noise. The web is placed with both in mind.",
     camera: { center: [28.6, 45.2], zoom: 9.7 },
@@ -46,7 +42,6 @@ export const WEB_BEATS: Beat[] = [
   },
   {
     id: "internal-command",
-    kicker: "04 · Internal command only",
     title: "Evidence goes to dispatch. Never to the public.",
     body: "Anchor gateways keep Galileo time and forward signed evidence to ISU/CJSU dispatch and the MApN liaison. A human confirms every escalation; OrbWeaver sends no public alert.",
     camera: { center: [28.85, 45.17], zoom: 8.4 },
@@ -136,10 +131,14 @@ export function WebStory({ nodes, track, geoBundle, theme }: WebStoryProps) {
             key={b.id}
             data-beat={b.id}
             className={`beat ${i === active ? "is-active" : ""}`}
-            onClick={() => setActive(i)}
+            aria-current={i === active ? "step" : undefined}
           >
-            <span className="kicker">{b.kicker}</span>
-            <h3 className="beat-title">{b.title}</h3>
+            <h3 className="beat-title">
+              <span className="beat-num" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              {b.title}
+            </h3>
             <p className="beat-body">{b.body}</p>
           </article>
         ))}
@@ -164,7 +163,7 @@ export function WebStory({ nodes, track, geoBundle, theme }: WebStoryProps) {
                 aria-label={`Beat ${i + 1}: ${b.title}`}
                 onClick={() => {
                   setActive(i);
-                  rootRef.current?.querySelector(`[data-beat="${b.id}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+                  rootRef.current?.querySelector(`[data-beat="${b.id}"]`)?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
                 }}
               />
             ))}

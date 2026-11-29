@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export type Theme = "light" | "dark";
 
@@ -6,6 +6,11 @@ const THEME_KEY = "orbweaver-theme";
 
 export const isJsdom = (): boolean =>
   typeof navigator !== "undefined" && navigator.userAgent.includes("jsdom");
+
+/** Scroll behaviour that honours `prefers-reduced-motion`. */
+export function scrollBehavior(): ScrollBehavior {
+  return prefersReducedMotion() ? "auto" : "smooth";
+}
 
 export function prefersReducedMotion(): boolean {
   return (
@@ -26,10 +31,14 @@ function initialTheme(): Theme {
   return "dark";
 }
 
-/** Dark-first theme with a light option, persisted locally and mirrored on `<html data-theme>`. */
+/**
+ * Dark-first theme with a light option, persisted locally and mirrored on `<html data-theme>`.
+ * A layout effect sets the attribute before any child's passive effect runs, so canvases that
+ * read CSS variables in `useEffect` always see the new palette (no stale colours after a toggle).
+ */
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof document !== "undefined") document.documentElement.dataset.theme = theme;
     try {
       window.localStorage?.setItem(THEME_KEY, theme);
