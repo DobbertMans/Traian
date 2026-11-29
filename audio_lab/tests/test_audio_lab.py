@@ -209,6 +209,64 @@ def test_hps_octave_guard_keeps_drone_f0_stable() -> None:
     assert feats["f0_stability_hz"] <= 4.0
 
 
+def test_verify_peripherals_simulated_happy_path_and_checklist() -> None:
+    summary = bt.run_simulated_verify_peripherals()
+    assert summary["provenance"] == "HYPOTHETICAL"
+    assert summary["passed"] is True
+    assert summary["hello_ok"] is True
+    assert summary["hello"]["fw_major"] == 0
+    assert summary["hello"]["fw_minor"] == 2
+    assert summary["status_rate_ok"] is True
+    assert 8.0 <= summary["status_hz"] <= 12.5
+    assert summary["crc_ok"] is True
+    assert summary["alerts_ok"] is True
+    assert [a["level"] for a in summary["alerts_sent"]] == [0, 1, 2, 0]
+    assert summary["pot"]["stable_vs_ui_slider"] is True
+    assert summary["accel"]["plausible_1g"] is True
+    assert summary["env"]["temp_plausible"] is True
+    assert summary["env"]["rh_plausible"] is True
+    assert summary["env"]["pressure_present"] is True
+
+    checklist = bt.format_peripherals_checklist(summary)
+    assert "PASS — BOARD READY FOR STAGE" in checklist
+    assert "0 -> 1 -> 2 -> 0" in checklist
+    assert "0x03 HELLO" in checklist
+    assert "0x02 STATUS rate" in checklist
+
+
+def test_verify_peripherals_fails_cleanly_without_hello() -> None:
+    class _SilentPort:
+        def __init__(self) -> None:
+            self._t = 0.0
+            self.writes: list[bytes] = []
+
+        def clock(self) -> float:
+            return self._t
+
+        def write(self, data: bytes) -> int:
+            self.writes.append(data)
+            return len(data)
+
+        def read(self, _n: int) -> bytes:
+            self._t += 0.5
+            return b""
+
+    port = _SilentPort()
+    summary = bt.verify_peripherals_stream(
+        port,
+        step_duration_s=0.5,
+        hello_timeout_s=1.0,
+        clock_fn=port.clock,
+        verbose=False,
+        provenance="HYPOTHETICAL",
+    )
+    assert summary["passed"] is False
+    assert summary["hello_ok"] is False
+    assert summary["status_frames"] == 0
+    assert [a["level"] for a in summary["alerts_sent"]] == [0, 1, 2, 0]
+    assert "FAIL" in bt.format_peripherals_checklist(summary)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

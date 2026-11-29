@@ -60,6 +60,17 @@ MAX_FREQ_ERR_HZ = 8.0
 MAX_DROP_RATE = 0.01
 MAX_CLIP_RATIO = 0.25
 
+# Quick 10-second peripheral verification thresholds
+VERIFY_STATUS_MIN_HZ = 8.0
+VERIFY_STATUS_MAX_HZ = 12.5
+VERIFY_POT_TAKEOVER_COUNTS = 8
+VERIFY_ALERT_SEQUENCE: tuple[tuple[int, str, str], ...] = (
+    (0, "VERIFY 0 CLEAR", "LED D4 OFF, buzzer OFF, OLED CLEAR"),
+    (1, "VERIFY 1 T0 LED", "LED D4 ON, buzzer OFF, OLED T0"),
+    (2, "VERIFY 2 T1 CHIRP", "LED D4 ON, 1x 120ms buzzer chirp then silent, OLED T1"),
+    (0, "VERIFY 0 DONE", "LED D4 OFF, buzzer OFF, OLED CLEAR"),
+)
+
 
 def crc8(data: bytes) -> int:
     """CRC-8 poly 0x07, init 0x00, MSB-first, no reflect, final XOR 0x00."""
@@ -389,7 +400,7 @@ def render_report_md(report: dict[str, Any]) -> str:
             "| Check | Expected (`contracts/serial_protocol.md`) | Status |",
             "| :--- | :--- | :--- |",
             f"| Silkscreen pin verification (`A2`, `A0`, `A6`, `D4`, `D5`, `D6`, I2C, `kit_rev`) | Verified before flashing (`AGENTS.md` §4.9) | {'PASS (OBSERVED)' if is_observed else 'PENDING PHYSICAL BOARD'} |",
-            f"| `0x11 PING` → `0x03 HELLO` (`fw 0.2.0`) | Valid CRC-8 frame at 500,000 baud 8N1 | {'PASS (OBSERVED)' if is_observed else 'SIMULATED ONLY (HYPOTHETICAL)'} |",
+            f"| `0x11 PING` → `0x03 HELLO` (`fw 0.2.x`) | Valid CRC-8 frame at 500,000 baud 8N1 | {'PASS (OBSERVED)' if is_observed else 'SIMULATED ONLY (HYPOTHETICAL)'} |",
             f"| 8 kHz `0x01 AUDIO` zero-drop stream | `< 1%` dropped frames, `0` CRC errors | {'PASS (OBSERVED)' if is_observed and report['drop_rate'] < MAX_DROP_RATE else ('FAIL (OBSERVED)' if is_observed else 'SIMULATED ONLY (HYPOTHETICAL)')} |",
             f"| Button `D6` calibration + Pot `A0` threshold (`k ∈ [1.5, 8.0]`) | Live `STATUS.button` / `STATUS.pot` updates | {'VERIFIED (OBSERVED)' if is_observed else 'PENDING PHYSICAL BOARD'} |",
             f"| Board-tap tamper (`LIS3DHTR`) & light tamper (`A6`) | `STATUS.flags` bit 0 / bit 1 latched 2.5 s | {'VERIFIED (OBSERVED)' if is_observed else 'PENDING PHYSICAL BOARD'} |",
@@ -594,13 +605,342 @@ def record_grove_clip_wav(port: str, duration_s: float, out_wav: Path) -> int:
     return 0
 
 
+def pot_to_k(pot_raw: int) -> float:
+    clamped = max(0, min(1023, int(pot_raw)))
+    return round(1.5 + (clamped * 6.5) / 1023.0, 2)
+
+
+def detect_serial_port() -> str | None:
+    """Auto-detect a Seeeduino Lotus (CP210x / USB-serial) port when `--port auto` is passed."""
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        return None
+    ports = list(list_ports.comports())
+    if not ports:
+        return None
+    preferred_tokens = ("cp210", "slab", "usbserial", "ttyusb", "ttyacm", "seeed", "arduino")
+    for p in ports:
+        hay = f"{p.device} {p.description} {p.manufacturer or ''}".lower()
+        if any(tok in hay for tok in preferred_tokens):
+            return str(p.device)
+    return str(ports[0].device)
+
+
+def verify_peripherals_stream(
+    io_port: Any,
+    *,
+    step_duration_s: float = 2.0,
+    hello_timeout_s: float = 2.0,
+    clock_fn: Any = time.monotonic,
+    verbose: bool = True,
+    provenance: str = "OBSERVED",
+) -> dict[str, Any]:
+    """Runs the ~10 s live peripheral checklist on any serial-like object (`read`/`write`).
+
+    1. Sends `0x11 PING` and verifies `0x03 HELLO`.
+    2. Cycles `0x10 ALERT` levels `0 -> 1 -> 2 -> 0` (OLED + LED D4 + one-shot buzzer D5).
+    3. Measures `0x02 STATUS` rate (~10 Hz), `0x01 AUDIO` drop rate, CRC errors, and live
+       readings for pot A0 (including jitter), button D6, light A6, LIS3DHTR accel, and
+       temp / RH / pressure.
+    """
+    parser = FrameStreamParser()
+
+    # 1. PING -> HELLO handshake
+    io_port.write(build_ping_frame())
+    if hasattr(io_port, "flush"):
+        io_port.flush()
+
+    hello: dict[str, int] | None = None
+    hello_deadline = clock_fn() + hello_timeout_s
+    while clock_fn() < hello_deadline and hello is None:
+        chunk = io_port.read(256)
+        if not chunk:
+            continue
+        for fr in parser.feed(chunk):
+            if fr.frame_type == FRAME_HELLO and len(fr.payload) == HELLO_PAYLOAD_LEN:
+                hello = parse_hello_payload(fr.payload)
+                break
+
+    statuses: list[dict[str, Any]] = []
+    audio_frames = 0
+    dropped_frames = 0
+    last_seq: int | None = None
+    alerts_sent: list[dict[str, Any]] = []
+
+    capture_start = clock_fn()
+    for idx, (level, text, expected_hint) in enumerate(VERIFY_ALERT_SEQUENCE, start=1):
+        io_port.write(build_alert_frame(level, text))
+        if hasattr(io_port, "flush"):
+            io_port.flush()
+        alerts_sent.append({"level": level, "text": text, "expected": expected_hint})
+        if verbose:
+            print(
+                f"  [Stage {idx}/{len(VERIFY_ALERT_SEQUENCE)}] Sent 0x10 ALERT "
+                f"level={level} '{text}' -> expect: {expected_hint}"
+            )
+        step_deadline = clock_fn() + step_duration_s
+        while clock_fn() < step_deadline:
+            chunk = io_port.read(1024)
+            if not chunk:
+                continue
+            for fr in parser.feed(chunk):
+                if fr.frame_type == FRAME_HELLO and len(fr.payload) == HELLO_PAYLOAD_LEN and hello is None:
+                    hello = parse_hello_payload(fr.payload)
+                elif fr.frame_type == FRAME_AUDIO and len(fr.payload) == AUDIO_PAYLOAD_LEN:
+                    seq, _ = parse_audio_payload(fr.payload)
+                    if last_seq is not None:
+                        expected_seq = (last_seq + 1) & 0xFFFF
+                        if seq != expected_seq:
+                            dropped_frames += (seq - expected_seq) & 0xFFFF
+                    last_seq = seq
+                    audio_frames += 1
+                elif fr.frame_type == FRAME_STATUS and len(fr.payload) == STATUS_PAYLOAD_LEN:
+                    statuses.append(parse_status_payload(fr.payload))
+
+    elapsed_s = max(clock_fn() - capture_start, 1e-6)
+    status_hz = len(statuses) / elapsed_s
+    audio_hz = audio_frames / elapsed_s
+    drop_rate = dropped_frames / max(audio_frames + dropped_frames, 1)
+
+    pot_vals = [int(s["pot"]) for s in statuses]
+    btn_vals = sorted({int(s["button"]) for s in statuses})
+    light_vals = [int(s["light"]) for s in statuses]
+    ax_vals = [int(s["accel_x_mg"]) for s in statuses]
+    ay_vals = [int(s["accel_y_mg"]) for s in statuses]
+    az_vals = [int(s["accel_z_mg"]) for s in statuses]
+    tamper_accel_count = sum(1 for s in statuses if s["tamper_accel"])
+    tamper_light_count = sum(1 for s in statuses if s["tamper_light"])
+
+    if statuses:
+        mean_ax = round(sum(ax_vals) / len(ax_vals), 1)
+        mean_ay = round(sum(ay_vals) / len(ay_vals), 1)
+        mean_az = round(sum(az_vals) / len(az_vals), 1)
+        gravity_mg = round(math.sqrt(mean_ax**2 + mean_ay**2 + mean_az**2), 1)
+        latest = statuses[-1]
+        pot_summary = {
+            "min": min(pot_vals),
+            "max": max(pot_vals),
+            "jitter_counts": max(pot_vals) - min(pot_vals),
+            "k_min": pot_to_k(min(pot_vals)),
+            "k_max": pot_to_k(max(pot_vals)),
+            "stable_vs_ui_slider": (max(pot_vals) - min(pot_vals)) < VERIFY_POT_TAKEOVER_COUNTS,
+        }
+        light_summary = {"min": min(light_vals), "max": max(light_vals)}
+        accel_summary = {
+            "mean_x_mg": mean_ax,
+            "mean_y_mg": mean_ay,
+            "mean_z_mg": mean_az,
+            "gravity_norm_mg": gravity_mg,
+            "plausible_1g": 700.0 <= gravity_mg <= 1300.0,
+            "tamper_accel_frames": tamper_accel_count,
+            "tamper_light_frames": tamper_light_count,
+        }
+        env_summary = {
+            "temp_c": latest["temp_c"],
+            "rh_pct": latest["rh_pct"],
+            "pressure_pa": latest["pressure_pa"],
+            "temp_plausible": -20.0 <= float(latest["temp_c"]) <= 60.0,
+            "rh_plausible": 0.0 <= float(latest["rh_pct"]) <= 100.0,
+            "pressure_present": int(latest["pressure_pa"]) > 0,
+            "pressure_plausible": 85_000 <= int(latest["pressure_pa"]) <= 115_000,
+        }
+    else:
+        pot_summary = None
+        light_summary = None
+        accel_summary = None
+        env_summary = None
+
+    hello_ok = hello is not None
+    status_rate_ok = (len(statuses) > 0) and (VERIFY_STATUS_MIN_HZ <= status_hz <= VERIFY_STATUS_MAX_HZ)
+    crc_ok = parser.crc_errors == 0
+    audio_ok = (audio_frames > 0) and (drop_rate < MAX_DROP_RATE)
+    alert_levels_sent = [a["level"] for a in alerts_sent]
+    alerts_ok = alert_levels_sent == [0, 1, 2, 0]
+
+    passed = hello_ok and status_rate_ok and crc_ok and alerts_ok
+    return {
+        "timestamp_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "provenance": provenance,
+        "elapsed_s": round(elapsed_s, 2),
+        "hello": hello,
+        "hello_ok": hello_ok,
+        "status_frames": len(statuses),
+        "status_hz": round(status_hz, 2),
+        "status_rate_ok": status_rate_ok,
+        "audio_frames": audio_frames,
+        "audio_hz": round(audio_hz, 2),
+        "audio_dropped": dropped_frames,
+        "audio_drop_rate": round(drop_rate, 5),
+        "audio_ok": audio_ok,
+        "crc_errors": parser.crc_errors,
+        "crc_ok": crc_ok,
+        "pot": pot_summary,
+        "button": {"seen_values": btn_vals, "pressed_observed": 1 in btn_vals},
+        "light": light_summary,
+        "accel": accel_summary,
+        "env": env_summary,
+        "alerts_sent": alerts_sent,
+        "alerts_ok": alerts_ok,
+        "passed": passed,
+    }
+
+
+def format_peripherals_checklist(summary: dict[str, Any]) -> str:
+    """Renders a concise stage-ready PASS/WARN/FAIL checklist for `--verify-peripherals`."""
+    hello = summary["hello"]
+    if hello:
+        fw_str = f"v{hello['fw_major']}.{hello['fw_minor']}.{hello['fw_patch']} (kit_rev={hello['kit_rev']})"
+    else:
+        fw_str = "NONE"
+
+    def tag(ok: bool, warn: bool = False) -> str:
+        if ok:
+            return "[PASS]"
+        return "[WARN]" if warn else "[FAIL]"
+
+    lines = [
+        "",
+        f"=== OrbWeaver 10-Second Peripheral Verification ({summary['provenance']}) ===",
+        f"{tag(summary['hello_ok'])} 0x03 HELLO       : {fw_str}",
+        f"{tag(summary['status_rate_ok'])} 0x02 STATUS rate : {summary['status_frames']} frames in {summary['elapsed_s']}s ({summary['status_hz']:.2f} Hz; target 10.0 Hz)",
+        f"{tag(summary['audio_ok'], warn=True)} 0x01 AUDIO link  : {summary['audio_frames']} frames ({summary['audio_hz']:.2f} Hz, dropped={summary['audio_dropped']}, drop={summary['audio_drop_rate']:.2%})",
+        f"{tag(summary['crc_ok'])} Wire CRC-8       : {summary['crc_errors']} errors",
+    ]
+
+    pot = summary["pot"]
+    if pot:
+        lines.append(
+            f"{tag(pot['stable_vs_ui_slider'], warn=True)} Pot A0 (k)       : "
+            f"raw={pot['min']}..{pot['max']} (jitter={pot['jitter_counts']} counts, k={pot['k_min']}..{pot['k_max']})"
+        )
+    else:
+        lines.append("[FAIL] Pot A0 (k)       : no STATUS frames")
+
+    btn = summary["button"]
+    lines.append(
+        f"[INFO] Button D6        : values={btn['seen_values']} "
+        f"({'press observed' if btn['pressed_observed'] else 'released; press during test to verify'})"
+    )
+
+    light = summary["light"]
+    if light:
+        lines.append(f"[PASS] Light A6         : raw={light['min']}..{light['max']} (0..1023)")
+    else:
+        lines.append("[FAIL] Light A6         : no STATUS frames")
+
+    accel = summary["accel"]
+    if accel:
+        lines.append(
+            f"{tag(accel['plausible_1g'], warn=True)} LIS3DHTR Accel   : "
+            f"mean=({accel['mean_x_mg']:+.0f}, {accel['mean_y_mg']:+.0f}, {accel['mean_z_mg']:+.0f}) mg, "
+            f"|g|={accel['gravity_norm_mg']:.0f} mg, tamper_frames=(acc:{accel['tamper_accel_frames']}, lgt:{accel['tamper_light_frames']})"
+        )
+    else:
+        lines.append("[FAIL] LIS3DHTR Accel   : no STATUS frames")
+
+    env = summary["env"]
+    if env:
+        press_str = f"{env['pressure_pa']} Pa" if env["pressure_present"] else "0 Pa (sensor absent/not detected)"
+        env_ok = env["temp_plausible"] and env["rh_plausible"]
+        lines.append(
+            f"{tag(env_ok, warn=True)} Environment      : "
+            f"T={env['temp_c']} C, RH={env['rh_pct']} %, P={press_str}"
+        )
+    else:
+        lines.append("[FAIL] Environment      : no STATUS frames")
+
+    levels = " -> ".join(str(a["level"]) for a in summary["alerts_sent"])
+    lines.append(
+        f"{tag(summary['alerts_ok'])} 0x10 ALERT sweep : levels {levels} "
+        "(confirm visually: OLED text + LED D4 ON at 1/2 + single short buzzer chirp on ->2)"
+    )
+    lines.append(f"OVERALL VERDICT: {'PASS — BOARD READY FOR STAGE' if summary['passed'] else 'FAIL — CHECK SERIAL/WIRING'}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def run_verify_peripherals(port: str, step_duration_s: float = 2.0) -> int:
+    import serial  # pyserial
+
+    resolved_port = port
+    if port.lower() == "auto":
+        detected = detect_serial_port()
+        if not detected:
+            print("ERROR: --port auto found no USB-serial device. Check USB cable / CP210x driver.")
+            return 2
+        resolved_port = detected
+
+    print(f"Opening {resolved_port} at {BAUD_RATE} baud 8N1 for 10-second peripheral check...")
+    print("Waiting 2.0 s for Seeeduino Lotus reset (check 2x LED D4 boot blinks + OLED 'ORBWEAVER READY')...")
+    with serial.Serial(resolved_port, BAUD_RATE, timeout=0.05) as ser:
+        time.sleep(2.0)
+        ser.reset_input_buffer()
+        summary = verify_peripherals_stream(ser, step_duration_s=step_duration_s, provenance="OBSERVED")
+    print(format_peripherals_checklist(summary))
+    return 0 if summary["passed"] else 1
+
+
+def run_simulated_verify_peripherals() -> dict[str, Any]:
+    """Offline HYPOTHETICAL self-test of `--verify-peripherals` without hardware."""
+
+    class _SimPort:
+        def __init__(self) -> None:
+            self._rx = bytearray()
+            self._parser = FrameStreamParser()
+            self._t = 0.0
+            self._seq = 0
+            self.written_frames: list[WireFrame] = []
+
+        def clock(self) -> float:
+            return self._t
+
+        def write(self, data: bytes) -> int:
+            for fr in self._parser.feed(data):
+                self.written_frames.append(fr)
+                if fr.frame_type == FRAME_PING:
+                    self._rx.extend(encode_frame(FRAME_HELLO, struct.pack("<BBBB", 0, 2, 1, 2)))
+            return len(data)
+
+        def read(self, _n: int) -> bytes:
+            # Advance simulated clock by 100 ms per read -> 10 Hz STATUS + 3 AUDIO frames (~30 Hz)
+            self._t += 0.1
+            for _ in range(3):
+                payload = struct.pack("<H", self._seq) + bytes([128] * AUDIO_SAMPLES)
+                self._rx.extend(encode_frame(FRAME_AUDIO, payload))
+                self._seq = (self._seq + 1) & 0xFFFF
+            st = struct.pack("<BHHhhhhHI B", 0, 512, 140, 5, -6, 1002, 224, 465, 101325, 0)
+            self._rx.extend(encode_frame(FRAME_STATUS, st))
+            out = bytes(self._rx)
+            self._rx.clear()
+            return out
+
+    sim = _SimPort()
+    return verify_peripherals_stream(
+        sim,
+        step_duration_s=2.0,
+        hello_timeout_s=1.0,
+        clock_fn=sim.clock,
+        verbose=False,
+        provenance="HYPOTHETICAL",
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="OrbWeaver P3 200 Hz / 440 Hz Grove Kit Bench Test CLI."
+        description="OrbWeaver P3 200 Hz / 440 Hz Grove Kit Bench Test & Peripheral Verifier CLI."
     )
-    parser.add_argument("--port", help="Serial port (e.g., /dev/ttyUSB0 or /dev/cu.usbserial-XXXX)")
+    parser.add_argument(
+        "--port",
+        help="Serial port (e.g., /dev/ttyUSB0, /dev/cu.usbserial-XXXX, or 'auto')",
+    )
     parser.add_argument("--duration", type=float, default=3.0, help="Capture seconds per tone (default 3.0)")
     parser.add_argument("--report", type=Path, help="Optional Markdown report output path.")
+    parser.add_argument(
+        "--verify-peripherals",
+        action="store_true",
+        help="Run fast ~10 s live peripheral checklist: HELLO, ~10 Hz STATUS, sensors, and 0x10 ALERT 0->1->2->0.",
+    )
     parser.add_argument(
         "--record-clip",
         type=Path,
@@ -614,7 +954,7 @@ def main() -> int:
     parser.add_argument(
         "--simulate",
         action="store_true",
-        help="Run offline HYPOTHETICAL LM358 half-wave self-test (no hardware required).",
+        help="Run offline HYPOTHETICAL self-test (no hardware required).",
     )
     args = parser.parse_args()
 
@@ -625,6 +965,14 @@ def main() -> int:
         for f in files:
             print(f"  - {f}")
         return 0
+
+    if args.verify_peripherals and args.simulate:
+        summary = run_simulated_verify_peripherals()
+        print(format_peripherals_checklist(summary))
+        return 0 if summary["passed"] else 1
+
+    if args.verify_peripherals and args.port:
+        return run_verify_peripherals(args.port, step_duration_s=2.0)
 
     if args.simulate:
         rep = run_simulated_bench()

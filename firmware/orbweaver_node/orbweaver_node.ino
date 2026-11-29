@@ -1,13 +1,14 @@
 /*
  * OrbWeaver Sensor Node Firmware (Seeeduino Lotus / ATmega328P @ 16 MHz, 2 KB SRAM)
- * Station P3 (Adelina) — Gate 1 Deliverable
+ * Station P3 (Adelina) — Hardened Stage-Ready Firmware (v0.2.1)
  *
  * Frozen Wire Contract: contracts/serial_protocol.md
  * - 500,000 baud 8N1 (0% UBRR clock error at 16 MHz; NEVER 115200/230400)
  * - Frame: 0xA5 0x5A | type (u8) | len (u16 LE) | payload | crc8 (poly 0x07)
  * - Board -> Host:
  *     0x01 AUDIO  (258 B, ~31.25 Hz): seq (u16 LE) + 256 x uint8 ADC samples @ 8 kHz (A2, ADLAR=1)
- *     0x02 STATUS ( 20 B,  10.00 Hz): button D6, pot A0, light A6, LIS3DHTR accel, temp/RH/pressure, tamper flags
+ *     0x02 STATUS ( 20 B,  10.00 Hz): button D6, filtered pot A0, light A6, LIS3DHTR accel,
+ *                                     temp/RH/pressure, tamper flags
  *     0x03 HELLO  (  4 B, boot/PING): fw_major, fw_minor, fw_patch, auto-detected kit_rev (1 or 2)
  * - Host -> Board:
  *     0x10 ALERT  (1 + 0..20 B): level (0=CLEAR,1=T0,2=T1,3=T2) + ASCII OLED line
@@ -15,26 +16,35 @@
  *
  * Hardware Pin Map (verify board silkscreen before flashing — AGENTS.md §4.9):
  *   A2  = Grove Sound Sensor v1.6 (electret + 2x LM358, half-wave clipped, AC-coupled)
- *   A0  = Rotary Potentiometer (maps to k in [1.5, 8.0])
+ *   A0  = Rotary Potentiometer (EMA + 5-count hysteresis -> maps to k in [1.5, 8.0])
  *   A6  = Light Sensor LS-06 (enclosure-open tamper)
- *   D4  = Red LED (ON when ALERT level >= 1)
- *   D5  = Passive Buzzer (short pulse pattern via Timer2 tone() when ALERT level >= 2)
- *   D6  = Calibration Button (active high)
- *   D3  = DHT11 fallback on Kit Rev 1 (only if I2C DHT20 absent)
+ *   D4  = Red LED (2x boot self-test blink; ON when ALERT level >= 1)
+ *   D5  = Passive Buzzer (non-blocking one-shot chirp via Timer2 tone() on transition to T1/T2)
+ *   D6  = Calibration Button (active high, 30 ms debounce + accel-tamper press blanking)
+ *   D3  = DHT11 fallback pin on Kit Rev 1 (only if I2C DHT20 absent)
  *   I2C = OLED 0.96" SSD1315 (0x3C, redraw <= 2 Hz, NEVER inside ISR),
- *         LIS3DHTR Accel (0x19), DHT20 Temp/RH (0x38), SPA06-003 / BMP280 Pressure (0x77/0x76)
+ *         LIS3DHTR Accel (0x19/0x18, 50 Hz ODR), DHT20 Temp/RH (0x38),
+ *         SPA06-003 / BMP280 Pressure (0x77/0x76)
  *
- * Timing & Architecture Notes:
- * - Timer1 CTC @ 8,000.000 Hz (prescaler 8, OCR1A=OCR1B=249) auto-triggers ADC on A2 (ADLAR=1)
- *   at 500 kHz ADC clock (prescaler 32, 26 us/conversion).
- * - Every 400 audio ticks (20 Hz), the ISR interleaves one 10-bit conversion on A0 or A6
- *   (10 Hz each) in the 95 us window after A2 completes, then restores A2 + ADATE with >60 us margin.
- *   AVCC (5 V) reference is kept across all channels to prevent AREF capacitor settling glitches.
- * - Zero-copy 512-byte audio ring buffer streams directly to Serial.write() without a 258-byte copy.
- * - All I2C sensors (LIS3DHTR, DHT20, SPA06-003, BMP280) are driven directly via non-blocking Wire.h
- *   with zero delay() calls inside loop().
- * - OLED uses U8x8lib (zero framebuffer) automatically when U8g2 is installed, or falls back to a
- *   minimal built-in Wire.h SSD1315/SSD1306 5x7 PROGMEM text renderer (zero external deps).
+ * ATmega328P 2,048 B SRAM Budget Audit:
+ *   - Arduino Core (Serial 128 B + Wire/TWI ~176 B + timer/tone ~66 B) : ~370 B
+ *   - 8 kHz ISR audio ring buffer (g_audio_ring[512])                  :  512 B
+ *   - ISR scalars, sensors, pressure union (24 B), RX parser (43 B),
+ *     tamper (28 B), pot filter (6 B), buzzer FSM (8 B), alert/btn     : ~190 B
+ *   - OLED strings & format literals: 100% PROGMEM / PSTR (0 B SRAM)   :    0 B
+ *   - Optional U8x8 state (0 B when using built-in PROGMEM driver)     :   ~65 B
+ *   ---------------------------------------------------------------------------
+ *   Total static SRAM : ~1,072 B (built-in OLED) / ~1,137 B (U8x8)
+ *   Free SRAM headroom: ~976 B (built-in) / ~911 B (U8x8) — well above 450-500 B target
+ *                       even during peak stack + ISR nesting (~120 B combined).
+ *
+ * Stage Resilience Hardening:
+ *   - Wire.setWireTimeout(3000, true) + per-sensor fault backoff prevents any loose Grove I2C
+ *     module from hanging loop() or stalling the 500k baud serial stream.
+ *   - Zero delay() calls anywhere inside loop() (boot LED self-test runs in setup() before
+ *     Timer1 starts).
+ *   - Hybrid mode (--source mic --port auto) compatible: 0x02 STATUS and 0x10 ALERT operate
+ *     independently of whether the host consumes or discards 0x01 AUDIO frames.
  */
 
 #include <Arduino.h>
@@ -57,7 +67,7 @@
 #endif
 
 // ---------------------------------------------------------------------------
-// Hardware Pins & ADC Channels
+// Hardware Pins, ADC Channels & I2C Addresses
 // ---------------------------------------------------------------------------
 
 static const uint8_t PIN_DHT11 = 3;
@@ -69,13 +79,17 @@ static const uint8_t ADC_CH_POT = 0;   // A0
 static const uint8_t ADC_CH_MIC = 2;   // A2
 static const uint8_t ADC_CH_LIGHT = 6; // A6
 
-// I2C addresses
 static const uint8_t I2C_ADDR_OLED = 0x3C;
 static const uint8_t I2C_ADDR_LIS3DH_PRI = 0x19;
 static const uint8_t I2C_ADDR_LIS3DH_ALT = 0x18;
 static const uint8_t I2C_ADDR_DHT20 = 0x38;
 static const uint8_t I2C_ADDR_PRESS_PRI = 0x77;
 static const uint8_t I2C_ADDR_PRESS_ALT = 0x76;
+
+static const uint32_t I2C_TIMEOUT_US = 3000UL;
+static const uint32_t I2C_SENSOR_BACKOFF_MS = 2000UL;
+static const uint32_t I2C_OLED_BACKOFF_MS = 5000UL;
+static const uint8_t I2C_FAULT_LIMIT = 3U;
 
 // ---------------------------------------------------------------------------
 // 8 kHz Audio Ring Buffer & Interleaved Auxiliary ADC State (ISR-owned)
@@ -142,7 +156,6 @@ ISR(ADC_vect) {
 
 static void start_audio_timer_adc() {
   cli();
-  // Stop Timer1 while configuring
   TCCR1A = 0;
   TCCR1B = 0;
   TCNT1 = 0;
@@ -168,32 +181,54 @@ static void start_audio_timer_adc() {
 }
 
 // ---------------------------------------------------------------------------
-// I2C Low-Level Helpers (Non-Blocking, Zero External Sensor Libraries)
+// I2C Low-Level Helpers (Timeout-Protected, Non-Blocking, Zero External Libs)
 // ---------------------------------------------------------------------------
+
+static uint16_t g_i2c_timeouts = 0;
+
+static bool i2c_check_and_clear_timeout() {
+#if defined(WIRE_HAS_TIMEOUT)
+  if (Wire.getWireTimeoutFlag()) {
+    Wire.clearWireTimeoutFlag();
+    g_i2c_timeouts++;
+    return true;
+  }
+#endif
+  return false;
+}
+
+static void i2c_drain_rx() {
+  while (Wire.available() > 0) {
+    (void)Wire.read();
+  }
+}
 
 static bool i2c_probe(uint8_t addr) {
   Wire.beginTransmission(addr);
-  return (Wire.endTransmission() == 0);
+  const uint8_t err = Wire.endTransmission();
+  const bool timed_out = i2c_check_and_clear_timeout();
+  return (err == 0U) && !timed_out;
 }
 
 static bool i2c_write_reg(uint8_t addr, uint8_t reg, uint8_t val) {
   Wire.beginTransmission(addr);
   Wire.write(reg);
   Wire.write(val);
-  return (Wire.endTransmission() == 0);
+  const uint8_t err = Wire.endTransmission();
+  const bool timed_out = i2c_check_and_clear_timeout();
+  return (err == 0U) && !timed_out;
 }
 
 static bool i2c_read_regs(uint8_t addr, uint8_t reg, uint8_t *buf, uint8_t len) {
   Wire.beginTransmission(addr);
   Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) {
+  const uint8_t err = Wire.endTransmission(false);
+  if (i2c_check_and_clear_timeout() || err != 0U) {
     return false;
   }
   const uint8_t got = Wire.requestFrom(addr, len);
-  if (got != len) {
-    while (Wire.available()) {
-      (void)Wire.read();
-    }
+  if (i2c_check_and_clear_timeout() || got != len) {
+    i2c_drain_rx();
     return false;
   }
   for (uint8_t i = 0; i < len; i++) {
@@ -208,8 +243,10 @@ static bool i2c_read_regs(uint8_t addr, uint8_t reg, uint8_t *buf, uint8_t len) 
 
 static uint8_t g_kit_rev = ORBWEAVER_KIT_REV_2;
 
-// LIS3DHTR accelerometer
+// LIS3DHTR accelerometer (50 Hz ODR internal LPF attenuates 100-300 Hz speaker buzz)
 static uint8_t g_lis3dh_addr = 0;
+static uint8_t g_lis3dh_err_cnt = 0;
+static uint32_t g_lis3dh_backoff_until_ms = 0;
 static int16_t g_accel_x_mg = 0;
 static int16_t g_accel_y_mg = 0;
 static int16_t g_accel_z_mg = 1000;
@@ -220,24 +257,35 @@ static void init_lis3dh() {
     uint8_t who = 0;
     if (i2c_read_regs(addrs[i], 0x0F, &who, 1) && who == 0x33) {
       g_lis3dh_addr = addrs[i];
-      // CTRL_REG1: 100 Hz ODR, normal mode, X/Y/Z enabled
-      i2c_write_reg(g_lis3dh_addr, 0x20, 0x57);
-      // CTRL_REG4: BDU=1, +/-2g full scale, normal/high-res compatible
-      i2c_write_reg(g_lis3dh_addr, 0x23, 0x80);
+      // CTRL_REG1: 50 Hz ODR (0x40), normal mode, X/Y/Z enabled (0x07) -> ~25 Hz anti-alias LPF
+      (void)i2c_write_reg(g_lis3dh_addr, 0x20, 0x47);
+      // CTRL_REG4: BDU=1, +/-2g full scale
+      (void)i2c_write_reg(g_lis3dh_addr, 0x23, 0x80);
       return;
     }
   }
 }
 
-static bool read_lis3dh() {
+static bool read_lis3dh(uint32_t now_ms) {
   if (g_lis3dh_addr == 0) {
+    return false;
+  }
+  if (g_lis3dh_err_cnt >= I2C_FAULT_LIMIT &&
+      (int32_t)(now_ms - g_lis3dh_backoff_until_ms) < 0) {
     return false;
   }
   uint8_t raw[6];
   // Auto-increment bit 0x80 on OUT_X_L (0x28)
   if (!i2c_read_regs(g_lis3dh_addr, 0x28 | 0x80, raw, 6)) {
+    if (g_lis3dh_err_cnt < 255U) {
+      g_lis3dh_err_cnt++;
+    }
+    if (g_lis3dh_err_cnt >= I2C_FAULT_LIMIT) {
+      g_lis3dh_backoff_until_ms = now_ms + I2C_SENSOR_BACKOFF_MS;
+    }
     return false;
   }
+  g_lis3dh_err_cnt = 0;
   const int16_t rx = (int16_t)ow_get_u16_le(&raw[0]);
   const int16_t ry = (int16_t)ow_get_u16_le(&raw[2]);
   const int16_t rz = (int16_t)ow_get_u16_le(&raw[4]);
@@ -247,7 +295,7 @@ static bool read_lis3dh() {
   return true;
 }
 
-// DHT20 (I2C 0x38, non-blocking 2-phase state machine)
+// DHT20 (I2C 0x38, non-blocking 2-phase state machine with fault backoff)
 static bool g_has_dht20 = false;
 static bool g_dht20_measuring = false;
 static uint32_t g_dht20_trigger_ms = 0;
@@ -261,7 +309,8 @@ static void init_dht20() {
   }
   g_has_dht20 = true;
   // Standard AHT20/DHT20 status check
-  if (Wire.requestFrom(I2C_ADDR_DHT20, (uint8_t)1) == 1) {
+  const uint8_t got = Wire.requestFrom(I2C_ADDR_DHT20, (uint8_t)1);
+  if (!i2c_check_and_clear_timeout() && got == 1) {
     const uint8_t status = (uint8_t)Wire.read();
     if ((status & 0x18U) != 0x18U) {
       Wire.beginTransmission(I2C_ADDR_DHT20);
@@ -269,7 +318,10 @@ static void init_dht20() {
       Wire.write(0x08);
       Wire.write(0x00);
       (void)Wire.endTransmission();
+      (void)i2c_check_and_clear_timeout();
     }
+  } else {
+    i2c_drain_rx();
   }
 }
 
@@ -279,18 +331,21 @@ static void poll_dht20(uint32_t now_ms) {
   }
   if (!g_dht20_measuring) {
     if ((uint32_t)(now_ms - g_dht20_trigger_ms) >= 1000UL) {
+      // Always advance trigger timestamp so an I2C fault never tight-loops retries
+      g_dht20_trigger_ms = now_ms;
       Wire.beginTransmission(I2C_ADDR_DHT20);
       Wire.write(0xAC);
       Wire.write(0x33);
       Wire.write(0x00);
-      if (Wire.endTransmission() == 0) {
+      const uint8_t err = Wire.endTransmission();
+      if (!i2c_check_and_clear_timeout() && err == 0U) {
         g_dht20_measuring = true;
-        g_dht20_trigger_ms = now_ms;
       }
     }
   } else if ((uint32_t)(now_ms - g_dht20_trigger_ms) >= 85UL) {
     g_dht20_measuring = false;
-    if (Wire.requestFrom(I2C_ADDR_DHT20, (uint8_t)7) == 7) {
+    const uint8_t got = Wire.requestFrom(I2C_ADDR_DHT20, (uint8_t)7);
+    if (!i2c_check_and_clear_timeout() && got == 7) {
       const uint8_t status = (uint8_t)Wire.read();
       uint8_t data6[6];
       for (uint8_t i = 0; i < 6; i++) {
@@ -299,32 +354,36 @@ static void poll_dht20(uint32_t now_ms) {
       if ((status & 0x80U) == 0U) {
         orbweaver_dht20_convert(data6, g_temp_c_x10, g_rh_x10);
       }
+    } else {
+      i2c_drain_rx();
     }
   }
 }
 
-// Pressure sensor: SPA06-003 (Kit Rev 2) or BMP280 (Kit Rev 1)
+// Pressure sensor: SPA06-003 (Kit Rev 2) or BMP280 (Kit Rev 1) — union saves 22 B SRAM
 enum PressureKind : uint8_t { PRESS_NONE = 0, PRESS_SPA06 = 1, PRESS_BMP280 = 2 };
 
 static PressureKind g_press_kind = PRESS_NONE;
 static uint8_t g_press_addr = 0;
 static uint32_t g_pressure_pa = 0;
 
-// SPA06-003 / SPL06 calibration coefficients
 struct Spa06Cal {
   int32_t c00, c10;
   int16_t c0, c1, c01, c11, c20, c21, c30;
 };
-static Spa06Cal g_spa_cal;
 
-// BMP280 calibration coefficients
 struct Bmp280Cal {
   uint16_t dig_T1;
   int16_t dig_T2, dig_T3;
   uint16_t dig_P1;
   int16_t dig_P2, dig_P3, dig_P4, dig_P5, dig_P6, dig_P7, dig_P8, dig_P9;
 };
-static Bmp280Cal g_bmp_cal;
+
+union PressureCal {
+  Spa06Cal spa;
+  Bmp280Cal bmp;
+};
+static PressureCal g_press_cal;
 
 static int32_t sign_extend(uint32_t val, uint8_t bits) {
   const uint32_t mask = 1UL << (bits - 1U);
@@ -343,23 +402,23 @@ static void init_pressure_sensor() {
     if (i2c_read_regs(addr, 0x0D, &id, 1) && ((id & 0xF0U) == 0x10U)) {
       uint8_t c[18];
       if (i2c_read_regs(addr, 0x10, c, 18)) {
-        g_spa_cal.c0 = (int16_t)sign_extend(((uint32_t)c[0] << 4) | (c[1] >> 4), 12);
-        g_spa_cal.c1 = (int16_t)sign_extend((((uint32_t)c[1] & 0x0FUL) << 8) | c[2], 12);
-        g_spa_cal.c00 =
+        g_press_cal.spa.c0 = (int16_t)sign_extend(((uint32_t)c[0] << 4) | (c[1] >> 4), 12);
+        g_press_cal.spa.c1 = (int16_t)sign_extend((((uint32_t)c[1] & 0x0FUL) << 8) | c[2], 12);
+        g_press_cal.spa.c00 =
             sign_extend(((uint32_t)c[3] << 12) | ((uint32_t)c[4] << 4) | (c[5] >> 4), 20);
-        g_spa_cal.c10 =
+        g_press_cal.spa.c10 =
             sign_extend((((uint32_t)c[5] & 0x0FUL) << 16) | ((uint32_t)c[6] << 8) | c[7], 20);
-        g_spa_cal.c01 = (int16_t)(((uint16_t)c[8] << 8) | c[9]);
-        g_spa_cal.c11 = (int16_t)(((uint16_t)c[10] << 8) | c[11]);
-        g_spa_cal.c20 = (int16_t)(((uint16_t)c[12] << 8) | c[13]);
-        g_spa_cal.c21 = (int16_t)(((uint16_t)c[14] << 8) | c[15]);
-        g_spa_cal.c30 = (int16_t)(((uint16_t)c[16] << 8) | c[17]);
+        g_press_cal.spa.c01 = (int16_t)(((uint16_t)c[8] << 8) | c[9]);
+        g_press_cal.spa.c11 = (int16_t)(((uint16_t)c[10] << 8) | c[11]);
+        g_press_cal.spa.c20 = (int16_t)(((uint16_t)c[12] << 8) | c[13]);
+        g_press_cal.spa.c21 = (int16_t)(((uint16_t)c[14] << 8) | c[15]);
+        g_press_cal.spa.c30 = (int16_t)(((uint16_t)c[16] << 8) | c[17]);
 
         // 1 Hz, 2x oversampling pressure (kP = 1572864), 1 Hz 1x ext temp (kT = 524288)
-        i2c_write_reg(addr, 0x06, 0x01);
-        i2c_write_reg(addr, 0x07, 0x80);
-        i2c_write_reg(addr, 0x09, 0x00);
-        i2c_write_reg(addr, 0x08, 0x07); // Continuous P & T
+        (void)i2c_write_reg(addr, 0x06, 0x01);
+        (void)i2c_write_reg(addr, 0x07, 0x80);
+        (void)i2c_write_reg(addr, 0x09, 0x00);
+        (void)i2c_write_reg(addr, 0x08, 0x07); // Continuous P & T
         g_press_kind = PRESS_SPA06;
         g_press_addr = addr;
         return;
@@ -369,21 +428,21 @@ static void init_pressure_sensor() {
     if (i2c_read_regs(addr, 0xD0, &id, 1) && id == 0x58U) {
       uint8_t c[24];
       if (i2c_read_regs(addr, 0x88, c, 24)) {
-        g_bmp_cal.dig_T1 = ow_get_u16_le(&c[0]);
-        g_bmp_cal.dig_T2 = (int16_t)ow_get_u16_le(&c[2]);
-        g_bmp_cal.dig_T3 = (int16_t)ow_get_u16_le(&c[4]);
-        g_bmp_cal.dig_P1 = ow_get_u16_le(&c[6]);
-        g_bmp_cal.dig_P2 = (int16_t)ow_get_u16_le(&c[8]);
-        g_bmp_cal.dig_P3 = (int16_t)ow_get_u16_le(&c[10]);
-        g_bmp_cal.dig_P4 = (int16_t)ow_get_u16_le(&c[12]);
-        g_bmp_cal.dig_P5 = (int16_t)ow_get_u16_le(&c[14]);
-        g_bmp_cal.dig_P6 = (int16_t)ow_get_u16_le(&c[16]);
-        g_bmp_cal.dig_P7 = (int16_t)ow_get_u16_le(&c[18]);
-        g_bmp_cal.dig_P8 = (int16_t)ow_get_u16_le(&c[20]);
-        g_bmp_cal.dig_P9 = (int16_t)ow_get_u16_le(&c[22]);
+        g_press_cal.bmp.dig_T1 = ow_get_u16_le(&c[0]);
+        g_press_cal.bmp.dig_T2 = (int16_t)ow_get_u16_le(&c[2]);
+        g_press_cal.bmp.dig_T3 = (int16_t)ow_get_u16_le(&c[4]);
+        g_press_cal.bmp.dig_P1 = ow_get_u16_le(&c[6]);
+        g_press_cal.bmp.dig_P2 = (int16_t)ow_get_u16_le(&c[8]);
+        g_press_cal.bmp.dig_P3 = (int16_t)ow_get_u16_le(&c[10]);
+        g_press_cal.bmp.dig_P4 = (int16_t)ow_get_u16_le(&c[12]);
+        g_press_cal.bmp.dig_P5 = (int16_t)ow_get_u16_le(&c[14]);
+        g_press_cal.bmp.dig_P6 = (int16_t)ow_get_u16_le(&c[16]);
+        g_press_cal.bmp.dig_P7 = (int16_t)ow_get_u16_le(&c[18]);
+        g_press_cal.bmp.dig_P8 = (int16_t)ow_get_u16_le(&c[20]);
+        g_press_cal.bmp.dig_P9 = (int16_t)ow_get_u16_le(&c[22]);
 
-        i2c_write_reg(addr, 0xF5, 0xA0); // 1000 ms standby, filter off
-        i2c_write_reg(addr, 0xF4, 0x27); // 1x T, 1x P, normal mode
+        (void)i2c_write_reg(addr, 0xF5, 0xA0); // 1000 ms standby, filter off
+        (void)i2c_write_reg(addr, 0xF4, 0x27); // 1x T, 1x P, normal mode
         g_press_kind = PRESS_BMP280;
         g_press_addr = addr;
         return;
@@ -406,16 +465,16 @@ static void poll_pressure() {
     const int32_t t_raw = sign_extend(((uint32_t)raw[3] << 16) | ((uint32_t)raw[4] << 8) | raw[5], 24);
     const float p_sc = (float)p_raw / 1572864.0f;
     const float t_sc = (float)t_raw / 524288.0f;
-    const float p_pa = (float)g_spa_cal.c00 +
-                       p_sc * ((float)g_spa_cal.c10 +
-                               p_sc * ((float)g_spa_cal.c20 + p_sc * (float)g_spa_cal.c30)) +
-                       t_sc * (float)g_spa_cal.c01 +
-                       t_sc * p_sc * ((float)g_spa_cal.c11 + p_sc * (float)g_spa_cal.c21);
+    const float p_pa = (float)g_press_cal.spa.c00 +
+                       p_sc * ((float)g_press_cal.spa.c10 +
+                               p_sc * ((float)g_press_cal.spa.c20 + p_sc * (float)g_press_cal.spa.c30)) +
+                       t_sc * (float)g_press_cal.spa.c01 +
+                       t_sc * p_sc * ((float)g_press_cal.spa.c11 + p_sc * (float)g_press_cal.spa.c21);
     if (p_pa >= 30000.0f && p_pa <= 120000.0f) {
       g_pressure_pa = (uint32_t)(p_pa + 0.5f);
     }
     if (!g_has_dht20) {
-      const float t_c = (float)g_spa_cal.c0 * 0.5f + (float)g_spa_cal.c1 * t_sc;
+      const float t_c = (float)g_press_cal.spa.c0 * 0.5f + (float)g_press_cal.spa.c1 * t_sc;
       if (t_c > -40.0f && t_c < 85.0f) {
         g_temp_c_x10 = (int16_t)(t_c * 10.0f);
       }
@@ -427,11 +486,11 @@ static void poll_pressure() {
     const int32_t adc_P = (int32_t)(((uint32_t)raw[0] << 12) | ((uint32_t)raw[1] << 4) | (raw[2] >> 4));
     const int32_t adc_T = (int32_t)(((uint32_t)raw[3] << 12) | ((uint32_t)raw[4] << 4) | (raw[5] >> 4));
 
-    // Standard Bosch BMP280 32-bit compensation
-    int32_t var1 = ((((adc_T >> 3) - ((int32_t)g_bmp_cal.dig_T1 << 1))) * ((int32_t)g_bmp_cal.dig_T2)) >> 11;
-    int32_t var2 = (((((adc_T >> 4) - ((int32_t)g_bmp_cal.dig_T1)) *
-                      ((adc_T >> 4) - ((int32_t)g_bmp_cal.dig_T1))) >> 12) *
-                    ((int32_t)g_bmp_cal.dig_T3)) >> 14;
+    int32_t var1 = ((((adc_T >> 3) - ((int32_t)g_press_cal.bmp.dig_T1 << 1))) *
+                    ((int32_t)g_press_cal.bmp.dig_T2)) >> 11;
+    int32_t var2 = (((((adc_T >> 4) - ((int32_t)g_press_cal.bmp.dig_T1)) *
+                      ((adc_T >> 4) - ((int32_t)g_press_cal.bmp.dig_T1))) >> 12) *
+                    ((int32_t)g_press_cal.bmp.dig_T3)) >> 14;
     const int32_t t_fine = var1 + var2;
     if (!g_has_dht20) {
       const int32_t t_c_x100 = (t_fine * 5 + 128) >> 8;
@@ -439,18 +498,18 @@ static void poll_pressure() {
     }
 
     int32_t p1 = (t_fine >> 1) - 64000L;
-    int32_t p2 = (((p1 >> 2) * (p1 >> 2)) >> 11) * ((int32_t)g_bmp_cal.dig_P6);
-    p2 = p2 + ((p1 * ((int32_t)g_bmp_cal.dig_P5)) << 1);
-    p2 = (p2 >> 2) + (((int32_t)g_bmp_cal.dig_P4) << 16);
-    p1 = (((g_bmp_cal.dig_P3 * (((p1 >> 2) * (p1 >> 2)) >> 13)) >> 3) +
-          ((((int32_t)g_bmp_cal.dig_P2) * p1) >> 1)) >> 18;
-    p1 = (((32768L + p1) * ((int32_t)g_bmp_cal.dig_P1)) >> 15);
+    int32_t p2 = (((p1 >> 2) * (p1 >> 2)) >> 11) * ((int32_t)g_press_cal.bmp.dig_P6);
+    p2 = p2 + ((p1 * ((int32_t)g_press_cal.bmp.dig_P5)) << 1);
+    p2 = (p2 >> 2) + (((int32_t)g_press_cal.bmp.dig_P4) << 16);
+    p1 = (((g_press_cal.bmp.dig_P3 * (((p1 >> 2) * (p1 >> 2)) >> 13)) >> 3) +
+          ((((int32_t)g_press_cal.bmp.dig_P2) * p1) >> 1)) >> 18;
+    p1 = (((32768L + p1) * ((int32_t)g_press_cal.bmp.dig_P1)) >> 15);
     if (p1 != 0) {
       uint32_t p = (uint32_t)(((int32_t)1048576L - adc_P) - (p2 >> 12)) * 3125UL;
       p = (p < 0x80000000UL) ? ((p << 1) / (uint32_t)p1) : ((p / (uint32_t)p1) * 2UL);
-      p1 = (((int32_t)g_bmp_cal.dig_P9) * ((int32_t)(((p >> 3) * (p >> 3)) >> 13))) >> 12;
-      p2 = (((int32_t)(p >> 2)) * ((int32_t)g_bmp_cal.dig_P8)) >> 13;
-      p = (uint32_t)((int32_t)p + ((p1 + p2 + g_bmp_cal.dig_P7) >> 4));
+      p1 = (((int32_t)g_press_cal.bmp.dig_P9) * ((int32_t)(((p >> 3) * (p >> 3)) >> 13))) >> 12;
+      p2 = (((int32_t)(p >> 2)) * ((int32_t)g_press_cal.bmp.dig_P8)) >> 13;
+      p = (uint32_t)((int32_t)p + ((p1 + p2 + g_press_cal.bmp.dig_P7) >> 4));
       if (p >= 30000UL && p <= 120000UL) {
         g_pressure_pa = p;
       }
@@ -460,11 +519,13 @@ static void poll_pressure() {
 
 // ---------------------------------------------------------------------------
 // OLED 0.96" I2C (SSD1315/SSD1306) — Rate-Limited <= 2 Hz, NEVER inside ISR
+// All fixed strings reside in Flash (PROGMEM / PSTR) to preserve 2 KB SRAM.
 // ---------------------------------------------------------------------------
 
 static bool g_oled_present = false;
 static bool g_oled_dirty = true;
 static uint32_t g_last_oled_ms = 0;
+static uint32_t g_oled_backoff_until_ms = 0;
 
 #if ORBWEAVER_HAVE_U8X8
 static U8X8_SSD1306_128X64_NONAME_HW_I2C g_u8x8(U8X8_PIN_NONE);
@@ -537,67 +598,81 @@ static const uint8_t FONT5X7_BASIC[][5] PROGMEM = {
     {0x40,0x40,0x40,0x40,0x40}, // '_'
 };
 
-static void ssd_cmd(uint8_t c) {
+static bool ssd_cmd(uint8_t c) {
   Wire.beginTransmission(I2C_ADDR_OLED);
   Wire.write(0x00);
   Wire.write(c);
-  (void)Wire.endTransmission();
+  const uint8_t err = Wire.endTransmission();
+  const bool timed_out = i2c_check_and_clear_timeout();
+  return (err == 0U) && !timed_out;
 }
 
-static void ssd_init_minimal() {
+static bool ssd_init_minimal() {
   static const uint8_t init_seq[] PROGMEM = {
       0xAE, 0xD5, 0x80, 0xA8, 0x3F, 0xD3, 0x00, 0x40, 0x8D, 0x14, 0x20, 0x02,
       0xA1, 0xC8, 0xDA, 0x12, 0x81, 0xCF, 0xD9, 0xF1, 0xDB, 0x40, 0xA4, 0xA6, 0xAF};
   for (uint8_t i = 0; i < sizeof(init_seq); i++) {
-    ssd_cmd(pgm_read_byte(&init_seq[i]));
+    if (!ssd_cmd(pgm_read_byte(&init_seq[i]))) {
+      return false;
+    }
   }
   // Clear all 8 pages
   for (uint8_t p = 0; p < 8; p++) {
-    ssd_cmd((uint8_t)(0xB0 + p));
-    ssd_cmd(0x00);
-    ssd_cmd(0x10);
+    if (!ssd_cmd((uint8_t)(0xB0 + p)) || !ssd_cmd(0x00) || !ssd_cmd(0x10)) {
+      return false;
+    }
     for (uint8_t chunk = 0; chunk < 8; chunk++) {
       Wire.beginTransmission(I2C_ADDR_OLED);
       Wire.write(0x40);
       for (uint8_t k = 0; k < 16; k++) {
         Wire.write(0x00);
       }
-      (void)Wire.endTransmission();
+      const uint8_t err = Wire.endTransmission();
+      if (i2c_check_and_clear_timeout() || err != 0U) {
+        return false;
+      }
     }
   }
+  return true;
 }
 
-static void ssd_draw_line_minimal(uint8_t page, const char *text) {
-  ssd_cmd((uint8_t)(0xB0 + (page & 0x07U)));
-  ssd_cmd(0x00);
-  ssd_cmd(0x10);
-  // Render 21 characters * 6 cols = 126 cols + 2 pad cols = 128 cols
-  for (uint8_t col_char = 0; col_char < 21; col_char++) {
-    char ch = text[col_char];
-    if (ch == '\0') {
-      // Pad rest of line with blanks
-      for (uint8_t rest = col_char; rest < 21; rest++) {
-        Wire.beginTransmission(I2C_ADDR_OLED);
-        Wire.write(0x40);
-        for (uint8_t j = 0; j < 6; j++) {
-          Wire.write(0x00);
-        }
-        (void)Wire.endTransmission();
-      }
-      break;
-    }
-    if (ch >= 'a' && ch <= 'z') {
-      ch = (char)(ch - 'a' + 'A');
-    }
-    uint8_t idx = (ch >= 0x20 && ch <= 0x5F) ? (uint8_t)(ch - 0x20) : 0;
+// Renders up to 21 chars in 5-char I2C batches (31 B <= 32 B Wire buffer -> 4x lower latency).
+// Aborts immediately on I2C NACK/timeout so a loose OLED cable can never stall loop().
+static bool ssd_draw_line_minimal(uint8_t page, const char *text) {
+  if (!ssd_cmd((uint8_t)(0xB0 + (page & 0x07U))) || !ssd_cmd(0x00) || !ssd_cmd(0x10)) {
+    return false;
+  }
+  bool ended = false;
+  uint8_t col_char = 0;
+  while (col_char < 21U) {
+    const uint8_t batch = (uint8_t)((21U - col_char > 5U) ? 5U : (21U - col_char));
     Wire.beginTransmission(I2C_ADDR_OLED);
     Wire.write(0x40);
-    for (uint8_t j = 0; j < 5; j++) {
-      Wire.write(pgm_read_byte(&FONT5X7_BASIC[idx][j]));
+    for (uint8_t b = 0; b < batch; b++) {
+      char ch = ' ';
+      if (!ended) {
+        ch = text[col_char + b];
+        if (ch == '\0') {
+          ended = true;
+          ch = ' ';
+        }
+      }
+      if (ch >= 'a' && ch <= 'z') {
+        ch = (char)(ch - 'a' + 'A');
+      }
+      const uint8_t idx = (ch >= 0x20 && ch <= 0x5F) ? (uint8_t)(ch - 0x20) : 0U;
+      for (uint8_t j = 0; j < 5; j++) {
+        Wire.write(pgm_read_byte(&FONT5X7_BASIC[idx][j]));
+      }
+      Wire.write(0x00);
     }
-    Wire.write(0x00);
-    (void)Wire.endTransmission();
+    const uint8_t err = Wire.endTransmission();
+    if (i2c_check_and_clear_timeout() || err != 0U) {
+      return false;
+    }
+    col_char = (uint8_t)(col_char + batch);
   }
+  return true;
 }
 #endif
 
@@ -606,18 +681,24 @@ static void init_oled() {
     g_oled_present = false;
     return;
   }
-  g_oled_present = true;
 #if ORBWEAVER_HAVE_U8X8
   g_u8x8.begin();
   g_u8x8.setFlipMode(1);
   g_u8x8.setFont(u8x8_font_chroma48medium8_r);
   g_u8x8.clear();
+  g_oled_present = !i2c_check_and_clear_timeout();
 #else
-  ssd_init_minimal();
+  g_oled_present = ssd_init_minimal();
 #endif
 }
 
-static void oled_print_row(uint8_t row, const char *line) {
+static bool oled_print_row(uint8_t row, const char *line) {
+#if defined(ORBWEAVER_HOST_TEST)
+  orbweaver_test_on_oled_row(row, line);
+#endif
+  if (!g_oled_present) {
+    return false;
+  }
 #if ORBWEAVER_HAVE_U8X8
   char padded[17];
   uint8_t i = 0;
@@ -630,13 +711,21 @@ static void oled_print_row(uint8_t row, const char *line) {
   }
   padded[16] = '\0';
   g_u8x8.drawString(0, row, padded);
+  return !i2c_check_and_clear_timeout();
 #else
-  ssd_draw_line_minimal(row, line);
+  return ssd_draw_line_minimal(row, line);
 #endif
 }
 
+static bool oled_print_row_P(uint8_t row, PGM_P pstr) {
+  char buf[22];
+  strncpy_P(buf, pstr, sizeof(buf) - 1U);
+  buf[sizeof(buf) - 1U] = '\0';
+  return oled_print_row(row, buf);
+}
+
 // ---------------------------------------------------------------------------
-// Application State: Serial Protocol, Button, Buzzer, Alert, Tamper
+// Application State: Serial Protocol, Pot Filter, Button, Buzzer, Alert, Tamper
 // ---------------------------------------------------------------------------
 
 static uint16_t g_audio_seq = 0;
@@ -644,15 +733,20 @@ static uint32_t g_last_status_ms = 0;
 static uint32_t g_last_env_ms = 0;
 
 static OrbWeaverRxParser g_rx_parser;
-static OrbWeaverRxFrame g_rx_frame;
 static OrbWeaverTamperDetector g_tamper;
+static OrbWeaverPotFilter g_pot_filter;
+static OrbWeaverBuzzerController g_buzzer;
 
+static bool g_host_seen = false;
 static uint8_t g_alert_level = 0;
-static char g_alert_text[ORBWEAVER_MAX_ALERT_TEXT_LEN + 1] = "LISTENING";
+static char g_alert_text[ORBWEAVER_MAX_ALERT_TEXT_LEN + 1];
 
 static uint8_t g_button_debounced = 0;
 static uint8_t g_button_last_raw = 0;
 static uint32_t g_button_change_ms = 0;
+
+static bool g_buzzer_on = false;
+static uint16_t g_buzzer_freq = 0;
 
 // ---------------------------------------------------------------------------
 // Serial Frame Transmission
@@ -722,7 +816,10 @@ static void drain_audio_frames() {
     Serial.write(crc);
 
     tail = (uint16_t)(tail + ORBWEAVER_AUDIO_SAMPLES);
+    // Atomic 16-bit update on 8-bit AVR (ISR reads g_audio_tail)
+    cli();
     g_audio_tail = tail;
+    sei();
     g_audio_seq++;
   }
 }
@@ -731,38 +828,12 @@ static void drain_audio_frames() {
 // Incoming Host Command Handling (0x10 ALERT, 0x11 PING) & Non-Blocking Buzzer
 // ---------------------------------------------------------------------------
 
-static void poll_serial_rx() {
-  while (Serial.available() > 0) {
-    const uint8_t b = (uint8_t)Serial.read();
-    if (!g_rx_parser.feed(b, g_rx_frame)) {
-      continue;
-    }
-    if (g_rx_frame.type == ORBWEAVER_FRAME_PING && g_rx_frame.len == 0) {
-      send_hello();
-    } else if (g_rx_frame.type == ORBWEAVER_FRAME_ALERT) {
-      OrbWeaverAlertCmd cmd;
-      if (orbweaver_decode_alert(g_rx_frame, cmd)) {
-        g_alert_level = cmd.level;
-        memcpy(g_alert_text, cmd.text, (size_t)cmd.text_len + 1U);
-        digitalWrite(PIN_LED, (g_alert_level >= 1U) ? HIGH : LOW);
-        if (g_alert_level < 2U) {
-          noTone(PIN_BUZZER);
-        }
-        g_oled_dirty = true;
-      }
-    }
-  }
-}
-
-static bool g_buzzer_on = false;
-static uint16_t g_buzzer_freq = 0;
-
-static void buzzer_set(bool on, uint16_t freq_hz) {
-  if (!on) {
+static void buzzer_apply(uint16_t freq_hz) {
+  if (freq_hz == 0U) {
     if (g_buzzer_on) {
       noTone(PIN_BUZZER);
       g_buzzer_on = false;
-      g_buzzer_freq = 0;
+      g_buzzer_freq = 0U;
     }
     return;
   }
@@ -774,26 +845,67 @@ static void buzzer_set(bool on, uint16_t freq_hz) {
 }
 
 static void update_buzzer(uint32_t now_ms) {
-  // Short bursts keep acoustic feedback into the Grove mic minimal (AGENTS.md / research §5).
   // Arduino tone() uses Timer2 on ATmega328P, leaving Timer1 free for 8 kHz ADC sampling.
-  if (g_alert_level < 2U) {
-    buzzer_set(false, 0);
-    return;
-  }
-  if (g_alert_level == 2U) {
-    // T1: single 80 ms chirp every 1,500 ms
-    const uint32_t phase = now_ms % 1500UL;
-    buzzer_set(phase < 80UL, 2200U);
-  } else {
-    // T2: double 60 ms chirp every 1,200 ms
-    const uint32_t phase = now_ms % 1200UL;
-    buzzer_set(phase < 60UL || (phase >= 140UL && phase < 200UL), 2600U);
+  buzzer_apply(g_buzzer.desired_freq_hz(now_ms));
+}
+
+static void poll_serial_rx() {
+  OrbWeaverRxFrame rx_frame;
+  while (Serial.available() > 0) {
+    const uint8_t b = (uint8_t)Serial.read();
+    if (!g_rx_parser.feed(b, rx_frame)) {
+      continue;
+    }
+    if (rx_frame.type == ORBWEAVER_FRAME_PING && rx_frame.len == 0) {
+      g_host_seen = true;
+      send_hello();
+    } else if (rx_frame.type == ORBWEAVER_FRAME_ALERT) {
+      OrbWeaverAlertCmd cmd;
+      if (orbweaver_decode_alert(rx_frame, cmd)) {
+        const uint32_t now_ms = millis();
+        g_host_seen = true;
+        g_alert_level = cmd.level;
+        memcpy(g_alert_text, cmd.text, (size_t)cmd.text_len + 1U);
+        digitalWrite(PIN_LED, (g_alert_level >= 1U) ? HIGH : LOW);
+        g_buzzer.on_alert_level(g_alert_level, now_ms);
+        update_buzzer(now_ms);
+        g_oled_dirty = true;
+      }
+    }
   }
 }
 
-static void update_oled(uint32_t now_ms, uint16_t pot_raw, uint8_t flags) {
+// ---------------------------------------------------------------------------
+// OLED Boot Splash & Rate-Limited Live Telemetry (<= 2 Hz, Outside ISR)
+// ---------------------------------------------------------------------------
+
+static void oled_show_boot_banner() {
+  if (!g_oled_present) {
+    return;
+  }
+  char line[22];
+  (void)oled_print_row_P(0, PSTR("ORBWEAVER READY"));
+#if ORBWEAVER_HAVE_U8X8
+  // U8x8 8x8 font fits 16 cols/row: keep both lines clean without truncation
+  (void)oled_print_row_P(2, PSTR("500k BAUD"));
+  (void)oled_print_row_P(4, PSTR("WAITING HOST..."));
+#else
+  // Built-in 5x7 font fits 21 cols/row
+  (void)oled_print_row_P(2, PSTR("500k BAUD . WAITING"));
+  (void)oled_print_row_P(4, PSTR("READY FOR USB HOST"));
+#endif
+  snprintf_P(line, sizeof(line), PSTR("R%u A:%c D:%c P:%c"), (unsigned)g_kit_rev,
+             (g_lis3dh_addr != 0U) ? 'Y' : '-', g_has_dht20 ? 'Y' : '-',
+             (g_press_kind != PRESS_NONE) ? 'Y' : '-');
+  (void)oled_print_row(6, line);
+}
+
+static void update_oled(uint32_t now_ms, uint16_t pot_filtered, uint8_t flags) {
   // Strict <= 2 Hz redraw rate (minimum 500 ms interval), NEVER inside ISR.
   if (!g_oled_present) {
+    return;
+  }
+  if ((int32_t)(now_ms - g_oled_backoff_until_ms) < 0) {
     return;
   }
   const uint32_t elapsed = (uint32_t)(now_ms - g_last_oled_ms);
@@ -807,46 +919,106 @@ static void update_oled(uint32_t now_ms, uint16_t pot_raw, uint8_t flags) {
   g_oled_dirty = false;
 
   char line[22];
+  const uint8_t k_x10 = orbweaver_pot_to_k_x10(pot_filtered);
 
-  // Row 0: Product name + kit revision
-  snprintf(line, sizeof(line), "OrbWeaver R%u", (unsigned)g_kit_rev);
-  oled_print_row(0, line);
-  drain_audio_frames();
-
-  // Row 2: Alert tier + live potentiometer k value
-  const char *tier_str = "CLEAR";
-  if (g_alert_level == 1U) {
-    tier_str = "T0";
-  } else if (g_alert_level == 2U) {
-    tier_str = "T1";
-  } else if (g_alert_level >= 3U) {
-    tier_str = "T2";
+  // Row 0: Ready splash until host connects, then product + kit revision
+  bool ok = true;
+  if (!g_host_seen) {
+    ok = oled_print_row_P(0, PSTR("ORBWEAVER READY"));
+  } else {
+    snprintf_P(line, sizeof(line), PSTR("OrbWeaver R%u"), (unsigned)g_kit_rev);
+    ok = oled_print_row(0, line);
   }
-  const uint8_t k_x10 = orbweaver_pot_to_k_x10(pot_raw);
-  snprintf(line, sizeof(line), "%-5s k=%u.%u", tier_str, (unsigned)(k_x10 / 10U),
-           (unsigned)(k_x10 % 10U));
-  oled_print_row(2, line);
+  if (!ok) {
+    g_oled_backoff_until_ms = now_ms + I2C_OLED_BACKOFF_MS;
+    return;
+  }
   drain_audio_frames();
+  poll_serial_rx();
 
-  // Row 4: Host ALERT text
-  oled_print_row(4, g_alert_text);
+  // Row 2: Waiting banner (before host) or live Alert Tier + filtered pot k value
+  if (!g_host_seen) {
+#if ORBWEAVER_HAVE_U8X8
+    ok = oled_print_row_P(2, PSTR("500k BAUD WAIT"));
+#else
+    ok = oled_print_row_P(2, PSTR("500k BAUD . WAITING"));
+#endif
+  } else {
+    PGM_P tier_pstr = PSTR("CLEAR");
+    if (g_alert_level == 1U) {
+      tier_pstr = PSTR("T0");
+    } else if (g_alert_level == 2U) {
+      tier_pstr = PSTR("T1");
+    } else if (g_alert_level >= 3U) {
+      tier_pstr = PSTR("T2");
+    }
+    char tier_buf[6];
+    strncpy_P(tier_buf, tier_pstr, sizeof(tier_buf) - 1U);
+    tier_buf[sizeof(tier_buf) - 1U] = '\0';
+    snprintf_P(line, sizeof(line), PSTR("%-5s k=%u.%u"), tier_buf, (unsigned)(k_x10 / 10U),
+               (unsigned)(k_x10 % 10U));
+    ok = oled_print_row(2, line);
+  }
+  if (!ok) {
+    g_oled_backoff_until_ms = now_ms + I2C_OLED_BACKOFF_MS;
+    return;
+  }
   drain_audio_frames();
+  poll_serial_rx();
 
-  // Row 6: Environment (Temp, RH, speed of sound c) or Tamper/Calib banner
+  // Row 4: Pot readout while waiting for host, or Host ALERT text once connected
+  if (!g_host_seen) {
+    snprintf_P(line, sizeof(line), PSTR("WAIT HOST k=%u.%u"), (unsigned)(k_x10 / 10U),
+               (unsigned)(k_x10 % 10U));
+    ok = oled_print_row(4, line);
+  } else {
+    ok = oled_print_row(4, g_alert_text);
+  }
+  if (!ok) {
+    g_oled_backoff_until_ms = now_ms + I2C_OLED_BACKOFF_MS;
+    return;
+  }
+  drain_audio_frames();
+  poll_serial_rx();
+
+  // Row 6: Tamper / Calibrating banner or Environment (Temp + speed of sound c)
   if (flags != 0U) {
-    snprintf(line, sizeof(line), "TAMPER:%s%s", (flags & ORBWEAVER_FLAG_TAMPER_ACCEL) ? "ACC " : "",
-             (flags & ORBWEAVER_FLAG_TAMPER_LIGHT) ? "LGT" : "");
+    if ((flags & ORBWEAVER_FLAG_TAMPER_ACCEL) && (flags & ORBWEAVER_FLAG_TAMPER_LIGHT)) {
+      ok = oled_print_row_P(6, PSTR("TAMPER:ACC LGT"));
+    } else if (flags & ORBWEAVER_FLAG_TAMPER_ACCEL) {
+      ok = oled_print_row_P(6, PSTR("TAMPER:ACC"));
+    } else {
+      ok = oled_print_row_P(6, PSTR("TAMPER:LGT"));
+    }
   } else if (g_button_debounced) {
-    snprintf(line, sizeof(line), "CALIBRATING...");
+    ok = oled_print_row_P(6, PSTR("CALIBRATING..."));
   } else {
     const uint16_t c_x10 = orbweaver_speed_of_sound_x10(g_temp_c_x10);
     const char sign = (g_temp_c_x10 < 0) ? '-' : '+';
     const uint16_t t_abs = (uint16_t)((g_temp_c_x10 < 0) ? -g_temp_c_x10 : g_temp_c_x10);
-    snprintf(line, sizeof(line), "T%c%u.%u c=%um/s", sign, (unsigned)(t_abs / 10U),
-             (unsigned)(t_abs % 10U), (unsigned)(c_x10 / 10U));
+    snprintf_P(line, sizeof(line), PSTR("T%c%u.%u c=%um/s"), sign, (unsigned)(t_abs / 10U),
+               (unsigned)(t_abs % 10U), (unsigned)(c_x10 / 10U));
+    ok = oled_print_row(6, line);
   }
-  oled_print_row(6, line);
+  if (!ok) {
+    g_oled_backoff_until_ms = now_ms + I2C_OLED_BACKOFF_MS;
+    return;
+  }
   drain_audio_frames();
+  poll_serial_rx();
+}
+
+// ---------------------------------------------------------------------------
+// Boot LED Self-Test (runs ONCE in setup() BEFORE Timer1 ADC starts)
+// ---------------------------------------------------------------------------
+
+static void boot_led_selftest() {
+  for (uint8_t i = 0; i < 2U; i++) {
+    digitalWrite(PIN_LED, HIGH);
+    delay(80);
+    digitalWrite(PIN_LED, LOW);
+    delay(80);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -861,11 +1033,29 @@ void setup() {
   digitalWrite(PIN_LED, LOW);
   noTone(PIN_BUZZER);
 
+  strncpy_P(g_alert_text, PSTR("WAITING"), sizeof(g_alert_text) - 1U);
+  g_alert_text[sizeof(g_alert_text) - 1U] = '\0';
+
   Serial.begin(ORBWEAVER_BAUD);
   Wire.begin();
   Wire.setClock(400000UL); // 400 kHz Fast Mode I2C minimizes loop() latency
+#if defined(WIRE_HAS_TIMEOUT)
+  // 3 ms hardware TWI timeout with automatic bus reset prevents lockup on loose Grove cables
+  Wire.setWireTimeout(I2C_TIMEOUT_US, true);
+#endif
 
   g_tamper.reset();
+  g_pot_filter.reset();
+  g_buzzer.reset();
+  g_rx_parser.reset();
+  g_host_seen = false;
+  g_alert_level = 0U;
+  g_buzzer_on = false;
+  g_buzzer_freq = 0U;
+  g_lis3dh_err_cnt = 0U;
+  g_lis3dh_backoff_until_ms = 0UL;
+  g_oled_backoff_until_ms = 0UL;
+
   init_lis3dh();
   init_dht20();
   init_pressure_sensor();
@@ -877,7 +1067,11 @@ void setup() {
     g_kit_rev = ORBWEAVER_KIT_REV_1;
   }
 
+  // Immediate visual readiness on USB connect: OLED splash + 2 short LED D4 blinks
   init_oled();
+  oled_show_boot_banner();
+  boot_led_selftest();
+
   send_hello();
 
   // Start jitter-free 8 kHz Timer1 -> ADC sampling on A2 (+ 10 Hz A0/A6)
@@ -886,7 +1080,8 @@ void setup() {
   const uint32_t now_ms = millis();
   g_last_status_ms = now_ms;
   g_last_env_ms = now_ms;
-  g_last_oled_ms = 0;
+  g_last_oled_ms = now_ms; // Preserve boot banner on OLED for >= 500 ms (<= 2 Hz rule)
+  g_oled_dirty = false;
 }
 
 void loop() {
@@ -898,7 +1093,7 @@ void loop() {
 
   const uint32_t now_ms = millis();
 
-  // 3. Debounce calibration button D6 (30 ms debounce)
+  // 3. Debounce calibration button D6 (30 ms debounce + accel-tamper blanking during press)
   const uint8_t btn_raw = (digitalRead(PIN_BUTTON) == HIGH) ? 1U : 0U;
   if (btn_raw != g_button_last_raw) {
     g_button_last_raw = btn_raw;
@@ -910,11 +1105,14 @@ void loop() {
       const uint16_t light_snap = g_latest_light;
       sei();
       g_tamper.calibrate_light(light_snap);
+      g_tamper.suppress_accel(now_ms, 500UL);
+    } else {
+      g_tamper.suppress_accel(now_ms, 300UL);
     }
     g_oled_dirty = true;
   }
 
-  // 4. Non-blocking buzzer pattern (D5)
+  // 4. Non-blocking one-shot transition buzzer (D5)
   update_buzzer(now_ms);
 
   // 5. Non-blocking DHT20 measurement state machine (~1 Hz)
@@ -926,7 +1124,7 @@ void loop() {
     poll_pressure();
   }
 
-  // 7. 10 Hz 0x02 STATUS frame (every 100 ms)
+  // 7. 10 Hz 0x02 STATUS frame (every 100 ms — active in both Grove and hybrid mic modes)
   if ((uint32_t)(now_ms - g_last_status_ms) >= 100UL) {
     g_last_status_ms = now_ms;
 
@@ -935,7 +1133,9 @@ void loop() {
     const uint16_t light_raw = g_latest_light;
     sei();
 
-    if (read_lis3dh()) {
+    const uint16_t pot_filtered = g_pot_filter.update(pot_raw);
+
+    if (read_lis3dh(now_ms)) {
       g_tamper.update_accel(g_accel_x_mg, g_accel_y_mg, g_accel_z_mg, now_ms);
     }
     g_tamper.update_light(light_raw, now_ms);
@@ -943,7 +1143,7 @@ void loop() {
 
     OrbWeaverStatusPayload st;
     st.button = g_button_debounced;
-    st.pot = pot_raw;
+    st.pot = pot_filtered;
     st.light = light_raw;
     st.accel_x_mg = g_accel_x_mg;
     st.accel_y_mg = g_accel_y_mg;
@@ -958,6 +1158,6 @@ void loop() {
     send_frame(ORBWEAVER_FRAME_STATUS, status_buf, ORBWEAVER_STATUS_PAYLOAD_LEN);
 
     // 8. Rate-limited OLED update (<= 2 Hz, outside ISR)
-    update_oled(now_ms, pot_raw, flags);
+    update_oled(now_ms, pot_filtered, flags);
   }
 }
