@@ -19,7 +19,7 @@ fn valid_fixtures_deserialize_and_validate() {
 
     let nodes: Vec<NodeStatus> =
         serde_json::from_str(&fs::read_to_string(dir.join("nodes.json")).unwrap()).unwrap();
-    assert_eq!(nodes.len(), 200);
+    assert_eq!(nodes.len(), 217);
     assert!(nodes
         .iter()
         .all(|n| n.position_provenance == Provenance::Hypothetical));
