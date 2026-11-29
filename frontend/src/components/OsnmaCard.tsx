@@ -94,7 +94,7 @@ export function OsnmaCard({ result, verifying, isLiveBackend, onVerify }: OsnmaC
         </div>
       </div>
 
-      <p className="honesty-note" style={{ marginTop: "0.55rem", color: "#cbd5e1" }}>
+      <p className="honesty-note" style={{ marginTop: "0.55rem" }}>
         {result.detail}
       </p>
     </section>
