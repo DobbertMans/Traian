@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "updated_ts": "2026-11-28T23:30:00Z",
+  "updated_ts": "2026-11-29T00:30:00Z",
   "max_single_file_bytes": 2097152,
   "max_total_geo_bytes": 10485760,
   "artifacts": [
@@ -100,9 +100,9 @@
       "path": "data/processed/geo/nodes_illustrative.geojson",
       "status": "REAL_PROCESSED",
       "owner": "P4",
-      "record_count": 30,
-      "bytes": 18823,
-      "sha256": "1630d392a2352b5846b62a2666388eb9b0a6075bac7cdd96ce94314cfd206de1",
+      "record_count": 200,
+      "bytes": 120538,
+      "sha256": "1d7ddc6bf1563935d0094921baf785f75717b7cc3875ddb1aece16b282721389",
       "provenance": "HYPOTHETICAL",
       "native_resolution": "Illustrative sensor placements (OPSEC)",
       "license": "MIT",

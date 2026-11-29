@@ -2,22 +2,22 @@
   "type": "FeatureCollection",
   "name": "orbweaver_nodes_illustrative",
   "bbox": [
-    28.045,
-    44.895,
+    27.9448,
+    44.7876,
     29.655,
-    45.438
+    45.4611
   ],
   "properties": {
     "provenance": "HYPOTHETICAL",
     "position_provenance": "HYPOTHETICAL",
     "native_resolution": "Illustrative sensor placements (OPSEC)",
-    "generated_ts": "2026-11-28T23:22:09Z",
+    "generated_ts": "2026-11-29T00:22:22Z",
     "source_fixture": "contracts/fixtures/nodes.json",
-    "feature_count": 30,
+    "feature_count": 200,
     "live_kit_node_ids": [
       "N07"
     ],
-    "opsec_notice": "Nicio coordonată reală de senzor nu este publicată; toate cele 30 poziții (N01–N30) sunt strict ilustrative pentru consola internă ISU/CJSU.",
+    "opsec_notice": "Nicio coordonată reală de senzor nu este publicată; toate cele 200 poziții (N01–N200) sunt strict ilustrative pentru consola internă ISU/CJSU.",
     "osnma_anchor_node_ids": [
       "N01",
       "N04",
@@ -722,6 +722,3916 @@
         "coordinates": [
           28.73,
           44.895
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N31",
+        "label": "Măcin – stâlp 31 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1484,
+          45.2607
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N32",
+        "label": "Mihail Kogălniceanu – stâlp 32 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5307,
+          45.1482
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N33",
+        "label": "Chilia Veche – stâlp 33 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3649,
+          45.4052
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N34",
+        "label": "Maliuc – stâlp 34 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0722,
+          45.1951
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N35",
+        "label": "Murighiol – stâlp 35 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1127,
+          45.0354
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N36",
+        "label": "Enisala – stâlp 36 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8129,
+          44.9045
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N37",
+        "label": "Galați – stâlp 37 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0781,
+          45.4228
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N38",
+        "label": "Rachelu – stâlp 38 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3224,
+          45.2692
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N39",
+        "label": "Horia – stâlp 39 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2971,
+          45.1784
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N40",
+        "label": "Ceatal Chilia – stâlp 40 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8286,
+          45.2917
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N41",
+        "label": "Mahmudia – stâlp 41 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0884,
+          45.0471
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N42",
+        "label": "Jurilovca – stâlp 42 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8602,
+          44.7938
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N43",
+        "label": "Brăila – stâlp 43 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9456,
+          45.2778
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N44",
+        "label": "Grindu – stâlp 44 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2303,
+          45.3692
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N45",
+        "label": "Cerna – stâlp 45 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.398,
+          45.1317
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N46",
+        "label": "Chilia Veche – stâlp 46 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1655,
+          45.3693
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N47",
+        "label": "Crișan – stâlp 47 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4366,
+          45.1755
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N48",
+        "label": "Nufăru – stâlp 48 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.9688,
+          45.1382
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N49",
+        "label": "Babadag – stâlp 49 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7326,
+          44.9646
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N50",
+        "label": "Brăila – stâlp 50 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9624,
+          45.3214
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N51",
+        "label": "Garvăn – stâlp 51 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.211,
+          45.312
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N52",
+        "label": "Cerna – stâlp 52 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.4263,
+          45.1188
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N53",
+        "label": "Periprava – stâlp 53 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.474,
+          45.3975
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N54",
+        "label": "Crișan – stâlp 54 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3345,
+          45.1819
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N55",
+        "label": "Dunavățu – stâlp 55 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3667,
+          44.9571
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N56",
+        "label": "Babadag – stâlp 56 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.6787,
+          44.9728
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N57",
+        "label": "Brăila – stâlp 57 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9448,
+          45.2983
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N58",
+        "label": "Garvăn – stâlp 58 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1296,
+          45.2799
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N59",
+        "label": "Cerna – stâlp 59 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.446,
+          45.1166
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N60",
+        "label": "Crișan – stâlp 60 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4497,
+          45.1567
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N61",
+        "label": "Murighiol – stâlp 61 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2787,
+          44.9894
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N62",
+        "label": "Babadag – stâlp 62 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.6911,
+          44.8883
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N63",
+        "label": "Brăila – stâlp 63 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0242,
+          45.3127
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N64",
+        "label": "Măcin – stâlp 64 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1637,
+          45.2232
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N65",
+        "label": "Frecăței – stâlp 65 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.6481,
+          45.0936
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N66",
+        "label": "Partizani – stâlp 66 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0232,
+          45.1831
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N67",
+        "label": "Murighiol – stâlp 67 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1253,
+          45.0583
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N68",
+        "label": "Babadag – stâlp 68 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.6964,
+          44.9295
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N69",
+        "label": "Brăila – stâlp 69 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0221,
+          45.2878
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N70",
+        "label": "Garvăn – stâlp 70 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1445,
+          45.3426
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N71",
+        "label": "Mihail Kogălniceanu – stâlp 71 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5787,
+          45.1273
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N72",
+        "label": "Chilia Veche – stâlp 72 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2994,
+          45.3981
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N73",
+        "label": "Crișan – stâlp 73 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.395,
+          45.1879
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N74",
+        "label": "Mahmudia – stâlp 74 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1287,
+          45.0903
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N75",
+        "label": "Grindu – stâlp 75 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2297,
+          45.3402
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N76",
+        "label": "Ceatal Chilia – stâlp 76 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.836,
+          45.3147
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N77",
+        "label": "Maliuc – stâlp 77 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1227,
+          45.1947
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N78",
+        "label": "Nufăru – stâlp 78 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.9607,
+          45.1289
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N79",
+        "label": "Brăila – stâlp 79 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0132,
+          45.3308
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N80",
+        "label": "Grindu – stâlp 80 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2443,
+          45.4034
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N81",
+        "label": "Niculițel – stâlp 81 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.4778,
+          45.1297
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N82",
+        "label": "Chilia Veche – stâlp 82 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0246,
+          45.3155
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N83",
+        "label": "Crișan – stâlp 83 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2893,
+          45.193
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N84",
+        "label": "Sfântu Gheorghe – stâlp 84 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4707,
+          44.9627
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N85",
+        "label": "Galați – stâlp 85 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0246,
+          45.3753
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N86",
+        "label": "Grindu – stâlp 86 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2,
+          45.3815
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N87",
+        "label": "Periprava – stâlp 87 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4213,
+          45.3914
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N88",
+        "label": "Gorgova – stâlp 88 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2465,
+          45.1494
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N89",
+        "label": "Nufăru – stâlp 89 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.994,
+          45.148
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N90",
+        "label": "Babadag – stâlp 90 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7377,
+          44.9071
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N91",
+        "label": "Brăila – stâlp 91 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0057,
+          45.297
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N92",
+        "label": "Luncavița – stâlp 92 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2308,
+          45.3013
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N93",
+        "label": "Niculițel – stâlp 93 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.4573,
+          45.1734
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N94",
+        "label": "Gorgova – stâlp 94 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.226,
+          45.1941
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N95",
+        "label": "Sfântu Gheorghe – stâlp 95 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4923,
+          44.9314
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N96",
+        "label": "Agighiol – stâlp 96 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.9904,
+          45.0313
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N97",
+        "label": "Horia – stâlp 97 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3186,
+          45.1387
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N98",
+        "label": "Jurilovca – stâlp 98 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.908,
+          44.8264
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N99",
+        "label": "Brăila – stâlp 99 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0392,
+          45.4112
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N100",
+        "label": "Horia – stâlp 100 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3518,
+          45.1257
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N101",
+        "label": "Chilia Veche – stâlp 101 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3888,
+          45.3899
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N102",
+        "label": "Gorgova – stâlp 102 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2128,
+          45.2052
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N103",
+        "label": "Dunavățu – stâlp 103 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3212,
+          44.9687
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N104",
+        "label": "Galați – stâlp 104 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0797,
+          45.4611
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N105",
+        "label": "Măcin – stâlp 105 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1693,
+          45.2555
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N106",
+        "label": "Horia – stâlp 106 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3649,
+          45.1376
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N107",
+        "label": "Mahmudia – stâlp 107 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1196,
+          45.0472
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N108",
+        "label": "Brăila – stâlp 108 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9989,
+          45.4057
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N109",
+        "label": "Grindu – stâlp 109 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.254,
+          45.3735
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N110",
+        "label": "Greci – stâlp 110 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2777,
+          45.1611
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N111",
+        "label": "Chilia Veche – stâlp 111 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0959,
+          45.3517
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N112",
+        "label": "Sulina – stâlp 112 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.5808,
+          45.1872
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N113",
+        "label": "Dunavățu – stâlp 113 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4933,
+          44.9674
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N114",
+        "label": "Jurilovca – stâlp 114 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8761,
+          44.7876
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N115",
+        "label": "Galați – stâlp 115 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0758,
+          45.4467
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N116",
+        "label": "Greci – stâlp 116 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3176,
+          45.1757
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N117",
+        "label": "Pardina – stâlp 117 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.977,
+          45.2985
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N118",
+        "label": "Maliuc – stâlp 118 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1944,
+          45.157
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N119",
+        "label": "Mahmudia – stâlp 119 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0704,
+          45.0573
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N120",
+        "label": "Agighiol – stâlp 120 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.9589,
+          44.9967
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N121",
+        "label": "Galați – stâlp 121 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1172,
+          45.4464
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N122",
+        "label": "Horia – stâlp 122 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3315,
+          45.1455
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N123",
+        "label": "Periprava – stâlp 123 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4841,
+          45.4093
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N124",
+        "label": "Crișan – stâlp 124 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3547,
+          45.1662
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N125",
+        "label": "Jurilovca – stâlp 125 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8683,
+          44.8287
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N126",
+        "label": "Brăila – stâlp 126 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9711,
+          45.2535
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N127",
+        "label": "Frecăței – stâlp 127 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.6253,
+          45.0983
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N128",
+        "label": "Maliuc – stâlp 128 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0963,
+          45.1927
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N129",
+        "label": "Murighiol – stâlp 129 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.1613,
+          45.028
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N130",
+        "label": "Jurilovca – stâlp 130 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8841,
+          44.8516
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N131",
+        "label": "Brăila – stâlp 131 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9906,
+          45.3142
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N132",
+        "label": "Garvăn – stâlp 132 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1583,
+          45.2897
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N133",
+        "label": "Mihail Kogălniceanu – stâlp 133 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5719,
+          45.1176
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N134",
+        "label": "Gorgova – stâlp 134 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2408,
+          45.1832
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N135",
+        "label": "Mahmudia – stâlp 135 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0428,
+          45.1326
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N136",
+        "label": "Brăila – stâlp 136 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0214,
+          45.3463
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N137",
+        "label": "Horia – stâlp 137 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2966,
+          45.1326
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N138",
+        "label": "Chilia Veche – stâlp 138 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2168,
+          45.4028
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N139",
+        "label": "Nufăru – stâlp 139 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0175,
+          45.1189
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N140",
+        "label": "Babadag – stâlp 140 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7107,
+          44.9022
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N141",
+        "label": "Galați – stâlp 141 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1336,
+          45.4566
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N142",
+        "label": "Luncavița – stâlp 142 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.2946,
+          45.2879
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N143",
+        "label": "Mihail Kogălniceanu – stâlp 143 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5455,
+          45.1635
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N144",
+        "label": "Gorgova – stâlp 144 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2564,
+          45.2024
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N145",
+        "label": "Dunavățu – stâlp 145 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3158,
+          44.981
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N146",
+        "label": "Sarichioi – stâlp 146 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8818,
+          44.9759
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N147",
+        "label": "Brăila – stâlp 147 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9714,
+          45.3528
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N148",
+        "label": "Horia – stâlp 148 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3639,
+          45.1168
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N149",
+        "label": "Gorgova – stâlp 149 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2117,
+          45.1862
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N150",
+        "label": "Mahmudia – stâlp 150 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.092,
+          45.1091
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N151",
+        "label": "Enisala – stâlp 151 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8504,
+          44.8955
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N152",
+        "label": "Brăila – stâlp 152 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9872,
+          45.3298
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N153",
+        "label": "Grindu – stâlp 153 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1653,
+          45.3869
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N154",
+        "label": "Crișan – stâlp 154 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4698,
+          45.1909
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N155",
+        "label": "Sfântu Gheorghe – stâlp 155 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.5165,
+          44.8823
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N156",
+        "label": "Jurilovca – stâlp 156 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.927,
+          44.8146
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N157",
+        "label": "Dunavățu – stâlp 157 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4679,
+          44.9342
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N158",
+        "label": "Sarichioi – stâlp 158 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8795,
+          44.8662
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N159",
+        "label": "Garvăn – stâlp 159 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1922,
+          45.267
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N160",
+        "label": "Mihail Kogălniceanu – stâlp 160 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5077,
+          45.1365
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N161",
+        "label": "Sulina – stâlp 161 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.5985,
+          45.1467
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N162",
+        "label": "Brăila – stâlp 162 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.9746,
+          45.2914
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N163",
+        "label": "Isaccea – stâlp 163 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3795,
+          45.2993
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N164",
+        "label": "Mihail Kogălniceanu – stâlp 164 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5786,
+          45.1041
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N165",
+        "label": "Periprava – stâlp 165 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.5208,
+          45.3968
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N166",
+        "label": "Murighiol – stâlp 166 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2227,
+          45.0005
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N167",
+        "label": "Maliuc – stâlp 167 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0618,
+          45.1729
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N168",
+        "label": "Brăila – stâlp 168 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0025,
+          45.3918
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N169",
+        "label": "Rachelu – stâlp 169 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3346,
+          45.3117
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N170",
+        "label": "Horia – stâlp 170 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3857,
+          45.1633
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N171",
+        "label": "Dunavățu – stâlp 171 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4011,
+          44.9922
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N172",
+        "label": "Rachelu – stâlp 172 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.3797,
+          45.2658
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N173",
+        "label": "Periprava – stâlp 173 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.413,
+          45.4284
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N174",
+        "label": "Gorgova – stâlp 174 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2542,
+          45.1759
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N175",
+        "label": "Cataloi – stâlp 175 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7207,
+          45.0276
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N176",
+        "label": "Galați – stâlp 176 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0032,
+          45.4271
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N177",
+        "label": "Garvăn – stâlp 177 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1129,
+          45.2539
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N178",
+        "label": "Chilia Veche – stâlp 178 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.2475,
+          45.3822
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N179",
+        "label": "Galați – stâlp 179 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0271,
+          45.4432
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N180",
+        "label": "Măcin – stâlp 180 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1751,
+          45.2406
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N181",
+        "label": "Greci – stâlp 181 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1948,
+          45.1985
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N182",
+        "label": "Crișan – stâlp 182 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.394,
+          45.1587
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N183",
+        "label": "Dunavățu – stâlp 183 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4185,
+          44.9266
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N184",
+        "label": "Brăila – stâlp 184 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0016,
+          45.2815
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N185",
+        "label": "Cerna – stâlp 185 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.4162,
+          45.0961
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N186",
+        "label": "Partizani – stâlp 186 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.0432,
+          45.1812
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N187",
+        "label": "Dunavățu – stâlp 187 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.3066,
+          45.0141
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N188",
+        "label": "Enisala – stâlp 188 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7723,
+          44.8702
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N189",
+        "label": "Galați – stâlp 189 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0251,
+          45.4026
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N190",
+        "label": "Cerna – stâlp 190 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.4501,
+          45.1599
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N191",
+        "label": "Sarichioi – stâlp 191 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -73.3,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8234,
+          44.8475
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N192",
+        "label": "Mihail Kogălniceanu – stâlp 192 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -72.6,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.5928,
+          45.1491
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N193",
+        "label": "Ceatal Chilia – stâlp 193 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.9,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.8658,
+          45.2977
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N194",
+        "label": "Sulina – stâlp 194 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -71.2,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.604,
+          45.159
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N195",
+        "label": "Mahmudia – stâlp 195 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -70.5,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.008,
+          45.0992
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N196",
+        "label": "Babadag – stâlp 196 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.8,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7519,
+          44.8937
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N197",
+        "label": "Crișan – stâlp 197 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -69.1,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.4963,
+          45.1728
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N198",
+        "label": "Babadag – stâlp 198 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -68.4,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.7249,
+          44.93
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N199",
+        "label": "Galați – stâlp 199 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -67.7,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.0667,
+          45.3966
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "node_id": "N200",
+        "label": "Grindu – stâlp 200 (Ilustrativ)",
+        "position_provenance": "HYPOTHETICAL",
+        "is_live_kit": false,
+        "link": "OK",
+        "gnss": "SIMULATED",
+        "osnma": "NOT_AVAILABLE",
+        "noise_floor_db": -74.0,
+        "sensor_provenance": "HYPOTHETICAL",
+        "provenance": "HYPOTHETICAL",
+        "ui_label": "Poziții ilustrative"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          28.1847,
+          45.3616
         ]
       }
     }

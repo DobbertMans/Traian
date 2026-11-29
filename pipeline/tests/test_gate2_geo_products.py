@@ -203,7 +203,7 @@ def test_committed_nodes_illustrative_matches_fixture_and_opsec() -> None:
     assert data["properties"]["position_provenance"] == "HYPOTHETICAL"
     assert data["properties"]["provenance"] == "HYPOTHETICAL"
     assert len(data["features"]) == len(fixture_nodes)
-    assert 24 <= len(fixture_nodes) <= 30
+    assert len(fixture_nodes) == 200
     assert [n["node_id"] for n in fixture_nodes[:12]] == [f"N{i:02d}" for i in range(1, 13)]
 
     by_id = {f["properties"]["node_id"]: f for f in data["features"]}
@@ -305,3 +305,33 @@ def test_polygonize_mask_preserves_exterior_and_hole() -> None:
     assert len(polys) == 1
     assert polys[0]["pixel_count"] == 100 - 16
     assert len(polys[0]["geometry"]["coordinates"]) == 2  # exterior + 1 hole
+
+
+def test_extended_200_poles_are_deterministic_opsec_and_clear_of_the_replay_path() -> None:
+    """D-41: N31–N200 regenerate byte-identically and keep the tier-engine tests unchanged."""
+    from orbweaver_pipeline.illustrative_layers import (
+        EXTENDED_MIN_REPLAY_DISTANCE_M,
+        generate_extended_nodes,
+        replay_guard_path,
+    )
+    from orbweaver_pipeline.osm_objectives import haversine_m
+
+    fixture_nodes = json.loads((FIXTURES_DIR / "nodes.json").read_text(encoding="utf-8"))
+    regenerated = generate_extended_nodes(
+        fixture_nodes[:30],
+        GEO_DIR / "landcover_masks.geojson",
+        GEO_DIR / "regional_basemap.geojson",
+        FIXTURES_DIR / "track.json",
+    )
+    assert regenerated == fixture_nodes
+    assert [n["node_id"] for n in fixture_nodes[:3]] == ["N01", "N02", "N03"]
+    assert fixture_nodes[-1]["node_id"] == "N200"
+    assert len({n["node_id"] for n in fixture_nodes}) == 200
+    guard = replay_guard_path(FIXTURES_DIR / "track.json")
+    for n in fixture_nodes[30:]:
+        assert n["position_provenance"] == "HYPOTHETICAL"
+        assert n["provenance"] == "HYPOTHETICAL"
+        assert n["ui_label"] == "Poziții ilustrative"
+        assert n["osnma"] == "NOT_AVAILABLE" and not n["is_live_kit"]
+        d = min(haversine_m(n["lat"], n["lon"], a, b) for a, b in guard)
+        assert d >= EXTENDED_MIN_REPLAY_DISTANCE_M, n["node_id"]
