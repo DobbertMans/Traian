@@ -30,8 +30,8 @@ static void test_crc8_vectors() {
 
 static void test_pack_hello_and_encode() {
   uint8_t payload[ORBWEAVER_HELLO_PAYLOAD_LEN];
-  orbweaver_pack_hello(0, 2, 0, ORBWEAVER_KIT_REV_2, payload);
-  assert(payload[0] == 0 && payload[1] == 2 && payload[2] == 0 && payload[3] == 2);
+  orbweaver_pack_hello(0, 2, 1, ORBWEAVER_KIT_REV_2, payload);
+  assert(payload[0] == 0 && payload[1] == 2 && payload[2] == 1 && payload[3] == 2);
 
   uint8_t wire[16];
   uint16_t n = orbweaver_encode_frame(ORBWEAVER_FRAME_HELLO, payload, 4, wire, sizeof(wire));
@@ -39,7 +39,7 @@ static void test_pack_hello_and_encode() {
   assert(wire[0] == 0xA5 && wire[1] == 0x5A);
   assert(wire[2] == 0x03);
   assert(wire[3] == 0x04 && wire[4] == 0x00);
-  assert(wire[5] == 0 && wire[6] == 2 && wire[7] == 0 && wire[8] == 2);
+  assert(wire[5] == 0 && wire[6] == 2 && wire[7] == 1 && wire[8] == 2);
   assert(wire[9] == orbweaver_crc8(&wire[2], 7));
 }
 
@@ -79,7 +79,8 @@ static void test_rx_parser_alert_ping_and_errors() {
 
   // 1. Garbage prefix + double 0xA5 + valid 0x11 PING
   uint8_t ping_wire[10];
-  uint16_t ping_len = orbweaver_encode_frame(ORBWEAVER_FRAME_PING, NULL, 0, ping_wire, sizeof(ping_wire));
+  uint16_t ping_len =
+      orbweaver_encode_frame(ORBWEAVER_FRAME_PING, NULL, 0, ping_wire, sizeof(ping_wire));
   assert(ping_len == 6);
 
   const uint8_t garbage[4] = {0x00, 0xFF, 0xA5, 0xA5};
@@ -143,6 +144,106 @@ static void test_rx_parser_alert_ping_and_errors() {
   assert(!orbweaver_decode_alert(frame, cmd));
 }
 
+static void test_pot_filter_debounce_and_anti_jitter() {
+  OrbWeaverPotFilter pf;
+  pf.reset();
+  assert(!pf.initialized());
+
+  // 1. First reading snaps immediately with zero warm-up lag
+  assert(pf.update(512) == 512);
+  assert(pf.initialized());
+
+  // 2. Typical +/- 6 LSB ADC / USB 5V rail jitter must produce ZERO output change
+  //    so the pot never steals k from the UI sensitivity slider (backend takeover = 8 counts)
+  const uint16_t jitter_seq[] = {516, 507, 518, 506, 515, 508, 517, 509, 514, 510, 516, 508};
+  for (size_t i = 0; i < sizeof(jitter_seq) / sizeof(jitter_seq[0]); i++) {
+    assert(pf.update(jitter_seq[i]) == 512);
+  }
+
+  // 3. Single-sample transient glitch (+16 LSB for 1 tick, then back) must be absorbed
+  assert(pf.update(528) == 512);
+  assert(pf.update(512) == 512);
+
+  // 4. Intentional knob turn from 512 -> 720 must track smoothly and converge within 15 ticks
+  uint16_t v = 512;
+  for (int i = 0; i < 20; i++) {
+    v = pf.update(720);
+  }
+  assert(v >= 716 && v <= 720);
+
+  // 5. Turning to endpoints snaps cleanly to exact 0 (k=1.5) and 1023 (k=8.0)
+  for (int i = 0; i < 30; i++) {
+    v = pf.update(1);
+  }
+  assert(v == 0);
+  assert(orbweaver_pot_to_k_x10(v) == 15);
+
+  for (int i = 0; i < 40; i++) {
+    v = pf.update(1022);
+  }
+  assert(v == 1023);
+  assert(orbweaver_pot_to_k_x10(v) == 80);
+}
+
+static void test_buzzer_controller_level_transitions() {
+  OrbWeaverBuzzerController bz;
+  bz.reset();
+  assert(!bz.is_active());
+  assert(bz.desired_freq_hz(0) == 0);
+
+  // 0 -> 1 (T0): LED only, buzzer must stay completely silent
+  bz.on_alert_level(1, 100);
+  assert(!bz.is_active());
+  assert(bz.desired_freq_hz(100) == 0);
+  assert(bz.desired_freq_hz(150) == 0);
+
+  // 1 -> 2 (T1): single 120 ms chirp @ 2200 Hz, then silent forever
+  bz.on_alert_level(2, 1000);
+  assert(bz.is_active());
+  assert(bz.desired_freq_hz(1000) == OrbWeaverBuzzerController::FREQ_T1_HZ);
+  assert(bz.desired_freq_hz(1119) == OrbWeaverBuzzerController::FREQ_T1_HZ);
+  assert(bz.desired_freq_hz(1120) == 0);
+  assert(!bz.is_active());
+  // Must NOT repeat periodically at 2500 ms or 5000 ms (keeps mic clean!)
+  assert(bz.desired_freq_hz(2500) == 0);
+  assert(bz.desired_freq_hz(5000) == 0);
+
+  // 2 -> 2 (text update at same level): must NOT re-chirp
+  bz.on_alert_level(2, 6000);
+  assert(!bz.is_active());
+  assert(bz.desired_freq_hz(6010) == 0);
+
+  // 2 -> 3 (T2): double short chirp @ 2600 Hz (90 ms ON / 60 ms OFF / 90 ms ON), then silent
+  bz.on_alert_level(3, 10000);
+  assert(bz.is_active());
+  assert(bz.desired_freq_hz(10000) == OrbWeaverBuzzerController::FREQ_T2_HZ);
+  assert(bz.desired_freq_hz(10089) == OrbWeaverBuzzerController::FREQ_T2_HZ);
+  assert(bz.desired_freq_hz(10090) == 0);
+  assert(bz.desired_freq_hz(10149) == 0);
+  assert(bz.desired_freq_hz(10150) == OrbWeaverBuzzerController::FREQ_T2_HZ);
+  assert(bz.desired_freq_hz(10239) == OrbWeaverBuzzerController::FREQ_T2_HZ);
+  assert(bz.desired_freq_hz(10240) == 0);
+  assert(!bz.is_active());
+  assert(bz.desired_freq_hz(15000) == 0);
+
+  // 3 -> 2 (de-escalation): must NOT re-chirp
+  bz.on_alert_level(2, 16000);
+  assert(!bz.is_active());
+  assert(bz.desired_freq_hz(16010) == 0);
+
+  // 2 -> 0 (CLEAR): silent
+  bz.on_alert_level(0, 17000);
+  assert(!bz.is_active());
+  assert(bz.desired_freq_hz(17010) == 0);
+
+  // Direct jump 0 -> 3 cancelled mid-chirp by 3 -> 0 must stop immediately
+  bz.on_alert_level(3, 20000);
+  assert(bz.desired_freq_hz(20020) == OrbWeaverBuzzerController::FREQ_T2_HZ);
+  bz.on_alert_level(0, 20030);
+  assert(!bz.is_active());
+  assert(bz.desired_freq_hz(20030) == 0);
+}
+
 static void test_sensor_conversions_and_tamper() {
   // Pot -> k * 10 in [15, 80]
   assert(orbweaver_pot_to_k_x10(0) == 15);
@@ -166,7 +267,7 @@ static void test_sensor_conversions_and_tamper() {
   assert(orbweaver_speed_of_sound_x10(200) == 3434);
   assert(orbweaver_speed_of_sound_x10(0) == 3313);
 
-  // Tamper detector: accel shock + light enclosure open + hold expiry
+  // Tamper detector: warm up resting baseline at (0, 0, 1000) mg
   OrbWeaverTamperDetector td;
   td.reset();
   for (uint32_t t = 0; t < 400; t += 100) {
@@ -174,19 +275,60 @@ static void test_sensor_conversions_and_tamper() {
   }
   assert(td.flags(400) == 0);
 
-  // Tap board (600 mg spike) -> tamper_accel latched for 2500 ms
-  td.update_accel(350, -300, 1000, 500);
-  assert(td.flags(500) == ORBWEAVER_FLAG_TAMPER_ACCEL);
-  assert(td.flags(2999) == ORBWEAVER_FLAG_TAMPER_ACCEL);
-  assert(td.flags(3000) == 0);
+  // 1. Speaker-on-table vibration (+/-180 mg on all 3 axes; L1=540 mg, Euclidean=312 mg)
+  //    MUST NOT false-trigger tamper!
+  for (uint32_t i = 0; i < 20; i++) {
+    const int16_t s = (i % 2 == 0) ? 180 : -180;
+    td.update_accel(s, (int16_t)-s, (int16_t)(1000 + s), 500 + i * 100);
+    assert(td.flags(500 + i * 100) == 0);
+  }
 
-  // Light enclosure closed (dark=20) then opened (light=400) -> tamper_light
-  td.calibrate_light(20);
-  td.update_light(30, 3100);
+  // 2. Single stray 480 mg resonance spike MUST NOT false-trigger tamper
+  td.update_accel(300, -300, 1220, 2600); // Euclidean ~478 mg < 650 mg
+  assert(td.flags(2600) == 0);
+
+  // 3. Intentional finger tap on PCB (750 mg Z shock) -> immediate TAMPER_ACCEL latched 2500 ms
+  td.update_accel(120, -80, 1750, 3000);
+  assert(td.flags(3000) == ORBWEAVER_FLAG_TAMPER_ACCEL);
+  assert(td.flags(5499) == ORBWEAVER_FLAG_TAMPER_ACCEL);
+  assert(td.flags(5500) == 0);
+
+  // 4. Sustained board lift/tilt (Z drops 600 mg for 2 consecutive 100 ms samples) -> TAMPER_ACCEL
+  td.update_accel(300, 100, 400, 6000); // sample 1 (Euclidean ~678 or tilt_dz=600)
+  // Reset cleanly and test pure tilt (< 650 mg Euclidean, >= 550 mg Z drop) over 2 samples:
+  td.reset();
+  for (uint32_t t = 0; t < 400; t += 100) {
+    td.update_accel(0, 0, 1000, t);
+  }
+  td.update_accel(100, 0, 430, 500); // tilt_dz=570, Euclidean=579 < 650 -> sample 1 (not yet)
+  assert(td.flags(500) == 0);
+  td.update_accel(100, 0, 430, 600); // sample 2 -> sustained lift confirmed!
+  assert(td.flags(600) == ORBWEAVER_FLAG_TAMPER_ACCEL);
   assert(td.flags(3100) == 0);
-  td.update_light(400, 3200);
-  assert(td.flags(3200) == ORBWEAVER_FLAG_TAMPER_LIGHT);
-  assert(td.flags(5800) == 0);
+
+  // 5. Button D6 press suppression prevents false accel tamper during physical button click
+  td.suppress_accel(4000, 500);
+  td.update_accel(0, 0, 1950, 4100); // 950 mg jolt during D6 press -> ignored
+  assert(td.flags(4100) == 0);
+  td.update_accel(0, 0, 1800, 4600); // 800 mg tap after suppression expires -> triggers
+  assert(td.flags(4600) == ORBWEAVER_FLAG_TAMPER_ACCEL);
+  assert(td.flags(7200) == 0);
+
+  // 6. Light enclosure closed (dark=20) then opened (light=400) -> tamper_light
+  td.calibrate_light(20);
+  td.update_light(30, 7300);
+  assert(td.flags(7300) == 0);
+  td.update_light(400, 7400);
+  assert(td.flags(7400) == ORBWEAVER_FLAG_TAMPER_LIGHT);
+  assert(td.flags(10000) == 0);
+}
+
+static void test_sram_struct_budgets() {
+  // Ensure helper state machines stay tiny on 2 KB SRAM ATmega328P
+  static_assert(sizeof(OrbWeaverPotFilter) <= 12, "Pot filter must stay <= 12 B");
+  static_assert(sizeof(OrbWeaverBuzzerController) <= 12, "Buzzer FSM must stay <= 12 B");
+  static_assert(sizeof(OrbWeaverTamperDetector) <= 40, "Tamper detector must stay <= 40 B");
+  static_assert(sizeof(OrbWeaverRxParser) <= 56, "RX parser must stay <= 56 B");
 }
 
 int main() {
@@ -194,7 +336,10 @@ int main() {
   test_pack_hello_and_encode();
   test_pack_status_layout();
   test_rx_parser_alert_ping_and_errors();
+  test_pot_filter_debounce_and_anti_jitter();
+  test_buzzer_controller_level_transitions();
   test_sensor_conversions_and_tamper();
-  printf("PASS: firmware/tests/test_protocol.cpp (all 5 suites green)\n");
+  test_sram_struct_budgets();
+  printf("PASS: firmware/tests/test_protocol.cpp (all 8 suites green)\n");
   return 0;
 }

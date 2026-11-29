@@ -18,7 +18,7 @@
 // Firmware semantic version (reported in 0x03 HELLO)
 static const uint8_t ORBWEAVER_FW_MAJOR = 0;
 static const uint8_t ORBWEAVER_FW_MINOR = 2;
-static const uint8_t ORBWEAVER_FW_PATCH = 0;
+static const uint8_t ORBWEAVER_FW_PATCH = 1;
 
 // Wire constants (contracts/serial_protocol.md)
 static const uint32_t ORBWEAVER_BAUD = 500000UL;
@@ -357,23 +357,173 @@ static inline uint16_t orbweaver_speed_of_sound_x10(int16_t temp_c_x10) {
   return (uint16_t)c_x10;
 }
 
+// ---------------------------------------------------------------------------
+// Potentiometer A0 Anti-Jitter Filter (EMA alpha=1/4 + Deadband Hysteresis)
+// Prevents 10-bit ADC / USB 5V rail noise from stealing k from the UI slider
+// (backend POT_TAKEOVER_COUNTS = 8; firmware deadband = 5 counts).
+// ---------------------------------------------------------------------------
+
+class OrbWeaverPotFilter {
+public:
+  static const uint16_t HYSTERESIS_COUNTS = 5U;
+  static const uint16_t RAIL_SNAP_MARGIN = 2U;
+
+  void reset() {
+    initialized_ = false;
+    ema_x4_ = 0;
+    output_ = 512U;
+  }
+
+  uint16_t update(uint16_t raw) {
+    if (raw > 1023U) {
+      raw = 1023U;
+    }
+    if (!initialized_) {
+      initialized_ = true;
+      ema_x4_ = (uint16_t)(raw << 2);
+      output_ = raw;
+      return output_;
+    }
+
+    // Integer EMA with alpha = 1/4: ema_x4 <- ema_x4 - round(ema_x4 / 4) + raw
+    ema_x4_ = (uint16_t)(ema_x4_ - ((ema_x4_ + 2U) >> 2) + raw);
+    uint16_t filtered = (uint16_t)((ema_x4_ + 2U) >> 2);
+    if (filtered <= RAIL_SNAP_MARGIN) {
+      filtered = 0U;
+    } else if (filtered >= (uint16_t)(1023U - RAIL_SNAP_MARGIN)) {
+      filtered = 1023U;
+    }
+
+    const uint16_t diff =
+        (filtered >= output_) ? (uint16_t)(filtered - output_) : (uint16_t)(output_ - filtered);
+    if (diff >= HYSTERESIS_COUNTS || (filtered == 0U && output_ != 0U) ||
+        (filtered == 1023U && output_ != 1023U)) {
+      output_ = filtered;
+    }
+    return output_;
+  }
+
+  uint16_t value() const { return output_; }
+  bool initialized() const { return initialized_; }
+
+private:
+  bool initialized_ = false;
+  uint16_t ema_x4_ = 0;
+  uint16_t output_ = 512U;
+};
+
+// ---------------------------------------------------------------------------
+// Non-Blocking One-Shot Transition Buzzer Controller (Pin D5, Timer2 tone())
+// Emits a single short chirp on escalation into T1 (level 2) or T2 (level 3)
+// and then stays silent so the buzzer never drowns out the microphone on stage.
+// ---------------------------------------------------------------------------
+
+class OrbWeaverBuzzerController {
+public:
+  static const uint16_t FREQ_T1_HZ = 2200U;
+  static const uint16_t FREQ_T2_HZ = 2600U;
+  static const uint16_t T1_CHIRP_MS = 120U;
+  static const uint16_t T2_PULSE_MS = 90U;
+  static const uint16_t T2_GAP_MS = 60U;
+  static const uint16_t T2_TOTAL_MS = 240U; // 90 ms ON + 60 ms OFF + 90 ms ON
+
+  void reset() {
+    last_level_ = 0U;
+    pattern_ = PAT_NONE;
+    start_ms_ = 0UL;
+  }
+
+  void on_alert_level(uint8_t new_level, uint32_t now_ms) {
+    if (new_level < 2U) {
+      pattern_ = PAT_NONE;
+    } else if (new_level == 2U && last_level_ < 2U) {
+      pattern_ = PAT_T1_ONCE;
+      start_ms_ = now_ms;
+    } else if (new_level >= 3U && last_level_ < 3U) {
+      pattern_ = PAT_T2_ONCE;
+      start_ms_ = now_ms;
+    }
+    last_level_ = new_level;
+  }
+
+  // Returns desired tone frequency in Hz, or 0 when buzzer must be silent.
+  uint16_t desired_freq_hz(uint32_t now_ms) {
+    if (pattern_ == PAT_NONE) {
+      return 0U;
+    }
+    const uint32_t dt = (uint32_t)(now_ms - start_ms_);
+    if (pattern_ == PAT_T1_ONCE) {
+      if (dt < T1_CHIRP_MS) {
+        return FREQ_T1_HZ;
+      }
+      pattern_ = PAT_NONE;
+      return 0U;
+    }
+    if (pattern_ == PAT_T2_ONCE) {
+      if (dt < T2_PULSE_MS) {
+        return FREQ_T2_HZ;
+      }
+      if (dt < (uint32_t)(T2_PULSE_MS + T2_GAP_MS)) {
+        return 0U;
+      }
+      if (dt < T2_TOTAL_MS) {
+        return FREQ_T2_HZ;
+      }
+      pattern_ = PAT_NONE;
+      return 0U;
+    }
+    return 0U;
+  }
+
+  bool is_active() const { return pattern_ != PAT_NONE; }
+
+private:
+  enum Pattern : uint8_t { PAT_NONE = 0, PAT_T1_ONCE = 1, PAT_T2_ONCE = 2 };
+
+  uint8_t last_level_ = 0U;
+  Pattern pattern_ = PAT_NONE;
+  uint32_t start_ms_ = 0UL;
+};
+
+// ---------------------------------------------------------------------------
+// Tamper Detector (LIS3DHTR Accel Shock/Tilt + Light Sensor A6 Enclosure Open)
+// Uses Euclidean squared shock threshold (650 mg) and 2-sample tilt confirmation
+// to reject speaker-on-table vibration while catching intentional taps & lifts.
+// ---------------------------------------------------------------------------
+
 class OrbWeaverTamperDetector {
 public:
-  static const int16_t ACCEL_SHOCK_THRESH_MG = 450;
-  static const int16_t ACCEL_TILT_THRESH_MG = 600;
-  static const uint16_t LIGHT_OPEN_DELTA = 180;
+  static const int32_t ACCEL_SHOCK_THRESH_MG = 650L;
+  static const int32_t ACCEL_SHOCK_THRESH_SQ = ACCEL_SHOCK_THRESH_MG * ACCEL_SHOCK_THRESH_MG;
+  static const int32_t ACCEL_QUIET_TRACK_SQ = 250L * 250L;
+  static const int16_t ACCEL_TILT_THRESH_MG = 550;
+  static const uint8_t ACCEL_TILT_CONFIRM_SAMPLES = 2U;
+  static const uint16_t LIGHT_OPEN_DELTA = 180U;
   static const uint32_t LATCH_HOLD_MS = 2500UL;
 
   void reset() {
     accel_init_count_ = 0;
     bx_ = by_ = bz_ = 0;
     z_ref_ = 1000;
+    tilt_streak_ = 0;
     accel_latch_until_ms_ = 0;
     accel_latched_ = false;
+    accel_suppress_until_ms_ = 0;
+    accel_suppressed_ = false;
     light_initialized_ = false;
     light_baseline_ = 0;
     light_latch_until_ms_ = 0;
     light_latched_ = false;
+  }
+
+  // Temporarily blank accel tamper (e.g. during physical D6 calibration button press).
+  void suppress_accel(uint32_t now_ms, uint32_t duration_ms) {
+    const uint32_t target = now_ms + duration_ms;
+    if (!accel_suppressed_ || (int32_t)(target - accel_suppress_until_ms_) > 0) {
+      accel_suppress_until_ms_ = target;
+    }
+    accel_suppressed_ = true;
+    tilt_streak_ = 0;
   }
 
   void update_accel(int16_t ax_mg, int16_t ay_mg, int16_t az_mg, uint32_t now_ms) {
@@ -392,16 +542,32 @@ public:
       return;
     }
 
-    const int32_t dx = abs_i32((int32_t)ax_mg - (int32_t)bx_);
-    const int32_t dy = abs_i32((int32_t)ay_mg - (int32_t)by_);
-    const int32_t dz = abs_i32((int32_t)az_mg - (int32_t)bz_);
+    if (accel_suppressed_) {
+      if ((int32_t)(now_ms - accel_suppress_until_ms_) < 0) {
+        return;
+      }
+      accel_suppressed_ = false;
+    }
+
+    const int32_t dx = (int32_t)ax_mg - (int32_t)bx_;
+    const int32_t dy = (int32_t)ay_mg - (int32_t)by_;
+    const int32_t dz = (int32_t)az_mg - (int32_t)bz_;
+    const int32_t d2 = dx * dx + dy * dy + dz * dz;
     const int32_t tilt_dz = abs_i32((int32_t)az_mg - (int32_t)z_ref_);
 
-    if ((dx + dy + dz) >= ACCEL_SHOCK_THRESH_MG || tilt_dz >= ACCEL_TILT_THRESH_MG) {
+    if (tilt_dz >= ACCEL_TILT_THRESH_MG) {
+      if (tilt_streak_ < 255U) {
+        tilt_streak_++;
+      }
+    } else {
+      tilt_streak_ = 0;
+    }
+
+    if (d2 >= ACCEL_SHOCK_THRESH_SQ || tilt_streak_ >= ACCEL_TILT_CONFIRM_SAMPLES) {
       accel_latched_ = true;
       accel_latch_until_ms_ = now_ms + LATCH_HOLD_MS;
-    } else {
-      // Gently track baseline only while undisturbed
+    } else if (d2 < ACCEL_QUIET_TRACK_SQ && tilt_streak_ == 0) {
+      // Gently track baseline only while genuinely undisturbed (immune to speaker vibration)
       bx_ = (int16_t)(bx_ + ((ax_mg - bx_) / 8));
       by_ = (int16_t)(by_ + ((ay_mg - by_) / 8));
       bz_ = (int16_t)(bz_ + ((az_mg - bz_) / 8));
@@ -456,9 +622,12 @@ private:
   static inline int32_t abs_i32(int32_t v) { return (v < 0) ? -v : v; }
 
   uint8_t accel_init_count_ = 0;
+  uint8_t tilt_streak_ = 0;
   int16_t bx_ = 0, by_ = 0, bz_ = 0, z_ref_ = 1000;
   uint32_t accel_latch_until_ms_ = 0;
+  uint32_t accel_suppress_until_ms_ = 0;
   bool accel_latched_ = false;
+  bool accel_suppressed_ = false;
 
   bool light_initialized_ = false;
   uint16_t light_baseline_ = 0;

@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
+#include <utility>
 #include <vector>
 
 static const uint8_t INPUT = 0;
@@ -21,21 +23,45 @@ struct MockHardwareState {
   uint8_t pin_val[32] = {0};
   uint16_t buzzer_freq = 0;
   uint32_t baud = 0;
+  uint32_t delay_calls = 0;
+  uint32_t delay_total_ms = 0;
+  std::vector<std::pair<uint8_t, uint8_t>> pin_transitions;
   std::vector<uint8_t> tx_bytes;
   std::vector<uint8_t> rx_bytes;
   size_t rx_pos = 0;
+  std::string oled_rows[8];
+  uint32_t oled_row_writes = 0;
 };
 
 extern MockHardwareState g_mock_hw;
 
 inline void pinMode(uint8_t, uint8_t) {}
 inline void digitalWrite(uint8_t pin, uint8_t val) {
-  if (pin < 32) g_mock_hw.pin_val[pin] = val;
+  if (pin < 32) {
+    if (g_mock_hw.pin_val[pin] != val) {
+      g_mock_hw.pin_transitions.push_back(std::make_pair(pin, val));
+    }
+    g_mock_hw.pin_val[pin] = val;
+  }
 }
 inline int digitalRead(uint8_t pin) { return (pin < 32) ? g_mock_hw.pin_val[pin] : 0; }
 inline uint32_t millis() { return g_mock_hw.now_ms; }
+inline void delay(unsigned long ms) {
+  g_mock_hw.delay_calls++;
+  g_mock_hw.delay_total_ms += (uint32_t)ms;
+  g_mock_hw.now_ms += (uint32_t)ms;
+}
 inline void tone(uint8_t, unsigned int freq) { g_mock_hw.buzzer_freq = (uint16_t)freq; }
 inline void noTone(uint8_t) { g_mock_hw.buzzer_freq = 0; }
+
+#if defined(ORBWEAVER_HOST_TEST)
+inline void orbweaver_test_on_oled_row(uint8_t row, const char *line) {
+  if (row < 8U && line != NULL) {
+    g_mock_hw.oled_rows[row] = line;
+    g_mock_hw.oled_row_writes++;
+  }
+}
+#endif
 
 class MockSerial {
 public:
